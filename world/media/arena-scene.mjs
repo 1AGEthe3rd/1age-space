@@ -58,6 +58,7 @@ export function buildArenaScenes(T,{accent='#9b2539'}={}){
  for(const seat of seats){
   box(hall,seat.x,.12,seat.z,.75,.24,.85,'#76818c');
   box(hall,seat.x,.43,seat.z,.65,.15,.7,accent);
+  box(hall,seat.x+Math.sign(seat.x)*.30,.73,seat.z,.11,.55,.70,accent);
  }
  return {plaza,hall};
 }
