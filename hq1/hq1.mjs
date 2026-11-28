@@ -1,3 +1,6 @@
+import {javanReviewViews} from './portland/javan-visuals.mjs';
+import {demoFleet} from './portland/demo-fleet.mjs';
+import {createVan} from './portland/van.mjs';
 import {plazaReviewViews} from './portland/plaza-survey.mjs';
 import {mountRadio} from './portland/nlc-radio-ui.mjs';
 import {buildOpenhausRadioRoom} from './portland/openhaus-radio-room.mjs';
@@ -44,6 +47,7 @@ function renderDistrict() {
   const view = search.get('view');
   const previewCameras = {
     ...plazaReviewViews,
+    ...javanReviewViews,
     sumner: {position:[-4,2.35,-17],target:[18,2.3,-24]},
     church: {position:[-4,2.25,-79],target:[18,2.2,-89]},
     killingsworth: {position:[-2,2.6,-49],target:[4,2.5,-70]},
@@ -138,6 +142,7 @@ function renderDistrict() {
     const killingsworthSignal=buildKillingsworth(builder);
     signals=seconds=>{albertaSignal(seconds);killingsworthSignal(seconds);};
     if (!preview) activities=createActivities(scene,camera,clear);
+    else if(Object.hasOwn(javanReviewViews,view))for(const p of demoFleet)createVan(scene,p.x,p.z,p.heading,p.color,p);
     for (const building of [...neighboringBuildings, ...jarrettBlock, ...churchFrontages, ...neighborhood.venues]) {
       if (building.appearance.style === 'nlc') {
         doorTargets.set(building.id, buildNorthLeftChefSite(builder));

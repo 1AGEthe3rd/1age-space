@@ -2,9 +2,9 @@ import {javanLot} from './javan-lot.mjs';
 // Stable demo IDs, not real inventory/VINs, ownership records or purchasable goods.
 // The same conservative collision envelope is retained for all original procedural models.
 export const demoFleet=Object.freeze([
-  {id:'hq1-javan-demo-001',style:'touring',reference:'HiAce-inspired touring van',color:'#6d777e',x:javanLot.spawnX,z:javanLot.spawnZ,heading:javanLot.spawnHeading},
-  {id:'hq1-javan-demo-002',style:'highroof',reference:'Delica-inspired adventure van',color:'#536d57',x:javanLot.spawnX,z:100.7,heading:javanLot.spawnHeading},
-  {id:'hq1-javan-demo-003',style:'compact',reference:'TownAce-inspired compact camper',color:'#9a655d',x:javanLot.spawnX,z:107.3,heading:javanLot.spawnHeading}
+  {id:'hq1-javan-demo-001',style:'touring',reference:'HiAce-inspired touring van',color:'#a2aaa9',x:javanLot.spawnX,z:javanLot.spawnZ,heading:javanLot.spawnHeading},
+  {id:'hq1-javan-demo-002',style:'highroof',reference:'Delica-inspired adventure van',color:'#8b9291',x:javanLot.spawnX,z:100.7,heading:javanLot.spawnHeading},
+  {id:'hq1-javan-demo-003',style:'compact',reference:'TownAce-inspired compact camper',color:'#d1d2c9',x:javanLot.spawnX,z:107.3,heading:javanLot.spawnHeading}
 ].map(record=>Object.freeze({...record,venueId:'hq1-javan-imports',rightHandDrive:true,availability:'virtual-demo',salesEnabled:false,rentalsEnabled:false})));
 
 export function doorPoint(car,side=1){
