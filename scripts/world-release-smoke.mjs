@@ -89,7 +89,19 @@ try{
     assert.equal(await page.locator('#results article').count(),2);
     await page.getByLabel('Search',{exact:true}).fill('Clara');
     assert.equal(await page.locator('#results article').count(),1);
+    assert.equal(await page.getByRole('link',{name:'Explore Washington, D.C. (city only)'}).getAttribute('href'),'https://1age.space/hq2/');
     await shot('catalog');
+    await page.getByRole('dialog',{name:'Discover homes'}).getByRole('button',{name:'Close'}).click();
+    await page.getByRole('button',{name:'1AGE menu'}).click();
+    await page.getByRole('button',{name:'My Home',exact:true}).click();
+    await page.getByRole('dialog',{name:'My Home'}).waitFor();
+    await page.getByLabel('Interior theme',{exact:true}).selectOption('coastal');
+    await page.getByRole('button',{name:'Advance example parcel'}).click();
+    await page.waitForFunction(()=>document.querySelector('#parcel-stage').textContent.includes('dispatched'));
+    await shot('my-home');
+    await page.getByRole('button',{name:'Reset demonstration'}).click();
+    assert.equal(await page.getByLabel('Interior theme',{exact:true}).inputValue(),'original');
+    await page.waitForFunction(()=>document.querySelector('#parcel-stage').textContent.includes('prepared'));
   });
   await run('homes-mobile',{width:390,height:844},async(page,open,shot)=>{
     await open('/homes/');
