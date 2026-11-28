@@ -3,8 +3,8 @@ import {layout,harborClear} from './harbor-model.mjs';
 export function createHarborScene(zone){
  const plan=layout[zone];if(!plan)throw Error('Unknown harbor zone');
  const scene=new T.Scene(),stations=[],geometry=new T.BoxGeometry(1,1,1),materials=new Map();
- const waterfront=zone==='waterfront';
- scene.background=new T.Color(waterfront?'#9eb9cf':'#14242e');
+ const waterfront=zone==='waterfront',arrival=zone==='arrival';
+ scene.background=new T.Color(waterfront||arrival?'#9eb9cf':'#14242e');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.65}));return materials.get(color);}
  function box(x,y,z,w,h,d,color){const o=new T.Mesh(geometry,material(color));o.position.set(x,y,z);o.scale.set(w,h,d);scene.add(o);return o;}
  function sign(text,x,y,z,width,station=null){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=144;const ctx=canvas.getContext('2d');ctx.fillStyle='#203a40';ctx.fillRect(0,0,768,144);ctx.fillStyle='#f0e1bd';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 49px system-ui';ctx.fillText(text,384,72,730);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(width,width*144/768),new T.MeshBasicMaterial({map,side:T.DoubleSide}));mesh.position.set(x,y,z);scene.add(mesh);if(station){mesh.userData.harborStation=station;stations.push(mesh);}return mesh;}
@@ -24,6 +24,15 @@ export function createHarborScene(zone){
   for(const dx of [-2,2])box(wx+dx,2.8,wz,.30,5.6,.30,'#a4b0b2');
   for(const [a,b,c,d] of plan.blocks.slice(3))box((a+b)/2,.35,(c+d)/2,b-a,.7,d-c,'#596967');
   sign('NATIONAL HARBOR · CONCEPT',0,3.3,-22,10);
+ }else if(arrival){
+  // Original stepped resort mass, no actual MGM facade reproduction or logos.
+  box(0,4.1,-10,38,8.2,10,'#dad8ce');box(0,13.1,-11,23,10,7,'#c2c9cb');box(0,18.7,-11,23.4,1.2,7.4,'#f1e8d6');
+  for(let x=-10;x<=10;x+=2){for(let y=9.5;y<=17.5;y+=2)box(x,y,-7.45,1.35,1.4,.10,'#4d6a7e');}
+  for(let x=-16;x<=16;x+=4)box(x,3.5,-4.97,2.6,3.3,.12,'#486779');
+  box(0,4.85,-2.5,9,.32,5.2,'#c7b58c');for(const x of [-4.2,4.2])box(x,2.35,-.3,.28,4.7,.28,'#bcb6a7');
+  box(0,.012,7,8,.024,19,'#bfb8aa');
+  for(const [a,b,c,d] of plan.blocks.slice(1,3)){box((a+b)/2,.5,(c+d)/2,b-a,1,d-c,'#6c7d63');for(let z=c+1;z<d;z+=2)box((a+b)/2,1.1,z,1.4,1.2,1.4,'#516b51');}
+  sign('1AGE HARBOR RESORT',0,6.5,-4.9,9);
  }else{
   for(const x of [-13.8,13.8])box(x,4,0,.35,8,38,'#b0ac9e');
   for(const z of [-18.8,18.8])box(0,4,z,28,8,.35,'#b0ac9e');
