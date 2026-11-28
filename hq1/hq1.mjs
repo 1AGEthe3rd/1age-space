@@ -2,6 +2,8 @@ import {javanReviewViews} from './portland/javan-visuals.mjs';
 import {demoFleet} from './portland/demo-fleet.mjs';
 import {createVan} from './portland/van.mjs';
 import {plazaReviewViews} from './portland/plaza-survey.mjs';
+import {mountUrbanKingdom} from './portland/urban-kingdom-ui.mjs';
+import {buildUrbanKingdomRoom} from './portland/urban-kingdom-room.mjs';
 import {mountOpenhausInfo} from './portland/openhaus-info-ui.mjs';
 import {mountJavanCatalog} from './portland/javan-catalog-ui.mjs';
 import {mountRadio} from './portland/nlc-radio-ui.mjs';
@@ -131,7 +133,7 @@ function renderDistrict() {
 
   const builder = { box, sign, scene, material };
   if (interior) {
-    interiorDoor = interior.destination.interior==='javan' ? buildJavanInterior(builder,blockers) : interior.destination.interior==='nlc-radio' ? buildOpenhausRadioRoom(builder,blockers) : buildWorkroom(builder);
+    interiorDoor = interior.destination.interior==='javan' ? buildJavanInterior(builder,blockers) : interior.destination.interior==='nlc-radio' ? buildOpenhausRadioRoom(builder,blockers) : interior.destination.interior==='urban-merch' ? buildUrbanKingdomRoom(builder,blockers) : buildWorkroom(builder);
     document.querySelector('h1').textContent = interior.name;
     document.querySelector('header a').href = returnToVenue(interior);
     document.querySelector('header a').textContent = 'Return to HQ1';
@@ -257,6 +259,7 @@ function renderDistrict() {
   mountMerchantPlaces();
   if(interior?.destination.interior==='javan')mountJavanCatalog();
   if(interior?.destination.interior==='nlc-radio')mountOpenhausInfo();
+  if(interior?.destination.interior==='urban-merch')mountUrbanKingdom();
   const radio=mountRadio(interior?.id??neighborhood.id);
   for(const dialog of document.querySelectorAll('.merchant-places'))dialog.addEventListener('close',()=>{keys.clear();gamepad.reset();});
   renderer.setAnimationLoop(now => {

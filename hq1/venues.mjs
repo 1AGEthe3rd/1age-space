@@ -64,12 +64,19 @@ export const openhausRadioVenue={
   destination:{url:'https://1age.space/hq1/?inside=hq1-openhaus-radio',mode:'link',interior:'nlc-radio'},
   status:'Proposed radio workspace · independent demo'
 };
-const enterableVenues=[...neighborhood.venues,javanVenue,openhausRadioVenue];
+// Directory-only concept. No surveyed exterior or fabricated street arrival.
+export const urbanKingdomVenue={
+ id:'hq1-urban-kingdom',name:'Urban Kingdom — merch concept',neighborhoodId:neighborhood.id,
+ directoryOnly:true,arrival:neighborhood.arrival,
+ destination:{url:'https://1age.space/hq1/?inside=hq1-urban-kingdom',mode:'link',interior:'urban-merch'},
+ status:'Independent virtual concept · exit to HQ1 start'
+};
+const enterableVenues=[...neighborhood.venues,javanVenue,openhausRadioVenue,urbanKingdomVenue];
 export function approachAt(x, z, venues = enterableVenues) {
   let closest = Infinity;
   let result = null;
   for (const venue of venues) {
-    if (venue.destination?.mode !== 'link') continue;
+    if (venue.directoryOnly || venue.destination?.mode !== 'link') continue;
     for (const door of venue.entrances ?? [venue.entrance]) {
       const distance = Math.hypot(door.x-x, door.z-z);
       if (distance > door.range || distance >= closest) continue;

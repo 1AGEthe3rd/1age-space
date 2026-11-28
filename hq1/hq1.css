@@ -54,3 +54,5 @@ body:has(.world-travel-counter[open]) #oneage-controller{visibility:hidden}
 #javan-catalog{pointer-events:auto;min-height:36px;padding:6px 12px;border:1px solid #a1ddbb66;border-radius:24px;background:#071412e8;color:inherit;font:inherit}.javan-catalog select{width:100%;min-height:40px;color:inherit;background:#20383d;border:1px solid #68847d;border-radius:6px;padding:6px;font:inherit}.javan-catalog section{margin-top:10px}
 
 #openhaus-info{pointer-events:auto;min-height:36px;padding:6px 12px;border:1px solid #a1ddbb66;border-radius:24px;background:#071412e8;color:inherit;font:inherit}.openhaus-info section{margin-top:10px}
+
+#urban-merch{pointer-events:auto;min-height:36px;padding:6px 12px;border:1px solid #a1ddbb66;border-radius:24px;background:#071412e8;color:inherit;font:inherit}.urban-merch select{width:100%;min-height:40px;padding:6px;margin:4px 0;background:#20383d;color:inherit;border:1px solid #68847d;border-radius:6px;font:inherit}.urban-merch-sample{min-height:90px;display:grid;place-items:center;font-size:30px;font-weight:800;border:1px solid #68847d;border-radius:6px;margin:8px 0}
