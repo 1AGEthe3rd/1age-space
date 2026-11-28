@@ -9,7 +9,7 @@ export function createActivities(scene,camera,clear) {
   const fleet=[createVan(scene,4.3,84,0,'#48756c'),createVan(scene,-4.3,78,Math.PI,'#905d46'),
     ...demoFleet.map(p=>createVan(scene,p.x,p.z,p.heading,p.color,p))];
   let selected=fleet[0],car=selected.car;
-  let driving=false,near='',lastExitYaw=null,view=0;
+  let entered=false,driving=false,near='',lastExitYaw=null,view=0;
   const look={yaw:0,pitch:0};
   const views=['chase','bonnet','cockpit'];
   const audio=createDriveAudio();
@@ -29,7 +29,7 @@ export function createActivities(scene,camera,clear) {
     }else if(near==='van'){
       const target=nearestAccessibleVehicle(fleet,camera.position.x,camera.position.z,clear);
       if(!target)return;
-      selected=target;car=target.car;driving=true;selected.stop();view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;ui.reset();
+      selected=target;car=target.car;driving=true;entered=true;selected.stop();view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;ui.reset();
     }
     else if(near==='game')playCabinet();
   }
@@ -58,7 +58,8 @@ export function createActivities(scene,camera,clear) {
       if(candidate){selected=candidate;car=selected.car;}
       near=candidate?'van':
         (Math.abs(camera.position.x-18.65)<1.75&&[-233,-228,-223].some(z=>Math.abs(camera.position.z-z)<1.65)?'game':'');
-      if(driving&&edges.includes(3))activate();
+      if(driving&&!entered&&edges.includes(3))activate();
+      entered=false;
       if(driving)for(const code of controllerDriveCodes(edges))toggle(code);
       const raw=document.hasFocus()&&!document.hidden?drivingInput(keys,controls,pedals,pad,wet):{steer:0,gas:0,brake:0,wet};
       const {steer,gas,brake}=raw;
