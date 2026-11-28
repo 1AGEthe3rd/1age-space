@@ -6,7 +6,7 @@ import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook}
 import {createDriveAudio} from './drive-audio.mjs';
 
 export function createActivities(scene,camera,clear) {
-  const fleet=[createVan(scene,4.3,84,0,'#48756c'),createVan(scene,-4.3,78,Math.PI,'#905d46'),
+  const fleet=[createVan(scene,4.3,84,0,'#376d72',{id:'hq1-reference-sedan-001',style:'sedan-001',reference:'1AGE Sedan 001',rightHandDrive:false}),createVan(scene,-4.3,78,Math.PI,'#905d46'),
     ...demoFleet.map(p=>createVan(scene,p.x,p.z,p.heading,p.color,p))];
   let selected=fleet[0],car=selected.car;
   let entered=false,driving=false,near='',lastExitYaw=null,view=0;
