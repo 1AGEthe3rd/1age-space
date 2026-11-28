@@ -124,4 +124,19 @@ try{
     await page.waitForFunction(()=>!document.body.classList.contains('hq1-driving'));
     await page.getByRole('button',{name:'Left movement joystick'}).waitFor();
   });
+  await run('sedan-001-art',{width:1280,height:800},async(page,open,shot)=>{
+    await open('/labs/vehicle-art/');
+    await page.locator('#status').waitFor({state:'hidden'});
+    await shot('day-front');
+    await page.getByRole('button',{name:'Night',exact:true}).click();
+    await shot('night-front');
+    await page.getByRole('button',{name:'Wet',exact:true}).click();
+    await shot('wet-front');
+    await page.getByRole('button',{name:'Rear',exact:true}).click();
+    await shot('wet-rear');
+    await page.getByRole('button',{name:'Inside',exact:true}).click();
+    await shot('wet-cockpit');
+    await page.getByRole('button',{name:'Day',exact:true}).click();
+    await shot('day-cockpit');
+  });
 }finally{await browser.close();}
