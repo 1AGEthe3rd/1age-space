@@ -2,7 +2,7 @@ import {createVan} from './van.mjs';
 import {playCabinet} from './arcade.mjs';
 import {createDrivePad} from './drive-pad.mjs';
 import {demoFleet,nearestAccessibleVehicle,vehicleWalkable} from './demo-fleet.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook} from '../../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook,automaticDrive} from '../../world/gameplay/driving-session.mjs';
 import {createDriveAudio} from './drive-audio.mjs';
 
 export function createActivities(scene,camera,clear) {
@@ -58,8 +58,10 @@ export function createActivities(scene,camera,clear) {
       if(candidate){selected=candidate;car=selected.car;}
       near=candidate?'van':
         (Math.abs(camera.position.x-18.65)<1.75&&[-233,-228,-223].some(z=>Math.abs(camera.position.z-z)<1.65)?'game':'');
+      if(driving&&edges.includes(3))activate();
       if(driving)for(const code of controllerDriveCodes(edges))toggle(code);
-      const {steer,gas,brake}=drivingInput(keys,controls,pedals,pad,wet);
+      const raw=drivingInput(keys,controls,pedals,pad,wet);
+      const {steer,gas,brake}=driving?automaticDrive(car,raw):raw;
       for(const van of fleet){
         const input=driving&&van===selected?{steer,gas,brake,wet}:{steer:0,gas:0,brake:0,wet};
         van.update(dt,input,seconds,fleet.filter(other=>other!==van).map(other=>other.car));
