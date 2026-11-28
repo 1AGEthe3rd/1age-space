@@ -2,7 +2,7 @@ import {createVan} from './van.mjs';
 import {playCabinet} from './arcade.mjs';
 import {createDrivePad} from './drive-pad.mjs';
 import {demoFleet,nearestAccessibleVehicle,vehicleWalkable} from './demo-fleet.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes} from '../../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook} from '../../world/gameplay/driving-session.mjs';
 import {createDriveAudio} from './drive-audio.mjs';
 
 export function createActivities(scene,camera,clear) {
@@ -15,7 +15,7 @@ export function createActivities(scene,camera,clear) {
   const audio=createDriveAudio();
   const ui=createDrivePad(activate,toggle),pedals=ui.pedals;
   function cameraMode(){
-    view=(view+1)%views.length;look.yaw=look.pitch=0;
+    view=(view+1)%views.length;look.yaw=look.pitch=0;look.chase=null;look.manual=0;
     selected.setCockpit(view===2);
   }
   function activate(){
@@ -29,7 +29,7 @@ export function createActivities(scene,camera,clear) {
     }else if(near==='van'){
       const target=nearestAccessibleVehicle(fleet,camera.position.x,camera.position.z,clear);
       if(!target)return;
-      selected=target;car=target.car;driving=true;car.speed=0;view=0;look.yaw=look.pitch=0;ui.reset();
+      selected=target;car=target.car;driving=true;car.speed=0;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;ui.reset();
     }
     else if(near==='game')playCabinet();
   }
@@ -47,6 +47,8 @@ export function createActivities(scene,camera,clear) {
   return {
     interact(){if(driving||near){activate();return true;}return false;},
     toggle,
+    get driving(){return driving;},
+    dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},
     isCockpit(){return driving&&view===2;},
     clearWalk(x,z){return vehicleWalkable(fleet,x,z);},
     takeExitYaw(){const value=lastExitYaw;lastExitYaw=null;return value;},
