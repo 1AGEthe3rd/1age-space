@@ -1,5 +1,5 @@
+import {chainLinkSegments} from './javan-visuals.mjs';
 import {javanLot} from './javan-lot.mjs';
-import {demoFleet} from './demo-fleet.mjs';
 import {albertaBlocks} from './alberta-blocks.mjs';
 import * as T from '../../space/shared/three.module.js';
 
@@ -48,33 +48,43 @@ export function buildShowrooms({box,sign,scene,material},blockers) {
     blade.rotation.y=facing*Math.PI/2;
     for(const offset of [-5,5])box(x,4.78,z+offset,4,.06,.18,'#fff2cf',{glow:true});
   }
-  shop('JAVAN IMPORTS',-17,84,'#bbbaac','#304f50');
+  shop('JAVAN IMPORTS',-17,84,'#d1d1c8','#555d59');
+  // Neutral industrial treatment inspired by surrounding buildings in the footage;
+  // garage ownership and exact roof shape are not confirmed.
+  for(let at=76;at<=92;at+=.32)box(-17,5.24,at,10.28,.045,.055,'#969b96');
+  for(const at of [77.2,90.8])box(-11.79,3.38,at,.04,.14,2.0,'#a6a8a0');
   shop('RETRO GAME BAR',17,-228,'#604f63','#34213f');
   const {minX,maxX,minZ,maxZ,gateMinZ,gateMaxZ}=javanLot;
   box((minX+maxX)/2,.027,(minZ+maxZ)/2,maxX-minX,.05,maxZ-minZ,road);
   box((maxX-5.9)/2,.027,(gateMinZ+gateMaxZ)/2,-5.9-maxX,.05,gateMaxZ-gateMinZ,road);
+  const wirePositions=[];
   function fence(x1,z1,x2,z2){
     const length=Math.hypot(x2-x1,z2-z1),vertical=x1===x2;
     const x=(x1+x2)/2,z=(z1+z2)/2;
     blockers.push({x:x-(vertical?.07:length/2),z:z-(vertical?length/2:.07),w:vertical?.14:length,d:vertical?length:.14});
     const n=Math.ceil(length/1.9);
     for(let i=0;i<=n;i++)box(x1+(x2-x1)*i/n,.9,z1+(z2-z1)*i/n,.08,1.8,.08,'#596563');
-    for(const y of [.17,1.66])box(x,y,z,vertical?.045:length,.045,vertical?length:.045,'#89918c');
-    for(let i=0;i<Math.ceil(length/.28);i++){
-      const t=(i+.5)/Math.ceil(length/.28);
-      box(x1+(x2-x1)*t,.9,z1+(z2-z1)*t,.018,1.48,.018,'#7a8580');
-    }
-    for(const y of [.49,.92,1.34])box(x,y,z,vertical?.02:length,.018,vertical?length:.02,'#7a8580');
+    for(const y of [.15,1.75])box(x,y,z,vertical?.055:length,.055,vertical?length:.055,'#59635f');
+    wirePositions.push(...chainLinkSegments(x1,z1,x2,z2));
   }
   fence(minX,minZ,minX,maxZ);fence(minX,maxZ,maxX,maxZ);
   fence(minX,minZ,maxX,minZ);
   fence(maxX,minZ,maxX,gateMinZ);fence(maxX,gateMaxZ,maxX,maxZ);
+  const wireGeometry=new T.BufferGeometry();
+  wireGeometry.setAttribute('position',new T.Float32BufferAttribute(wirePositions,3));
+  const wire=new T.LineSegments(wireGeometry,new T.LineBasicMaterial({color:'#929a93',transparent:true,opacity:.86}));
+  scene.add(wire);
   for(const zz of [gateMinZ,gateMaxZ])box(maxX,.97,zz,.13,1.94,.13,'#414d49');
-  // Parking bay stripes align with the three demo poses; keep the open driveway unobstructed.
-  for(const zz of [99.05,102.35,105.65,108.95])box(-18.5,.059,zz,4.8,.012,.055,'#c9c9b8');
-  for(const p of demoFleet){
-    box(-21.1,.06,p.z,.075,.015,2.55,'#c9c9b8');
+  // Weathered asphalt: faint repairs instead of freshly painted parking bays.
+  const repair=material('asphalt','#3e403d',2,4);
+  for(const [xx,zz,w,d] of [[-22,97,1.3,3.2],[-16,111.5,2.1,3.8],[-20.5,104,1.1,4.6]])box(xx,.056,zz,w,.004,d,repair);
+  // Fallen leaves along fenced portions, outside the gate; deterministic and non-colliding.
+  for(let i=0;i<58;i++){
+    const zz=i<20?minZ+.18+(gateMinZ-minZ-.36)*i/19:gateMaxZ+.18+(maxZ-gateMaxZ-.36)*(i-20)/37;
+    const leaf=box(maxX-.18-(i%4)*.09,.058,zz,.065+(i%3)*.018,.005,.13,['#8a5637','#a47c45','#695339'][i%3]);
+    leaf.rotation.y=i*1.37;
   }
+  // Existing demo vehicle positions and driveway collision remain unchanged.
   // Original virtual demonstration placard, not an assertion of real dealer authorization.
   const placard=sign('VIRTUAL DEMO VEHICLES',scene,-11.55,1.35,95.8,2.7,{background:'#263c38'});
   placard.rotation.y=Math.PI/2;
