@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stepVehicle} from './vehicle-physics.mjs';
 import {vehicleFootprint,roadContains} from './road-geometry.mjs';
-import {driveCamera,driveToggle,drivingInput,controllerDriveCodes} from './driving-session.mjs';
+import {driveCamera,driveToggle,drivingInput,controllerDriveCodes,dragDriveLook} from './driving-session.mjs';
 import {createWindshield} from './windshield-model.mjs';
 test('shared physics requires and respects the city road predicate',()=>{
   const car={x:0,z:0,heading:0,speed:3,steer:0,reverse:false};
@@ -36,4 +36,24 @@ test('shared windshield is bounded and clears in dry conditions',()=>{
   assert.ok(model.drops.length>0&&model.drops.length<=100);
   for(let i=0;i<40;i++)model.tick(.05,false,0,0);
   assert.equal(model.drops.length,0);assert.equal(model.position,0);
+});
+
+test('urban response accelerates progressively, brakes to a stop and honors reverse',()=>{
+ const car={x:0,z:0,heading:0,speed:0,steer:0,reverse:false};
+ for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:0,steer:0},.05,[],()=>true);
+ assert.ok(car.speed>8&&car.speed<=13.4);
+ for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:1,steer:0},.05,[],()=>true);
+ assert.equal(car.speed,0);driveToggle(car,'KeyR');
+ for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:0,steer:0},.05,[],()=>true);
+ assert.ok(car.speed<0&&car.speed>=-3.2);
+});
+test('chase follows with smoothing, drag look and gradual return to center',()=>{
+ const camera={position:{set(x,y,z){Object.assign(this,{x,y,z})}},lookAt(){}};
+ const look={yaw:0,pitch:0},controls={move:{x:0,y:0},look:{x:0,y:0}},car={x:0,z:0,heading:0,speed:0};
+ driveCamera(camera,car,0,look,controls,.05);const first=camera.position.z;
+ car.z=-1;driveCamera(camera,car,0,look,controls,.05);
+ assert.ok(camera.position.z<first&&camera.position.z>first-1);
+ dragDriveLook(look,100,0);assert.ok(look.yaw<0);
+ for(let i=0;i<180;i++)driveCamera(camera,car,0,look,controls,.05);
+ assert.ok(Math.abs(look.yaw)<.01);
 });
