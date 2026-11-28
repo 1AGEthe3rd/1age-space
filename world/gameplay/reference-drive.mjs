@@ -1,4 +1,4 @@
-// Experimental reference vehicle, isolated from the existing HQ vehicle simulation.
+// Shared reference-derived vehicle physics. City and laboratory geometry are injected.
 // Metres, seconds, kg, N, radians. Not a physical product engineering model.
 import {vehicleFootprint} from './road-geometry.mjs';
 import {automaticDrive} from './driving-session.mjs';
@@ -29,9 +29,9 @@ export function sampleGround(car,height=labHeight){
  const front=(wheels[0]+wheels[1])/2,rear=(wheels[2]+wheels[3])/2,left=(wheels[0]+wheels[2])/2,right=(wheels[1]+wheels[3])/2;
  return {wheels,y:(front+rear)/2,pitch:Math.atan2(front-rear,referenceSpec.wheelbase),roll:Math.atan2(right-left,referenceSpec.track)};
 }
-export function createReferenceCar(){
- const car={x:0,z:62,heading:0,speed:0,steer:0,reverse:false,driverSide:-1,y:0,pitch:0,roll:0,heaveVelocity:0,acceleration:0,wheelSpin:0,suspension:[0,0,0,0],collision:false};
- const g=sampleGround(car);Object.assign(car,{y:g.y,pitch:g.pitch,roll:g.roll});return car;
+export function createReferenceCar({x=0,z=62,heading=0,driverSide=-1,height=labHeight}={}){
+ const car={x,z,heading,speed:0,steer:0,reverse:false,driverSide,y:0,pitch:0,roll:0,heaveVelocity:0,acceleration:0,wheelSpin:0,suspension:[0,0,0,0],collision:false};
+ const g=sampleGround(car,height);Object.assign(car,{y:g.y,pitch:g.pitch,roll:g.roll});return car;
 }
 export function stepReferenceCar(car,raw,dt,{height=labHeight,fits=labFits}={}){
  if(!Number.isFinite(dt)||dt<=0||dt>.025)throw RangeError('Use a fixed physics step of at most 25ms');
@@ -59,7 +59,7 @@ export function stepReferenceCar(car,raw,dt,{height=labHeight,fits=labFits}={}){
  car.heaveVelocity+=(target.y-car.y)*55*dt-car.heaveVelocity*13*dt;
  car.y+=car.heaveVelocity*dt;
  const ease=1-Math.exp(-9*dt);
- car.pitch+=(target.pitch-clamp(car.acceleration*.012,-.08,.08)-car.pitch)*ease;
+ car.pitch+=(target.pitch+clamp(car.acceleration*.012,-.08,.08)-car.pitch)*ease;
  car.roll+=(target.roll-clamp(next*yawRate*.016,-.10,.10)-car.roll)*ease;
  car.suspension=target.wheels.map((v,i)=>clamp(v-car.y-(i<2?1:-1)*Math.tan(car.pitch)*p.wheelbase/2-(i%2?1:-1)*Math.tan(car.roll)*p.track/2,-.18,.18));
  return car;
