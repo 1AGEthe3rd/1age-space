@@ -6,7 +6,7 @@ import {vehicleFootprint,occupiedVehicle,roadContains} from '../world/gameplay/r
 
 // Actual mapped secondary-road segment near the HQ2 gateway. Demo placement only.
 // No claim that a real car, parking space, or rental business exists here.
-export const gatewayDemo={id:'hq2-world-demo-001',style:'original',reference:'World demo van',rightHandDrive:false,
+export const gatewayDemo={id:'hq2-world-demo-001',style:'sedan-001',reference:'1AGE Sedan 001',rightHandDrive:false,
   x:8.4,z:-18.0,heading:-Math.atan2(7.19,17.95),color:'#536b7a'};
 export function fitsCityRoad(x,z,h,segments,clear){
   return vehicleFootprint(x,z,h,(px,pz)=>clear(px,pz)&&roadContains(segments,px,pz));
