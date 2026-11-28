@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stepVehicle} from './vehicle-physics.mjs';
 import {vehicleFootprint,roadContains} from './road-geometry.mjs';
-import {driveCamera,driveToggle,drivingInput,controllerDriveCodes,dragDriveLook} from './driving-session.mjs';
+import {driveCamera,driveToggle,drivingInput,controllerDriveCodes,dragDriveLook,automaticDrive} from './driving-session.mjs';
 import {createWindshield} from './windshield-model.mjs';
 test('shared physics requires and respects the city road predicate',()=>{
   const car={x:0,z:0,heading:0,speed:3,steer:0,reverse:false};
@@ -27,7 +27,7 @@ test('one driving camera supports both steering-wheel sides',()=>{
   }
   const car={wiperMode:0,speed:0,reverse:false,lights:false,signal:0};
   driveToggle(car,'KeyT');driveToggle(car,'KeyH');assert.equal(car.wiperMode,1);assert.equal(car.lights,true);
-  assert.deepEqual(controllerDriveCodes([8,10]),['KeyT','KeyV']);
+  assert.deepEqual(controllerDriveCodes([8,10]),['KeyV']);
   assert.equal(drivingInput(new Set(['KeyW']),controls,{gas:0,brake:0},null,true).gas,1);
 });
 test('shared windshield is bounded and clears in dry conditions',()=>{
@@ -56,4 +56,16 @@ test('chase follows with smoothing, drag look and gradual return to center',()=>
  dragDriveLook(look,100,0);assert.ok(look.yaw<0);
  for(let i=0;i<180;i++)driveCamera(camera,car,0,look,controls,.05);
  assert.ok(Math.abs(look.yaw)<.01);
+});
+
+test('automatic reverse is intuitive and never reverses direction at forward speed',()=>{
+ const car={speed:5,reverse:false};
+ const brake={gas:0,brake:1,steer:0};
+ assert.deepEqual(automaticDrive(car,brake),brake);assert.equal(car.reverse,false);
+ car.speed=0;assert.equal(automaticDrive(car,brake).gas,1);assert.equal(car.reverse,true);
+ car.speed=-2;assert.equal(automaticDrive(car,{gas:1,brake:0,steer:0}).brake,1);assert.equal(car.reverse,true);
+ car.speed=0;automaticDrive(car,{gas:1,brake:0,steer:0});assert.equal(car.reverse,false);
+ const controls={move:{x:0,y:0},look:{x:0,y:0}};
+ assert.equal(drivingInput(new Set(),controls,{gas:0,brake:0,left:1,right:0},null).steer,-1);
+ assert.equal(drivingInput(new Set(),controls,{gas:0,brake:0,left:0,right:1},null).steer,1);
 });
