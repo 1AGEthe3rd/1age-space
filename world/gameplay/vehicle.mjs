@@ -1,13 +1,16 @@
 import * as T from '../../space/shared/three.module.js';
-import {stepVehicle} from './vehicle-physics.mjs';
+import {createCityVehicleMotion} from './city-vehicle-motion.mjs';
 import {attachWindshield} from './windshield.mjs';
 export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fitsRoad) {
   if(typeof fitsRoad!=='function')throw new TypeError('City road predicate required');
   const group=new T.Group();
   scene.add(group);
-  function part(x,y,z,w,h,d,color,parent=group) {
-    const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,roughness:.65}));
-    mesh.position.set(x,y,z); parent.add(mesh);return mesh;
+  const chassis=new T.Group();group.add(chassis);
+  const bodyGeometry=new T.BoxGeometry(1,1,1),materials=new Map();
+  function part(x,y,z,w,h,d,color,parent=chassis,unique=false) {
+    if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.65}));
+    const mesh=new T.Mesh(bodyGeometry,unique?materials.get(color).clone():materials.get(color));
+    mesh.scale.set(w,h,d);mesh.position.set(x,y,z); parent.add(mesh);return mesh;
   }
   part(0,.74,0,1.82,.76,4.1,bodyColor);
   const shell=[];
@@ -57,11 +60,11 @@ export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fits
       shell.push(part(side*.90,1.52,z,.035,.53,.92,tint));
     }
     part(side,1.28,-1.53,.2,.15,.21,'#384543');
-    function lamp(z,y,color,w){return part(side*.67,y,z,w,.15,.06,color).material}
+    function lamp(z,y,color,w){return part(side*.67,y,z,w,.15,.06,color,chassis,true).material}
     lamps.push({side,front:lamp(-2.07,.86,'#fff0bb',.35),stop:lamp(2.08,.91,'#951f25',.28),back:lamp(2.08,.71,'#a7abad',.17),turn:[lamp(-2.08,.65,'#9b6229',.18),lamp(2.08,1.09,'#9b6229',.18)]});
   }
   const driverSide=profile?.rightHandDrive===false?-1:1;
-  const cabin=new T.Group();group.add(cabin);cabin.visible=false;
+  const cabin=new T.Group();chassis.add(cabin);cabin.visible=false;
   part(0,1.18,-1.56,1.73,.19,.43,'#343a39',cabin);
   part(driverSide*.49,1.31,-1.49,.43,.13,.10,'#202727',cabin);
   const gauges=[];
@@ -87,17 +90,19 @@ export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fits
   const windshield=attachWindshield(T,cabin);
   function setCockpit(on){cabin.visible=on;shell.forEach(m=>m.visible=!on);}
   const beam=new T.SpotLight(0xffedc7,0,24,.48,.55,1);
-  beam.position.set(0,.9,-1.9);beam.target.position.set(0,.02,-13);group.add(beam,beam.target);
-  const car={x,z,heading,speed:0,steer:0,reverse:false,lights:false,signal:0,wiperMode:0};
+  beam.position.set(0,.9,-1.9);beam.target.position.set(0,.02,-13);chassis.add(beam,beam.target);
+  const motion=createCityVehicleMotion({x,z,heading,driverSide,fitsRoad}),car=motion.car;
+  Object.assign(car,{lights:false,signal:0,wiperMode:0});
   if(profile)car.demoId=profile.id;
   car.driverSide=driverSide;
   function paint(mat,color,on){mat.emissive.set(on?color:0x000000);}
   function update(dt,input,now,parked) {
-    stepVehicle(car,input,dt,parked,fitsRoad);
-    group.position.set(car.x,0,car.z);group.rotation.y=car.heading;
-    for(const w of wheels){w.pivot.rotation.y=w.front?car.steer:0;w.wheel.rotation.x-=car.speed*dt/.34;}
+    const pose=motion.update(dt,input,parked);
+    group.position.set(pose.x,pose.y,pose.z);group.rotation.y=pose.heading;
+    chassis.rotation.set(pose.pitch,0,pose.roll,'XYZ');
+    for(const w of wheels){const index=(w.front?0:2)+(w.pivot.position.x>0?1:0);w.pivot.position.y=.36+(w.front?1:-1)*Math.tan(pose.pitch)*1.3+Math.sign(w.pivot.position.x)*Math.tan(pose.roll)*.85+pose.suspension[index];w.pivot.rotation.y=w.front?pose.steer:0;w.wheel.rotation.x=-pose.wheelSpin;}
     for(const l of lamps){
-      paint(l.front,0xffe8b7,car.lights);paint(l.stop,0xff2632,input.brake>.03);paint(l.back,0xffffff,car.reverse);
+      paint(l.front,0xffe8b7,car.lights);paint(l.stop,0xff2632,car.acceleration<-.65||(!car.reverse&&input.brake>.03));paint(l.back,0xffffff,car.reverse);
       for(const t of l.turn)paint(t,0xffa000,l.side===car.signal && now%1<.52);
     }
     beam.intensity=car.lights?36:0;
@@ -108,5 +113,5 @@ export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fits
     windshield.frame(dt,cabin.visible,!!input.wet,car.wiperMode,car.speed,car.lights);
   }
   group.position.set(car.x,0,car.z);group.rotation.y=heading;
-  return {car,update,setCockpit,profile};
+  return {car,update,setCockpit,profile,stop:motion.stop,get pose(){return motion.pose;}};
 }
