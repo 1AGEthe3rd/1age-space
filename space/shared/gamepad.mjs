@@ -3,7 +3,7 @@ const listeners=new Set();export function subscribeInput(fn){listeners.add(fn);r
 if(typeof window!=='undefined'&&typeof document!=='undefined'&&!document.getElementById('oneage-controller')){
  const sheet=document.createElement('link');sheet.rel='stylesheet';sheet.href=new URL('./gamepad.css',import.meta.url).href;document.head.append(sheet);
  const root=document.createElement('div');root.id='oneage-controller';root.setAttribute('role','group');root.setAttribute('aria-label','1AGE gamepad');
- const touch=emptyInput(),reader=new PadReader(),owners=new Map();let last=0,wasMoving=false,nextNav=0;
+ const touch=emptyInput(),reader=new PadReader(),owners=new Map();let last=0,wasMoving=false,nextNav=0,vehicleMode=false;
  function release(button){const role=button.dataset.axis;touch[role]={x:0,y:0};button.firstChild.style.transform='translate(-50%,-50%)';}
  function reset(){reader.reset();owners.clear();root.querySelectorAll('button').forEach(release);for(const fn of listeners)fn(emptyInput(),0);wasMoving=false;}
  for(const [axis,label] of [['move','L'],['look','R']]){
@@ -20,10 +20,11 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'&&!document.getElem
  function nav(direction){const nodes=controls();if(!nodes.length)return;nodes[(Math.max(-1,nodes.indexOf(document.activeElement))+direction+nodes.length)%nodes.length].focus({preventScroll:true});}
  function tick(now){
   const dt=Math.min(.05,Math.max(0,(now-last)/1000||0));last=now;const active=!document.hidden&&document.hasFocus(),typing=document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
-  const pad=reader.sample(pads,active&&!typing),input=mergeInput(touch,pad);
+  const driving=document.body.classList.contains('hq1-driving');if(vehicleMode!==driving){vehicleMode=driving;owners.clear();root.querySelectorAll('button').forEach(release);}
+  const pad=reader.sample(pads,active&&!typing),input=mergeInput(driving?emptyInput():touch,pad);
   const modal=!!document.querySelector('dialog[open]');if(!active||typing||modal){input.move={x:0,y:0};input.look={x:0,y:0};}
   const moving=!!(input.move.x||input.move.y||input.look.x||input.look.y);if(moving||wasMoving)for(const fn of listeners)fn(input,dt);wasMoving=moving;
-  if(active&&!typing){const direction=pad.buttons[12]||pad.buttons[14]?-1:pad.buttons[13]||pad.buttons[15]?1:0;if(direction&&now>=nextNav){nav(direction);nextNav=now+230;}if(!direction)nextNav=0;
+  if(active&&!typing&&!driving){const direction=pad.buttons[12]||pad.buttons[14]?-1:pad.buttons[13]||pad.buttons[15]?1:0;if(direction&&now>=nextNav){nav(direction);nextNav=now+230;}if(!direction)nextNav=0;
    for(const edge of pad.edges){if(edge===0){const n=document.activeElement;if(n?.matches('button,a[href]')&&!n.closest('#oneage-controller')&&!n.disabled)n.click();}if(edge===1){const dialog=document.querySelector('dialog[open]');if(dialog)dialog.close();else document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));}if(edge===9)document.querySelector('button[aria-label="1AGE menu"],.brand')?.click();}
   }
   requestAnimationFrame(tick);
