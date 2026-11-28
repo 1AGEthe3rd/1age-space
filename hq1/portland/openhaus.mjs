@@ -10,11 +10,19 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   const concrete = material('paving', '#b5b4ab', 5, 2);
   const add = (dx, y, dz, w, h, d, paint) => box(x+dx, y, face+dz, w, h, d, paint);
   const obstacle = (dx, dz, w, d) => blockers.push({x:x+dx-w/2, z:face+dz-d/2, w, d});
-  add(0,height/2,-depth/2-.4,width,height,depth-.8,concrete);
+  // Footage shows a covered recessed entry. Keep the conservative building
+  // collision envelope until the real covered passage is surveyed.
+  add(3.25,height/2,-depth/2-.4,width-6.5,height,depth-.8,concrete);
+  add(-6.5,height/2,-depth/2-1.1,6.5,height,depth-2.2,concrete);
   add(0,4.26,-.24,width,1.08,.55,concrete);
   add(0,height,-depth/2,width+.15,.13,depth+.16,charcoal);
   add(-6.4,2.02,-.77,6.5,3.86,.12,charcoal);
   add(-6.4,3.69,-.04,6.65,.37,.55,charcoal);
+  add(-6.35,3.63,.78,6.7,.18,2.1,'#53605e');
+  add(-6.35,3.527,.78,6.55,.025,2.0,'#087b73');
+  for(const dx of [-8.65,-6.35,-4.05])add(dx,3.50,.65,.15,.025,.15,'#d6d1ad',{glow:true});
+  add(-9.48,2.05,-.03,.42,4.10,.64,concrete);
+  add(-9.48,.30,.03,.43,.60,.65,charcoal);
   add(-6.4,.15,-.38,6.5,.12,.85,'#928578');
   // Rendered entrance remains fixed; use an unbatched hit target for pointer entry.
   add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
@@ -32,12 +40,25 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   for (const dx of [-2.8,1.3,5.4,9.2]) {
     add(dx,3.13,.55,.045,.89,.045,charcoal).rotation.x=-.99;
   }
-  add(9.51,2,-.02,.46,4,.44,charcoal);
+  add(9.36,2.47,-.03,.76,4.94,.55,charcoal);
+  // Original geometry represents the visible turquoise double-house emblem;
+  // no logo image or mural artwork is copied from the videos.
+  for(const offset of [-.48,.48]){
+    const dx=-.7+offset;
+    add(dx,4.28,.075,.62,.07,.055,'#56c4bd');
+    for(const side of [-1,1]){
+      add(dx+side*.28,4.48,.075,.07,.43,.055,'#56c4bd');
+      add(dx+side*.15,4.78,.075,.34,.075,.055,'#56c4bd').rotation.z=-side*.65;
+    }
+  }
   sign('openHAUS',scene,x+2.7,4.19,face+.056,6.2,{color:'#b64f77',background:null});
-  sign('COWORKING',scene,x+3.15,1.72,face+.153,4.1,{color:'#f1ece3',background:null});
+  sign('COWORKING',scene,x+3.15,3.98,face+.059,2.6,{color:'#d98a9e',background:null});
 
   const pavers = material('brick','#ac7662',11,3);
   add(0,.07,2.16,width,.12,4.3,pavers);
+  // Alternating dark bands visible in IMG_1698 and Flow_143621.
+  const darkBrick=material('brick','#625950',11,1);
+  for(const dz of [.72,2.12,3.55])add(0,.132,dz,width-.06,.004,.48,darkBrick);
   // Low curved memorial wall. Keep the main approach along the building clear.
   for (let i=-3;i<=3;i++) {
     const a=i*.20, dx=-6.4+Math.sin(a)*3.4, dz=3.02+(1-Math.cos(a))*3.4;
@@ -79,14 +100,12 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
       leaf.rotation.set(.56+(i%3)*.19,angle,0);
     }
   }
-  for (const dx of [1.9,6.6]) {
-    add(dx,.85,2.53,2.25,.11,.77,'#977657');
-    for (const side of [-1,1]) {
-      add(dx,.52,2.53+side*.60,2.25,.10,.25,'#977657');
-      add(dx+side*.72,.45,2.53,.15,.77,1.24,'#665743');
-    }
-    obstacle(dx,2.53,2.25,1.45);
-  }
+  // Footage shows a low wood-faced bench at the glass, not picnic tables
+  // occupying the middle of the plaza. Keep its approximate collision narrow.
+  add(1.9,.33,1.62,3.1,.50,.50,'#555451');
+  add(1.9,.34,1.89,2.90,.36,.045,'#a47a55');
+  add(1.9,.61,1.62,3.14,.08,.52,'#8a7159');
+  obstacle(1.9,1.62,3.14,.55);
   buildPlazaDetails({box,material}, {x,face,width});
   return door;
 }

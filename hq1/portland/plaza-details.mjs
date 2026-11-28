@@ -22,13 +22,4 @@ export function buildPlazaDetails({box,material},{x,face,width}){
   add(-7.45,2.76,-.57,1.92,.07,.06,frame);
   add(-7.15,1.04,-.51,.06,.27,.07,'#b8b5aa');
   add(-7.45,.12,-.16,1.97,.035,.46,'#8b8c82');
-  // Existing picnic furniture: slat seams, cross braces and foot caps.
-  for(const dx of [1.9,6.6]){
-    for(const dz of [2.33,2.53,2.73])add(dx,.908,dz,2.18,.006,.009,'#584d40');
-    for(const side of [-1,1]){
-      add(dx,.575,2.53+side*.60,2.16,.006,.012,'#584d40');
-      add(dx+side*.72,.18,2.53,.16,.035,1.24,'#4d4e46');
-    }
-    add(dx,.34,2.53,1.6,.09,.13,'#665743');
-  }
 }
