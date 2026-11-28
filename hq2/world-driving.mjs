@@ -1,7 +1,7 @@
 import {createWorldVehicle} from '../world/gameplay/vehicle.mjs';
 import {createDrivePad} from '../world/gameplay/drive-pad.mjs';
 import {createDriveAudio} from '../world/gameplay/drive-audio.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes} from '../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook} from '../world/gameplay/driving-session.mjs';
 import {vehicleFootprint,occupiedVehicle,roadContains} from '../world/gameplay/road-geometry.mjs';
 
 // Actual mapped secondary-road segment near the HQ2 gateway. Demo placement only.
@@ -30,7 +30,7 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
   }
   function toggle(code){
     if(!driving)return;
-    if(code==='KeyV'){view=(view+1)%3;look.yaw=look.pitch=0;vehicle.setCockpit(view===2);}
+    if(code==='KeyV'){view=(view+1)%3;look.yaw=look.pitch=0;look.chase=null;look.manual=0;vehicle.setCockpit(view===2);}
     if(code==='KeyM')audio.toggle();
     driveToggle(car,code);
   }
@@ -38,7 +38,7 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
     if(document.querySelector('dialog[open]'))return false;
     if(!driving){
       if(!nearDoor())return false;
-      driving=true;view=0;look.yaw=look.pitch=0;car.speed=0;ui.reset();return true;
+      driving=true;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;car.speed=0;ui.reset();return true;
     }
     if(Math.abs(car.speed)>.15)return true;
     for(const side of [-1,1]){
@@ -57,7 +57,7 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('pagehide',e=>{if(!e.persisted)audio.dispose();});
   return {
-    activate,toggle,suspend,pause,get driving(){return driving},get cockpit(){return driving&&view===2},
+    activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},
     clearWalk(x,z){return !occupiedVehicle(car,x,z);},
     frame(dt,keys,controls,pad,edges,seconds,wet,enabled){
       if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);return false;}
