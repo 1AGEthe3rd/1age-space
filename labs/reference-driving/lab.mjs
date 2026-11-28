@@ -70,7 +70,7 @@ subscribeInput(v=>input=v);
 function pause(){clearInputs();sampler.reset();last=0;car.speed=0;previous={...car};audio.silence();}
 for(const event of ['blur','pagehide','orientationchange','gamepaddisconnected'])addEventListener(event,pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
-addEventListener('keydown',e=>{if(e.target?.matches('button,a,input,select'))return;
+addEventListener('keydown',e=>{if(e.target?.matches('input,select,textarea,[contenteditable=true]'))return;
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}
  if(!e.repeat){if(e.code==='KeyE')activate();else toggle(e.code);}
 });addEventListener('keyup',e=>keys.delete(e.code));
@@ -81,7 +81,7 @@ try{
  canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;canvas.focus({preventScroll:true});pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
  canvas.addEventListener('pointermove',e=>{if(pointer?.id!==e.pointerId)return;const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;if(driving)dragDriveLook(look,dx,dy);else{yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch-dy*.004,-.9,.9);}pointer={id:e.pointerId,x:e.clientX,y:e.clientY};});
  canvas.addEventListener('lostpointercapture',()=>pointer=null);
- const elevated={position:{set(x,y,z){camera.position.set(x,y+vehicle.position.y,z);}},lookAt(x,y,z){camera.lookAt(x,y+vehicle.position.y,z);}};
+ const elevated={position:{get x(){return camera.position.x;},get z(){return camera.position.z;},set(x,y,z){camera.position.set(x,y+vehicle.position.y,z);}},lookAt(x,y,z){camera.lookAt(x,y+vehicle.position.y,z);}};
  renderer.setAnimationLoop(now=>{
   const elapsed=last?(now-last)/1000:0,dt=Math.min(.05,elapsed);last=now;if(document.hidden)return;sampler.push(now);
   const active=document.hasFocus();let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
