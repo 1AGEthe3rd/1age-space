@@ -2,6 +2,7 @@ import {javanReviewViews} from './portland/javan-visuals.mjs';
 import {demoFleet} from './portland/demo-fleet.mjs';
 import {createVan} from './portland/van.mjs';
 import {plazaReviewViews} from './portland/plaza-survey.mjs';
+import {mountOpenhausInfo} from './portland/openhaus-info-ui.mjs';
 import {mountJavanCatalog} from './portland/javan-catalog-ui.mjs';
 import {mountRadio} from './portland/nlc-radio-ui.mjs';
 import {buildOpenhausRadioRoom} from './portland/openhaus-radio-room.mjs';
@@ -255,6 +256,7 @@ function renderDistrict() {
   }
   mountMerchantPlaces();
   if(interior?.destination.interior==='javan')mountJavanCatalog();
+  if(interior?.destination.interior==='nlc-radio')mountOpenhausInfo();
   const radio=mountRadio(interior?.id??neighborhood.id);
   for(const dialog of document.querySelectorAll('.merchant-places'))dialog.addEventListener('close',()=>{keys.clear();gamepad.reset();});
   renderer.setAnimationLoop(now => {
