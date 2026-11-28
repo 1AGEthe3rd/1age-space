@@ -82,7 +82,8 @@
     "therapy-mlk": "https://abca.dc.gov/service/find-medical-cannabis-retailer",
     "green-line": "https://www.wmata.com/content/dam/wmata-com/maps/system-map-rail.pdf",
     "navy-yard-west": "https://www.wmata.com/initiatives/plans/upload/Navy-Yard-Final_Report_Memo_2016-04-07.pdf",
-    "yellow-line": "https://www.wmata.com/ridertools/line/yellow"
+    "yellow-line": "https://www.wmata.com/ridertools/line/yellow",
+    "capital-one-arena": "https://www.capitalonearena.com/plan-your-visit/directions-parking"
   },
   "destinations": [
     {
@@ -515,6 +516,16 @@
       "source": "yellow-line",
       "railStop": "Ronald Reagan Washington National Airport",
       "railLine": "yellow"
+    },
+    {
+      "id": "capital-one-arena",
+      "name": "Capital One Arena",
+      "address": "601 F Street NW",
+      "district": "Gallery Place · Chinatown",
+      "cityId": "us-dc-washington",
+      "kind": "sporting venue",
+      "source": "capital-one-arena",
+      "statusNote": "Original virtual review. Gallery Place Metro and surrounding streets are planned connections. No official partnership or live media."
     }
   ],
   "connections": [
