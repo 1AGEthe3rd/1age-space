@@ -5,7 +5,13 @@ import {createArenaSession,nearEntrance,nearExit,nearbySeat} from '../../world/m
 import {buildArenaScenes} from '../../world/media/arena-scene.mjs';
 import {createVenuePlayer} from '../../world/media/venue-player.mjs';
 import {technicalDemo} from '../../world/media/venues.mjs';
-const session=createArenaSession(),scenes=buildArenaScenes(T),keys=new Set();
+import {getArenaConfig,supportsSport} from '../../world/media/arena-config.mjs';
+const config=getArenaConfig(document.body.dataset.venue||'portland-moda-center');
+if(!config)throw Error('Unknown arena');
+const session=createArenaSession(),scenes=buildArenaScenes(T,config),keys=new Set();
+let sport='basketball';
+const sportButton=document.querySelector('#sport');
+if(sportButton){sportButton.hidden=config.sports.length<2;sportButton.onclick=()=>{const next=sport==='basketball'?'ice-hockey':'basketball';if(!modal&&supportsSport(config,next)&&scenes.setSport(next)){sport=next;sportButton.textContent=sport==='basketball'?'Hockey configuration':'Basketball configuration';}};}
 let input=emptyInput(),pitch=0,last=0,modal=false,pointer=null,neutralRequired=false;
 const renderer=new T.WebGLRenderer({antialias:!matchMedia('(pointer:coarse)').matches});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -36,6 +42,7 @@ renderer.setAnimationLoop(now=>{
  }
  const p=session.pose;camera.position.set(p.x,session.seat?session.seat.y:1.68,p.z);camera.rotation.set(pitch,p.yaw,0,'YXZ');
  const label=available();action.hidden=!label;if(action.textContent!==label)action.textContent=label;watch.hidden=!session.seat;
- title.textContent='Moda Center · '+(session.zone==='plaza'?'Public plaza':'Virtual arena');
+ if(sportButton)sportButton.hidden=session.zone!=='hall'||config.sports.length<2;
+ title.textContent=config.name+' · '+(session.zone==='plaza'?'Public plaza':sport==='basketball'?'Basketball':'Hockey');
  renderer.render(scenes[session.zone],camera);
 });
