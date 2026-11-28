@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {layout,harborSuites,harborZone,harborClear} from '../hq2/harbor-model.mjs';
 test('three distinct zones and reversible preview connections',()=>{
- assert.deepEqual(Object.keys(layout),['waterfront','arrival','resort']);
+ assert.deepEqual(Object.keys(layout),['waterfront','arrival','alexandriaStation','alexandria','resort']);
  for(const [zone,plan] of Object.entries(layout)){
   assert.equal(harborZone(harborSuites[zone]),zone);
   for(const station of plan.stations)if(station.target){
