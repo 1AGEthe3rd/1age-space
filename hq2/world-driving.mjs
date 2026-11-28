@@ -15,7 +15,7 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
   const p=gatewayDemo;
   const vehicle=createWorldVehicle(scene,p.x,p.z,p.heading,p.color,p,fitsRoad),car=vehicle.car;
   const audio=createDriveAudio(),look={yaw:0,pitch:0};
-  let driving=false,near=false,view=0;
+  let entered=false,driving=false,near=false,view=0;
   const views=['chase','bonnet','cockpit'];
   function nearDoor(){
     if(Math.hypot(camera.position.x-car.x,camera.position.z-car.z)>=3.5)return false;
@@ -38,7 +38,7 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
     if(document.querySelector('dialog[open]'))return false;
     if(!driving){
       if(!nearDoor())return false;
-      driving=true;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;vehicle.stop();ui.reset();return true;
+      driving=true;entered=true;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;vehicle.stop();ui.reset();return true;
     }
     if(Math.abs(car.speed)>.15)return true;
     for(const side of [-1,1]){
@@ -62,7 +62,8 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
     frame(dt,keys,controls,pad,edges,seconds,wet,enabled){
       if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);return false;}
       near=!driving&&nearDoor();
-      if(driving&&edges.includes(3))activate();
+      if(driving&&!entered&&edges.includes(3))activate();
+      entered=false;
       if(driving)for(const code of controllerDriveCodes(edges))toggle(code);
       const input=driving&&document.hasFocus()&&!document.hidden?drivingInput(keys,controls,ui.pedals,pad,wet):{gas:0,brake:0,steer:0,wet};
       vehicle.update(dt,input,seconds,[]);
