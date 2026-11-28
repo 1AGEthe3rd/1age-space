@@ -82,6 +82,15 @@ try{
       assert.ok(left.width>=48&&right.width>=48&&bar.width>=viewport.width-2);
       assert.ok(left.x<20&&right.x+right.width>=viewport.width-20);
       await shot('full-deck');
+      // Exercise actual city runtime, not just the laboratory and HUD.
+      await page.keyboard.down('KeyW');
+      try{
+        await page.waitForFunction(()=>Number(document.querySelector('.world-drive-speed strong').textContent)>=3,{},{timeout:20000});
+        await page.keyboard.down('KeyS');
+        try{await page.waitForFunction(()=>document.querySelector('.world-drive-speed strong').textContent==='0',{},{timeout:10000});await page.waitForTimeout(350);}
+        finally{await page.keyboard.up('KeyS');}
+      }finally{await page.keyboard.up('KeyW');}
+      await shot('city-driving-replacement');
       await page.getByRole('button',{name:/Change camera/}).click();
       await page.getByRole('button',{name:/Change camera; current bonnet/}).waitFor();
       await page.getByRole('button',{name:/Change camera/}).click();
