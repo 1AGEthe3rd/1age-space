@@ -3,9 +3,12 @@ import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput} from '../space/shared/gamepad-model.mjs';
 import {spawn,obstacles,walkStep,zoneAt} from './layout.mjs';
 import {validateHomesCatalog,discoverHomes} from './catalog.mjs';
+import {publicCityConnection} from '../world/geography/city-registry.mjs';
+import {createHomePreview,homeThemes,homeServices} from './my-home.mjs';
 const $=id=>document.getElementById(id);
 let input=emptyInput(),yaw=spawn.yaw,pitch=0;
-const keys=new Set();
+const keys=new Set(),home=createHomePreview();
+let applyTheme=()=>{};
 try{
  const scene=new T.Scene();scene.background=new T.Color('#aac5d3');scene.fog=new T.Fog('#aac5d3',22,65);
  const camera=new T.PerspectiveCamera(66,1,.08,100);
@@ -18,6 +21,7 @@ try{
  box(0,-.18,0,20,.35,19,'#7c927f');box(0,.02,0,12,.08,8,'#bb9d78');box(0,.03,-4,12,.08,4,'#b9a88c');box(0,.035,7,3,.07,6,'#d2c5ad');
  box(0,3.22,-1,12.6,.24,10.6,'#8b9b9c');
  for(const o of obstacles)box(o.x,o.h/2,o.z,o.w,o.h,o.d,palette[o.material]);
+ applyTheme=theme=>{for(const key of ['wall','sofa','wood','counter','bed'])mats.get(palette[key])?.color.set(theme[key]);};
  // Decorative fixtures are on already-solid furniture or above walking clearance.
  box(-4.9,.99,1,.55,.58,2.8,'#335257');
  box(-3.8,.67,-4.25,2,.22,2.8,'#e2dfd5');box(-3.8,.82,-5.3,1.8,.16,.6,'#f2eadd');
@@ -53,13 +57,22 @@ try{
  });
  $('scene-status').hidden=true;
 }catch(e){$('scene-status').textContent='3D preview unavailable on this device. Residential discovery remains accessible.';}
-const menu=$('homes-menu'),catalog=$('catalog');let data=null;
+const menu=$('homes-menu'),catalog=$('catalog'),myHome=$('my-home');let data=null;
 function openDialog(dialog){keys.clear();input=emptyInput();if(!dialog.open)dialog.showModal();}
 $('menu').onclick=()=>openDialog(menu);$('close-menu').onclick=()=>menu.close();
 $('close-catalog').onclick=()=>catalog.close();
-for(const dialog of [menu,catalog])dialog.addEventListener('close',()=>{keys.clear();input=emptyInput();});
+for(const dialog of [menu,catalog,myHome])dialog.addEventListener('close',()=>{keys.clear();input=emptyInput();});
 async function openCatalog(){if(menu.open)menu.close();openDialog(catalog);$('results').textContent='Loading public records…';try{if(!data){const response=await fetch(new URL('./data/catalog.json',import.meta.url));if(!response.ok)throw Error('unavailable');data=validateHomesCatalog(await response.json());}render();}catch{$('results').textContent='Public catalog unavailable. Try again later.';}}
 function render(){if(!data)return;const root=$('results');root.replaceChildren();const rows=discoverHomes(data,{cityId:$('city').value||null,query:$('query').value});if(!rows.length){root.textContent='No matching public records.';return;}
- for(const p of rows){const item=document.createElement('article'),h=document.createElement('h2'),a=document.createElement('p'),status=document.createElement('p');h.textContent=p.name;a.textContent=p.address.line1+', '+p.address.city;status.textContent=p.status;item.append(h,a,status);for(const url of p.sourceUrls){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Official provider';item.append(link);}root.append(item);}
+ for(const p of rows){const item=document.createElement('article'),h=document.createElement('h2'),a=document.createElement('p'),status=document.createElement('p');h.textContent=p.name;a.textContent=p.address.line1+', '+p.address.city;status.textContent=p.status;item.append(h,a,status);for(const url of p.sourceUrls){const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Official provider';item.append(link);}const connection=publicCityConnection(p);if(connection){const cityLink=document.createElement('a');cityLink.href=connection.entry;cityLink.rel='noopener noreferrer';cityLink.textContent='Explore '+connection.cityName+' (city only)';item.append(cityLink);}root.append(item);}
 }
 $('discover').onclick=openCatalog;$('open-catalog').onclick=openCatalog;$('city').onchange=render;$('query').oninput=render;
+
+for(const theme of homeThemes){const option=document.createElement('option');option.value=theme.id;option.textContent=theme.name;$('home-theme').append(option);}
+for(const service of homeServices){const line=document.createElement('p');line.textContent=service.name+' · '+service.status;$('household-services').append(line);}
+function renderHome(){const state=home.snapshot();$('home-theme').value=state.themeId;$('parcel-stage').textContent=state.deliveryLabel+' · Simulation';$('advance-parcel').disabled=state.finished;applyTheme(home.theme());}
+$('open-my-home').onclick=()=>{if(menu.open)menu.close();openDialog(myHome);renderHome();};
+$('close-my-home').onclick=()=>myHome.close();
+$('home-theme').onchange=()=>{home.chooseTheme($('home-theme').value);renderHome();};
+$('advance-parcel').onclick=()=>{home.advanceDelivery();renderHome();};
+$('reset-home').onclick=()=>{home.reset();renderHome();};
