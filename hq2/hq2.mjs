@@ -517,7 +517,7 @@ function frame(now) {
   let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
-  if(active&&sampled.edges.includes(0)&&!document.activeElement?.matches('button,a,input'))driver?.activate();
+  if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
   const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active)??false;
   if(driving){nearby.hidden=true;refreshTiles(camera.position.x,camera.position.z);}
   else if(moving&&!places.open&&!details.open) {
