@@ -26,7 +26,19 @@ export function driveToggle(car,code){
   if(code==='KeyQ'||code==='KeyC'){const side=code==='KeyQ'?-1:1;car.signal=car.signal===side?0:side;}
 }
 export function dragDriveLook(look,dx,dy){look.yaw=clamp(look.yaw-dx*.004,-Math.PI,Math.PI);look.pitch=clamp(look.pitch-dy*.004,-.45,.45);look.manual=1.5;}
-export function driveCamera(camera,car,view,look,controls,dt){
+// Conservative horizontal blocker probe; full 3D camera-volume collision is a later step.
+export function constrainChase(car,target,clear){
+ if(typeof clear!=='function')return target;
+ const dx=target.x-car.x,dz=target.z-car.z,len=Math.hypot(dx,dz);
+ if(len<.001)return target;
+ let limit=1;
+ for(let d=.35;d<=len;d+=.25){
+  const t=d/len,x=car.x+dx*t,z=car.z+dz*t;
+  if(!clear(x,z)||!clear(x+.20,z)||!clear(x-.20,z)||!clear(x,z+.20)||!clear(x,z-.20)){limit=Math.max(0,(d-.40)/len);break;}
+ }
+ return {...target,x:car.x+dx*limit,z:car.z+dz*limit};
+}
+export function driveCamera(camera,car,view,look,controls,dt,{clear=null}={}){
   look.yaw=clamp(look.yaw-controls.look.x*dt*1.65,view===0?-Math.PI:-1.25,view===0?Math.PI:1.25);
   look.pitch=clamp(look.pitch-controls.look.y*dt*1.1,-.45,.45);
   if(Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05)look.manual=1.5;
@@ -39,7 +51,7 @@ export function driveCamera(camera,car,view,look,controls,dt){
     const previous=look.chase;
     const a=1-Math.exp(-9*Math.max(0,dt));
     const next=previous&&Math.hypot(previous.x-target.x,previous.z-target.z)<15?{x:previous.x+(target.x-previous.x)*a,y:previous.y+(target.y-previous.y)*a,z:previous.z+(target.z-previous.z)*a}:target;
-    look.chase=next;camera.position.set(next.x,next.y,next.z);
+    const safe=constrainChase(car,next,clear);look.chase=safe;camera.position.set(safe.x,safe.y,safe.z);
     camera.lookAt(car.x,1.05,car.z);
   }else{
     look.chase=null;
