@@ -22,6 +22,23 @@ async function run(name,viewport,check){
   try{await check(page,open,shot);assert.deepEqual(errors,[],name+' uncaught page errors');console.log('PASS '+name);}
   finally{await context.close();}
 }
+async function liveFixtures(page){
+  const counts={clock:0,rail:0};
+  await page.route('https://world-live-services-staging.up.railway.app/**',async route=>{
+    const url=new URL(route.request().url()),now=Date.now();
+    let data;
+    if(url.pathname==='/v1/time'){
+      counts.clock++;data={kind:'world-clock',source:'server-utc',serverTimeMs:now};
+    }else if(url.pathname==='/v1/rail/arrivals'){
+      counts.rail++;
+      const station=url.searchParams.get('station');
+      assert.equal(station,'pdx-airport');
+      data={station,kind:'station-arrivals',provider:'trimet',observedAt:now,expiresAt:now+120000,status:'available',rows:[{id:'fixture',line:'MAX Red',destination:'Fixture train',arrivalAt:now+240000,source:'live'}]};
+    }else{return route.abort();}
+    await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'},json:data});
+  });
+  return counts;
+}
 try{
   await run('portland',{width:1280,height:800},async(page,open,shot)=>{
     await open('/hq1/?stop=javan-lot&weatherPreview=rain');
@@ -65,5 +82,25 @@ try{
     await page.getByRole('link',{name:'Yellow Line · Metro'}).click();
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Ronald Reagan Washington National Airport'));
     await shot('metro-return');
+  });
+  await run('live-preview-portland',{width:1280,height:800},async(page,open,shot)=>{
+    const counts=await liveFixtures(page);
+    await open('/hq1/?airport=pdx&livePreview=1');
+    await page.waitForFunction(()=>document.querySelector('#weather')?.textContent.includes('Server clock'),{},{timeout:20000});
+    assert.equal(counts.clock,1);
+    await shot('airport-clock');
+    const response=page.waitForResponse(r=>r.url().includes('/v1/rail/arrivals?station=pdx-airport')&&r.status()===200);
+    await open('/hq1/?rail=red&station=portland-international-airport&weatherPreview=clear&livePreview=1');
+    await response;
+    assert.equal(counts.rail,1);
+    await shot('platform');
+  });
+  await run('live-preview-washington',{width:390,height:844},async(page,open,shot)=>{
+    const counts=await liveFixtures(page);
+    await open('/hq2/?destination=dca-metro&weatherPreview=clear&livePreview=1');
+    await page.getByRole('button',{name:'Enter virtual airport'}).waitFor();
+    assert.equal(counts.clock,1);
+    assert.equal(counts.rail,0,'unverified WMATA station must not request a live feed');
+    await shot('metro-unavailable');
   });
 }finally{await browser.close();}
