@@ -57,7 +57,14 @@ export const javanVenue = {
   destination:{url:'https://1age.space/hq1/?inside=hq1-javan-imports',mode:'link',interior:'javan'},
   status:'Independent virtual demonstration'
 };
-const enterableVenues=[...neighborhood.venues,javanVenue];
+export const openhausRadioVenue={
+  id:'hq1-openhaus-radio',name:'openHAUS — NLC Radio demo',neighborhoodId:neighborhood.id,
+  entrance:{x:15.05,z:4.1,range:1.0},
+  arrival:{x:15.05,z:4.1,heading:0},
+  destination:{url:'https://1age.space/hq1/?inside=hq1-openhaus-radio',mode:'link',interior:'nlc-radio'},
+  status:'Proposed radio workspace · independent demo'
+};
+const enterableVenues=[...neighborhood.venues,javanVenue,openhausRadioVenue];
 export function approachAt(x, z, venues = enterableVenues) {
   let closest = Infinity;
   let result = null;

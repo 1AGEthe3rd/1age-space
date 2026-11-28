@@ -19,7 +19,7 @@ export function mountMerchantPlaces(){
       make('h3',p.name,item);make('p',p.address+' · '+accessLabel[p.access],item);
       make('p','Independent studio demo / proposed destination. No business endorsement.',item);
       if(p.arrival)link('Go to exterior',p.arrival,item);
-      if(p.interior)link('Enter showroom demo',p.interior,item);
+      if(p.interior)link('Enter virtual demo',p.interior,item);
       link('Official website',p.website,item);
     }
     if(!list.childElementCount)make('p','No matching places.',list);
