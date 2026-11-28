@@ -2,7 +2,7 @@
 // Never trust a video ID or authorization flag supplied through URL parameters.
 export const mediaKinds=Object.freeze(['Live','Full Game','Replay','Highlights','Upcoming','External Viewing','Unavailable']);
 const videoId=/^[A-Za-z0-9_-]{11}$/;
-const officialHosts=new Set(['www.nba.com','www.nhl.com','www.youtube.com','youtube.com','youtu.be','www.portland.gov','portlandraceway.com','www.portlandraceway.com']);
+const officialHosts=new Set(['www.nba.com','www.nhl.com','www.youtube.com','youtube.com','youtu.be','www.portland.gov','www.rosequarter.com','portlandraceway.com','www.portlandraceway.com']);
 export function safeSource(url){
  try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port&&officialHosts.has(u.hostname)?u.href:null;}catch{return null;}
 }
