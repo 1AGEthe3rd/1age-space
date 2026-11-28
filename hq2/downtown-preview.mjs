@@ -28,22 +28,24 @@ const buildings=[
  ['preview-south-west',-2929,-3337,-2864,-3312],
  ['preview-south-east',-2838,-3337,-2742,-3312]
 ];
-export const downtownDesigns=Object.freeze({
- 'preview-arena':{height:22,wall:'#b2b1a7'},
- 'preview-gallery-block':{height:19,wall:'#aaa9a1'}
-});
 export function inDowntown(x,z){const [l,t,r,b]=downtownBounds;return x>=l&&x<=r&&z>=t&&z<=b;}
 export function downtownTile(key){
  if(!downtownTiles.includes(key))return null;
  const [column]=key.split('_').map(Number),l=Math.max(column*320,downtownBounds[0]),r=Math.min((column+1)*320,downtownBounds[2]);
  const t=downtownBounds[1],b=downtownBounds[3],tile={dc:{buildings:[],surfaces:[]},osm:{roads:[],props:[],parks:[]}};
- // Concrete base lives in this tile, including beyond the original city ground plane.
- tile.dc.surfaces.push(['sidewalk',rect(l,t,r,b)]);
+ // Base plane is supplied below the road mesh by the scene adapter.
+ tile.previewGround={left:l,right:r,top:t,bottom:b};
  for(const [name,kind,width,a,end] of roads){
   let p=a,q=end;
   if(a[0]===end[0]){if(a[0]<l||a[0]>=r)continue;}
   else{if(end[0]<=l||a[0]>=r)continue;p=[Math.max(l,a[0]),a[1]];q=[Math.min(r,end[0]),end[1]];}
   tile.osm.roads.push([kind,width,false,[p,q]]);
+  // Sidewalk strips flank the road, without covering the road surface.
+  const gap=width/2+.65,outer=gap+2.4;
+  for(const side of [-1,1]){
+   if(p[0]===q[0]){const x0=Math.max(l,Math.min(p[0]+side*gap,p[0]+side*outer)),x1=Math.min(r,Math.max(p[0]+side*gap,p[0]+side*outer));if(x1>x0)tile.dc.surfaces.push(['sidewalk',rect(x0,p[1],x1,q[1])]);}
+   else{const z0=Math.max(t,Math.min(p[1]+side*gap,p[1]+side*outer)),z1=Math.min(b,Math.max(p[1]+side*gap,p[1]+side*outer));if(z1>z0)tile.dc.surfaces.push(['sidewalk',rect(p[0],z0,q[0],z1)]);}
+  }
  }
  for(const [id,left,top,right,bottom] of buildings)if((left+right)/2>=l&&(left+right)/2<r)tile.dc.buildings.push([id,rect(left,top,right,bottom)]);
  for(const [x,z] of [[-2860,-3510],[-2840,-3490],[-2740,-3360],[-2860,-3360],[-2720,-3490]])if(x>=l&&x<r)tile.osm.props.push(['traffic_signals',x,z]);
