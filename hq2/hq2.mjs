@@ -4,6 +4,8 @@ import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {createMetro} from './metro.mjs';
 import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
+import {treasurySuite} from './treasury-model.mjs';
+import {createTreasuryInterior} from './treasury-interior.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
@@ -286,8 +288,9 @@ function enterSuite(suite) {
   if(suite.type==='dispensary'&&!adultConfirmed) return requestDispensaryEntry(suite);
   driver?.suspend();
   details.close();
-  streetPose={position:camera.position.clone(),yaw,pitch,moving};
-  if(!rooms.has(suite)) rooms.set(suite,createInterior(suite));
+  if(indoor)return;
+  streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
+  if(!rooms.has(suite)) rooms.set(suite,suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -307,7 +310,8 @@ function exitSuite() {
   ({yaw,pitch,moving}=streetPose);
   $('#map-button').hidden=false;
   $('#exit-suite').hidden=true;
-  $('h1').textContent='Historic Anacostia';
+  $('h1').textContent=streetPose.title;
+  $('#current-street').textContent=streetPose.street;$('#current-street').hidden=streetPose.streetHidden;
   lastNearby=0;
   renderer.domElement.focus();
 }
@@ -316,6 +320,7 @@ function activate(target) {
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
   if(target.userData.pickup) return pickupPreview();
+  if(target.userData.exhibit){const exhibit=target.userData.exhibit;$('#place-title').textContent=exhibit.title;const body=$('#place-details');body.replaceChildren();label('p',exhibit.description,body);link('Currency research and public references','./treasury-research/',body);details.showModal();return;}
   const app=target.userData.application;
   $('#place-title').textContent='1AGE '+app.name;
   const body=$('#place-details');
@@ -384,6 +389,7 @@ function showPlace(row) {
       entry.className='detail-button';
       entry.onclick=()=>enterSuite(suite);
     }
+    if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
@@ -547,7 +553,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})
