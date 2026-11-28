@@ -5,7 +5,7 @@ import {playbackDecision,datedAssets,safeSource} from '../world/media/playback.m
 import {mlkAutoSales,mlkVehicleReferences} from '../world/mlk-auto-sales.mjs';
 test('both cities share one directory and no partnership or build is invented',()=>{
  assert.equal(sportingVenues.length,6);assert.equal(findSportingVenues('Portland').length,3);assert.equal(findSportingVenues('Washington, D.C.','hockey')[0].id,'dc-capital-one-arena');
- for(const v of sportingVenues){assert.equal(v.admissionUSD,0);assert.equal(v.geometryStatus,'planned');assert.equal(v.partnership,false);}
+ for(const v of sportingVenues){assert.equal(v.admissionUSD,0);assert.equal(v.geometryStatus,v.prototype?'schematic-prototype':'planned');assert.equal(v.partnership,false);}
 });
 test('dated highlight routes externally and never claims full game or latest',()=>{
  const a=datedAssets(mediaAssets,'portland-moda-center')[0];assert.equal(a.kind,'Highlights');assert.equal(a.eventDate,'2026-11-27');assert.equal(playbackDecision(a).mode,'external');

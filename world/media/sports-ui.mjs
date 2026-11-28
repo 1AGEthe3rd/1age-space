@@ -7,7 +7,8 @@ export function mountSportsSection(parent,{city,query='',assets=mediaAssets}){
  const section=make('section','',parent);section.className='sports-media-section';make('h2','Sports',section);
  for(const v of venues){
    const article=make('article','',section);make('h3',v.name,article);make('p',[...v.sports,...v.teams].join(' · '),article);
-   make('p','Venue reconstruction planned. Independent discovery; no official partnership.',article);
+   make('p',v.prototype?'Approximate drivable circuit prototype. No official partnership.':'Venue reconstruction planned. Independent discovery; no official partnership.',article);
+   if(v.prototype==='hq1/portland/pir/'){const a=make('a','Enter neon circuit prototype',article);a.href=new URL('../../hq1/portland/pir/',import.meta.url).href;}
    if(v.website)link('Venue information',v.website,article);
    for(const source of v.sources)link(source.label,source.url,article);
    for(const a of datedAssets(assets,v.id)){
