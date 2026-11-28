@@ -1,3 +1,4 @@
+import {createPlatformArrivalDisplay} from '../world/gameplay/station-board-mount.mjs';
 // Stop order from WMATA's public rail system map. Scene distances and times are compressed.
 import * as T from '../space/shared/three.module.js';
 
@@ -6,7 +7,7 @@ export const stops=GREEN;
 const spacing=100;
 const boxGeometry=new T.BoxGeometry();
 
-export function createMetro(line='green') {
+export function createMetro(line='green',live=null) {
   const stops=lineStops(line), lineName=line==='yellow'?'Yellow Line':'Green Line';
   const scene=new T.Scene(), materials=new Map(), doors=[];
   scene.background=new T.Color('#25292b');
@@ -72,7 +73,9 @@ export function createMetro(line='green') {
     for(const {leaf,dir,platform} of doors) leaf.position.z=dir*(.49+(platform?open:0));
   }
   position(stop,1);
-  return {scene,stations:[],get name(){return stops[stop]},get aboard(){return aboard},
+  const arrivals=live?.enabled?createPlatformArrivalDisplay(T,{city:'washington',scene,clock:live.clock,enabled:true}):null;
+  if(arrivals)globalThis.addEventListener?.('pagehide',e=>{if(!e.persisted)arrivals.dispose();});
+  return {scene,stations:[],clearArrivals(){arrivals?.clear()},updateArrivals(){arrivals?.tick(stops[stop],!aboard&&progress===1)},get name(){return stops[stop]},get aboard(){return aboard},
     get line(){return line},get lineName(){return lineName},
     get riding(){return progress<1},get atStreet(){return !aboard&&progress===1&&Boolean(exitDestination(line,stops[stop]))},
     get transfer(){return !aboard&&progress===1?otherLine(line,stops[stop]):null},

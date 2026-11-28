@@ -1,0 +1,13 @@
+# World Live Services 002–003
+Base: validated Live Services 001 PR #41, a4a672646fada9f19b6c6b2ea0efe9deb055566b. Combined review targets main so full city browser CI runs; merge only this combined PR after review, not both independently.
+
+## Build 002 — shared clock
+Railway staging service was created after founder upgraded, with a single 0.5 vCPU / 0.5 GB limited replica, Docker healthcheck succeeded and Railway reports online. Public HTTPS response could not be verified from the assistant's web runtime. Do not claim real clock synchronization until a real browser request succeeds.
+Clock client fetches /v1/time with no credentials, no cache, a 4s timeout, 60s retry interval and RTT/2 estimate. It extrapolates using monotonic elapsed time for up to 5 minutes, then falls back explicitly to device time. Airport virtual flight boards receive the same corrected UTC source; airport preview status identifies local timezone and clock source. This is approximate network clock synchronization, not authoritative ticketing or multiplayer. City daylight/weather continues using existing local clock in this build.
+
+## Build 003 — station displays
+Opt-in per-page preview via livePreview=1. Physical 3D panel on current platform only, no geometry/collision edits. Mapped Portland stops: N Killingsworth, Interstate/Rose Quarter, Rose Quarter TC and PDX. Washington: Anacostia, Navy Yard, DCA; those station codes remain unverified so no upstream requests are initiated. Unsupported platforms have no board yet. Board refresh uses monotonic 30s throttle, paint uses shared UTC clock, disposal aborts requests on station change/exit. Train movement remains simulation and actual arrivals remain informational. Preview flag is not propagated across every navigation link; use direct preview URLs in test environment.
+No actual credentials or provider flags enabled. Railway health does not certify provider readiness. Set verified agency limits and credentials in Railway secret variables only after reviewing terms and completing live verification. Public production requires edge abuse protection, persistent quotas, monitoring and city/browser review. No payment, booking, DNS, or existing Cash/Identity service changes.
+
+## Verification
+Three additional Node tests cover offset, monotonic progression, expiry, failed/slow/invalid responses, preview gate and station mapping. Browser smoke uses intercepted fixture clock and transit data (never real provider calls); adds airport local clock check, Portland platform feed response and Washington no-request check. CI and screenshot review required before publication. 
