@@ -1,8 +1,20 @@
 import * as T from '../../space/shared/three.module.js';
 import {createCityVehicleMotion} from './city-vehicle-motion.mjs';
 import {attachWindshield} from './windshield.mjs';
+import {createSedanVisual} from './sedan-visual.mjs';
+function createSedan(scene,x,z,heading,color,profile,fitsRoad){
+ const driverSide=profile.rightHandDrive?1:-1;
+ const motion=createCityVehicleMotion({x,z,heading,driverSide,fitsRoad}),car=motion.car;
+ const model=createSedanVisual(scene,{color,driverSide});
+ Object.assign(car,{demoId:profile.id,lights:false,signal:0,wiperMode:0,camera:model.camera});
+ function update(dt,input,now,parked){const pose=motion.update(dt,input,parked);model.pose(pose,{lights:car.lights,braking:car.acceleration<-.65||(!car.reverse&&input.brake>.03),reverse:car.reverse,wet:!!input.wet});}
+ model.pose(car);
+ return {car,update,profile,stop:motion.stop,setCockpit:model.cockpit,get pose(){return {...motion.pose,camera:model.camera};}};
+}
+
 export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fitsRoad) {
   if(typeof fitsRoad!=='function')throw new TypeError('City road predicate required');
+  if(profile?.style==='sedan-001')return createSedan(scene,x,z,heading,bodyColor,profile,fitsRoad);
   const group=new T.Group();
   scene.add(group);
   const chassis=new T.Group();group.add(chassis);
