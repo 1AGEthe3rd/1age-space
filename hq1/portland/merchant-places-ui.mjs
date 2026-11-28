@@ -1,3 +1,5 @@
+import {mlkAutoSales,mlkVehicleReferences} from '../../world/mlk-auto-sales.mjs';
+import {mountSportsSection} from '../../world/media/sports-ui.mjs';
 import {searchMerchantPlaces,accessLabel} from '../../world/merchant-places.mjs';
 export function mountMerchantPlaces(){
   const button=document.querySelector('#merchant-places');
@@ -22,7 +24,15 @@ export function mountMerchantPlaces(){
       if(p.interior)link(p.access==='directory-demo'?'Open concept showroom':'Enter virtual demo',p.interior,item);
       if(p.access==='directory-demo')make('p','Exterior not reconstructed; exit returns to HQ1 start.',item);
       link('Official website',p.website,item);
+      if(p.id===mlkAutoSales.id){
+        make('p',mlkAutoSales.phone+' · '+mlkAutoSales.hours,item);
+        for(const [title,url] of [['View real inventory',mlkAutoSales.inventory],['Request real test drive',mlkAutoSales.testDrive]]){const a=link(title,url,item);a.target='_blank';a.rel='noopener noreferrer';}
+        const details=make('details','',item);make('summary','Dated vehicle references',details);
+        make('p','Reviewed '+mlkAutoSales.reviewedDate+'; verify price and availability with dealer. Virtual fleet not built.',details);
+        for(const row of mlkVehicleReferences)make('p',row.name+' · '+row.priceUSD.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),details);
+      }
     }
+    mountSportsSection(list,{city:'Portland',query:input.value});
     if(!list.childElementCount)make('p','No matching places.',list);
   }
   input.addEventListener('input',render);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {merchantPlaces,searchMerchantPlaces} from '../world/merchant-places.mjs';
 import {approachAt,arrivalFor,interiorFor,returnToVenue} from '../hq1/venues.mjs';
 test('merchant directory keeps planned places unlinked and commerce disabled',()=>{
-  assert.equal(new Set(merchantPlaces.map(p=>p.id)).size,4);
+  assert.equal(new Set(merchantPlaces.map(p=>p.id)).size,5);
   assert.equal(searchMerchantPlaces('custom apparel')[0].id,'hq1-urban-kingdom');
   assert.equal(searchMerchantPlaces('6607')[0].id,'hq1-soul-district-business-association');
   assert.equal(searchMerchantPlaces('','Washington').length,0);
