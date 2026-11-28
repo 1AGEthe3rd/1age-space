@@ -66,4 +66,28 @@ try{
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Ronald Reagan Washington National Airport'));
     await shot('metro-return');
   });
+  await run('driving-portrait',{width:390,height:844},async(page,open,shot)=>{
+    await open('/hq1/?stop=javan-lot&weatherPreview=clear');
+    const enter=page.getByRole('button',{name:/Enter .*virtual demo/});
+    await page.keyboard.down('KeyW');
+    try{await enter.waitFor({state:'visible',timeout:20000});}finally{await page.keyboard.up('KeyW');}
+    await enter.click();
+    await page.locator('body.hq1-driving').waitFor();
+    const gas=page.getByRole('button',{name:'Accelerator pedal'}),brake=page.getByRole('button',{name:'Brake pedal'});
+    await gas.waitFor();await brake.waitFor();
+    assert.equal(await page.getByRole('button',{name:'Right look joystick'}).isVisible(),false);
+    assert.equal(await page.getByRole('button',{name:'Headlights',exact:true}).isVisible(),false);
+    const steer=await page.getByRole('button',{name:'Left movement joystick'}).boundingBox(),pedal=await gas.boundingBox(),primary=await page.locator('.world-drive-primary').boundingBox();
+    assert.ok(steer.x+steer.width<primary.x&&primary.x+primary.width<pedal.x);
+    await shot('clean-hud');
+    await page.getByRole('button',{name:'1AGE menu'}).click();
+    await page.getByRole('button',{name:'Headlights',exact:true}).click();
+    await shot('accessories');
+    await page.getByRole('button',{name:'1AGE menu'}).click();
+    await page.getByRole('button',{name:/Change camera/}).click();
+    await page.getByRole('button',{name:/Change camera; current bonnet/}).waitFor();
+    await page.getByRole('button',{name:/Change camera/}).click();
+    await page.getByRole('button',{name:/Change camera; current cockpit/}).waitFor();
+    await shot('cockpit');
+  });
 }finally{await browser.close();}
