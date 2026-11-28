@@ -38,6 +38,7 @@ export function createDrivePad(activate,toggle){
   const camera=button('camera','Change camera',()=>toggle('KeyV'),primary);
   const gear=button('gear','Toggle forward or reverse',()=>toggle('KeyR'),primary);
   const brand=button('menu','1AGE menu',()=>{controls.hidden=!controls.hidden;brand.setAttribute('aria-expanded',String(!controls.hidden));},primary);
+  const logo=document.createElement('img');logo.src=new URL('../../favicon-brand.svg',import.meta.url);logo.alt='';logo.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';brand.replaceChildren(logo);
   brand.setAttribute('aria-expanded','false');
   primary.insertBefore(gear,camera);primary.insertBefore(brand,camera);
   function closeTools(){controls.hidden=true;brand.setAttribute('aria-expanded','false');}
