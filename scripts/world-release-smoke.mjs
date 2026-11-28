@@ -92,4 +92,27 @@ try{
       await page.getByRole('button',{name:'Left movement joystick'}).waitFor();
     });
   }
+  await run('reference-drive',{width:693,height:320},async(page,open,shot)=>{
+    await open('/labs/reference-driving/');
+    await page.locator('#status').waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Enter Reference vehicle virtual demo'}).waitFor();
+    await page.keyboard.press('KeyE');
+    await page.waitForFunction(()=>document.body.classList.contains('hq1-driving'));
+    await page.keyboard.down('KeyW');
+    try{await page.waitForFunction(()=>Number(document.querySelector('.world-drive-speed strong').textContent)>=4,{},{timeout:20000});}
+    finally{await page.keyboard.up('KeyW');}
+    await page.getByRole('button',{name:'Performance diagnostics'}).click();
+    await page.waitForFunction(()=>document.querySelector('#telemetry').textContent.includes('FPS'));
+    console.log('Reference course software-rendered sample: '+await page.locator('#telemetry').textContent());
+    await shot('chase-and-metrics');
+    await page.getByRole('button',{name:'Toggle wet grip'}).click();
+    await page.getByRole('button',{name:/Change camera/}).click();
+    await page.getByRole('button',{name:/Change camera; current bonnet/}).waitFor();
+    await page.getByRole('button',{name:/Change camera/}).click();
+    await page.getByRole('button',{name:/Change camera; current cockpit/}).waitFor();
+    await shot('wet-cockpit');
+    await page.getByRole('button',{name:'Recover vehicle'}).click();
+    await page.waitForFunction(()=>!document.body.classList.contains('hq1-driving'));
+    await page.getByRole('button',{name:'Left movement joystick'}).waitFor();
+  });
 }finally{await browser.close();}
