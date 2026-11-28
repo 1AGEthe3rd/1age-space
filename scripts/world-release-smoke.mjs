@@ -66,4 +66,40 @@ try{
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Ronald Reagan Washington National Airport'));
     await shot('metro-return');
   });
+  await run('homes-desktop',{width:1280,height:800},async(page,open,shot)=>{
+    await open('/homes/');
+    await page.locator('#scene-status').waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Left movement joystick'}).waitFor();
+    await page.getByRole('button',{name:'Right look joystick'}).waitFor();
+    await shot('courtyard');
+    await page.locator('#district canvas').focus();
+    await page.keyboard.down('KeyW');
+    try{
+      await page.waitForFunction(()=>document.querySelector('#zone').textContent==='Living space',{},{timeout:20000});
+      await shot('living-space');
+      await page.waitForFunction(()=>document.querySelector('#zone').textContent==='Bedroom',{},{timeout:20000});
+    }finally{await page.keyboard.up('KeyW');}
+    await shot('bedroom');
+    await page.getByRole('button',{name:'Return to courtyard'}).click();
+    await page.waitForFunction(()=>document.querySelector('#zone').textContent==='Courtyard');
+    await page.getByRole('button',{name:'Discover homes',exact:true}).click();
+    await page.getByRole('heading',{name:'Maple Mallory'}).waitFor();
+    await page.getByLabel('City',{exact:true}).selectOption('us-dc-washington');
+    await page.getByRole('heading',{name:'The Clara on MLK'}).waitFor();
+    assert.equal(await page.locator('#results article').count(),2);
+    await page.getByLabel('Search',{exact:true}).fill('Clara');
+    assert.equal(await page.locator('#results article').count(),1);
+    await shot('catalog');
+  });
+  await run('homes-mobile',{width:390,height:844},async(page,open,shot)=>{
+    await open('/homes/');
+    await page.locator('#scene-status').waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'1AGE menu'}).click();
+    await page.getByRole('dialog',{name:'1AGE Homes'}).waitFor();
+    await page.getByRole('dialog',{name:'1AGE Homes'}).getByRole('button',{name:'Discover homes'}).click();
+    await page.getByRole('heading',{name:'Maple Mallory'}).waitFor();
+    await shot('catalog');
+    await page.getByRole('dialog',{name:'Discover homes'}).getByRole('button',{name:'Close'}).click();
+    await shot('courtyard');
+  });
 }finally{await browser.close();}
