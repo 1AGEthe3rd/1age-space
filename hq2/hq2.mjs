@@ -1,3 +1,4 @@
+import {attachWorldClock,livePreviewEnabled} from '../world/gameplay/world-clock.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
@@ -221,6 +222,8 @@ function pickupPreview() {
 }
 let metro;
 const metroScenes=new Map();
+const liveEnabled=livePreviewEnabled(location.search);
+const liveClock=attachWorldClock({enabled:liveEnabled});
 const railName=row=>row.railLine==='yellow'?'Yellow Line':'Green Line';
 function enterMetro(row) {
   driver?.suspend();
@@ -228,7 +231,8 @@ function enterMetro(row) {
   ++travel;
   status.hidden=true;
   const line=row.railLine||'green';
-  if(!metroScenes.has(line))metroScenes.set(line,createMetro(line));
+  metro?.clearArrivals();
+  if(!metroScenes.has(line))metroScenes.set(line,createMetro(line,{enabled:liveEnabled,clock:liveClock}));
   metro=metroScenes.get(line);
   metro.reset(row.railStop);railDisplay='';
   indoor=metro;
@@ -242,6 +246,7 @@ function enterMetro(row) {
 function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
+  metro.clearArrivals();
   if(exit==='airport'){location.assign(airportUrl);return;}
   indoor=null;current=null;nearby.hidden=true;
   $('#rail-actions').hidden=true;
@@ -535,7 +540,7 @@ function frame(now) {
     camera.rotation.set(pitch,yaw,0,'YXZ');
     if(!indoor) refreshTiles(camera.position.x,camera.position.z);
     if(metro&&indoor===metro) {
-      metro.tick(Math.min(.25,railDt));updateMetro();
+      metro.tick(Math.min(.25,railDt));metro.updateArrivals();updateMetro();
     } else if(indoor) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
