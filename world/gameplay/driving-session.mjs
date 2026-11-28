@@ -11,14 +11,24 @@ export function driveToggle(car,code){
   if(code==='KeyH')car.lights=!car.lights;
   if(code==='KeyQ'||code==='KeyC'){const side=code==='KeyQ'?-1:1;car.signal=car.signal===side?0:side;}
 }
+export function dragDriveLook(look,dx,dy){look.yaw=clamp(look.yaw-dx*.004,-Math.PI,Math.PI);look.pitch=clamp(look.pitch-dy*.004,-.45,.45);look.manual=1.5;}
 export function driveCamera(camera,car,view,look,controls,dt){
   look.yaw=clamp(look.yaw-controls.look.x*dt*1.65,view===0?-Math.PI:-1.25,view===0?Math.PI:1.25);
   look.pitch=clamp(look.pitch-controls.look.y*dt*1.1,-.45,.45);
+  if(Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05)look.manual=1.5;
+  look.manual=Math.max(0,(look.manual||0)-dt);
+  if(view===0&&!look.manual){look.yaw*=Math.exp(-2.2*dt);look.pitch*=Math.exp(-2.2*dt);}
   const h=car.heading+look.yaw;
   if(view===0){
-    camera.position.set(car.x+Math.sin(h)*6.3,3.5+look.pitch*3,car.z+Math.cos(h)*6.3);
+    const distance=6.3+Math.min(1.4,Math.abs(car.speed||0)*.1);
+    const target={x:car.x+Math.sin(h)*distance,y:3.5+look.pitch*3,z:car.z+Math.cos(h)*distance};
+    const previous=look.chase;
+    const a=1-Math.exp(-9*Math.max(0,dt));
+    const next=previous&&Math.hypot(previous.x-target.x,previous.z-target.z)<15?{x:previous.x+(target.x-previous.x)*a,y:previous.y+(target.y-previous.y)*a,z:previous.z+(target.z-previous.z)*a}:target;
+    look.chase=next;camera.position.set(next.x,next.y,next.z);
     camera.lookAt(car.x,1.05,car.z);
   }else{
+    look.chase=null;
     const x=view===2?.48*(car.driverSide??1):0,z=view===2?-.88:-2.16,y=view===2?1.65:1.52;
     const c=Math.cos(car.heading),s=Math.sin(car.heading);
     camera.position.set(car.x+x*c+z*s,y,car.z-x*s+z*c);
