@@ -1,9 +1,23 @@
 import {nextWiperMode} from './windshield-model.mjs';
 const clamp=(v,min=-1,max=1)=>Math.max(min,Math.min(max,v));
 export function drivingInput(keys,controls,pedals,pad,wet=false){
-  return {steer:clamp(controls.move.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))),
+  return {steer:clamp(controls.move.x+(pedals.right||0)-(pedals.left||0)+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))),
     gas:Math.max(pedals.gas,Number(keys.has('KeyW')||keys.has('ArrowUp')),pad?.buttons[7]?.value||0),
-    brake:Math.max(pedals.brake,Number(keys.has('KeyS')||keys.has('ArrowDown')||keys.has('Space')),pad?.buttons[6]?.value||0),wet};
+    brake:Math.max(pedals.brake,Number(keys.has('KeyS')||keys.has('ArrowDown')),pad?.buttons[6]?.value||0),wet};
+}
+// Trigger-style automatic direction: brake until stopped, then reverse while held.
+export function automaticDrive(car,input){
+ const gas=input.gas,brake=input.brake,speed=car.speed;
+ if(gas>0&&brake>0)return {...input,gas:0,brake:Math.max(gas,brake)};
+ if(gas>0){
+  if(speed<-.15)return {...input,gas:0,brake:gas};
+  car.reverse=false;return {...input,brake:0};
+ }
+ if(brake>0){
+  if(speed>.15)return {...input,gas:0};
+  car.reverse=true;return {...input,gas:brake,brake:0};
+ }
+ return input;
 }
 export function driveToggle(car,code){
   if(code==='KeyT')car.wiperMode=nextWiperMode(car.wiperMode);
@@ -36,5 +50,5 @@ export function driveCamera(camera,car,view,look,controls,dt){
   }
 }
 export function controllerDriveCodes(edges){
-  return [[3,'KeyR'],[2,'KeyH'],[4,'KeyQ'],[5,'KeyC'],[8,'KeyT']].filter(([i])=>edges.includes(i)).map(([,code])=>code).concat(edges.includes(10)||edges.includes(11)?['KeyV']:[]);
+  return edges.includes(8)||edges.includes(10)||edges.includes(11)?['KeyV']:[];
 }
