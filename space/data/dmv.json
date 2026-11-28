@@ -83,7 +83,9 @@
     "green-line": "https://www.wmata.com/content/dam/wmata-com/maps/system-map-rail.pdf",
     "navy-yard-west": "https://www.wmata.com/initiatives/plans/upload/Navy-Yard-Final_Report_Memo_2016-04-07.pdf",
     "yellow-line": "https://www.wmata.com/ridertools/line/yellow",
-    "capital-one-arena": "https://www.capitalonearena.com/plan-your-visit/directions-parking"
+    "capital-one-arena": "https://www.capitalonearena.com/plan-your-visit/directions-parking",
+    "bep-visitor": "https://www.bep.gov/visitor-centers/washington-dc-tour-and-visitor-center",
+    "friendship-archway": "https://planning.dc.gov/page/chinatown-public-realm-plan"
   },
   "destinations": [
     {
@@ -573,6 +575,35 @@
         -3487
       ],
       "statusNote": "Approximate review geometry. Metro entrance marker connects to the Green Line."
+    },
+    {
+      "id": "bep-visitor-center",
+      "name": "Bureau of Engraving and Printing · Visitor Center",
+      "address": "14th and C Streets SW",
+      "district": "Southwest Washington · National Mall",
+      "cityId": "us-dc-washington",
+      "kind": "landmark",
+      "source": "bep-visitor",
+      "protectionZoneId": "dc-federal-landmarks",
+      "statusNote": "Public education reference; virtual exterior and visitor center not built. Independent of 1AGE Treasury. No access to restricted areas."
+    },
+    {
+      "id": "friendship-archway",
+      "name": "Chinatown Friendship Archway",
+      "address": "7th and H Streets NW",
+      "district": "Gallery Place · Chinatown",
+      "cityId": "us-dc-washington",
+      "kind": "landmark",
+      "source": "friendship-archway",
+      "arrival": [
+        -2861,
+        -3491
+      ],
+      "lookAt": [
+        -2850,
+        -3500
+      ],
+      "statusNote": "Public landmark in schematic downtown preview; detailed arch reconstruction pending."
     }
   ],
   "connections": [
