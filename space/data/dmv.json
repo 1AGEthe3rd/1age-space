@@ -85,7 +85,11 @@
     "yellow-line": "https://www.wmata.com/ridertools/line/yellow",
     "capital-one-arena": "https://www.capitalonearena.com/plan-your-visit/directions-parking",
     "bep-visitor": "https://www.bep.gov/visitor-centers/washington-dc-tour-and-visitor-center",
-    "friendship-archway": "https://planning.dc.gov/page/chinatown-public-realm-plan"
+    "friendship-archway": "https://planning.dc.gov/page/chinatown-public-realm-plan",
+    "national-harbor-official": "https://www.nationalharbor.com/about/",
+    "mgm-national-harbor": "https://www.nationalharbor.com/directory/mgm-national-harbor-hotels/",
+    "harbor-waterfront": "https://www.nationalharbor.com/things-to-do/waterfront-district/",
+    "harbor-transport": "https://www.nationalharbor.com/about/getting-here/"
   },
   "destinations": [
     {
@@ -278,7 +282,10 @@
       "name": "National Harbor",
       "district": "Prince George’s County",
       "cityId": "us-md-prince-georges",
-      "kind": "neighborhood"
+      "kind": "neighborhood",
+      "address": "165 Waterfront Street, National Harbor, Maryland",
+      "source": "national-harbor-official",
+      "statusNote": "Regional waterfront development planned; no geographic tiles yet."
     },
     {
       "id": "rosslyn",
@@ -604,6 +611,43 @@
         -3500
       ],
       "statusNote": "Public landmark in schematic downtown preview; detailed arch reconstruction pending."
+    },
+    {
+      "id": "mgm-national-harbor",
+      "name": "MGM National Harbor",
+      "address": "101 MGM National Avenue, Oxon Hill, Maryland",
+      "kind": "resort and casino landmark",
+      "source": "mgm-national-harbor",
+      "statusNote": "Catalog-only real-world resort; no official affiliation or real wagering. Independent 1AGE practice table is an isolated development preview.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-waterfront",
+      "name": "National Harbor Waterfront District",
+      "kind": "waterfront district",
+      "source": "harbor-waterfront",
+      "statusNote": "Planned pedestrian waterfront, shops and marina.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-capital-wheel",
+      "name": "The Capital Wheel",
+      "kind": "attraction",
+      "source": "national-harbor-official",
+      "statusNote": "Landmark reconstruction planned.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-gaylord",
+      "name": "Gaylord National Resort",
+      "kind": "hotel and convention center",
+      "source": "national-harbor-official",
+      "statusNote": "Resort exterior and public spaces planned.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
     }
   ],
   "connections": [
@@ -647,6 +691,15 @@
         "7th Street NW",
         "F Street NW"
       ],
+      "bidirectional": true
+    },
+    {
+      "id": "national-harbor-alexandria-water-taxi",
+      "from": "national-harbor",
+      "to": "old-town-alexandria",
+      "mode": "water-taxi",
+      "status": "planned",
+      "source": "harbor-transport",
       "bidirectional": true
     }
   ]
