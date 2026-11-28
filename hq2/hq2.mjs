@@ -400,7 +400,7 @@ function showPlace(row) {
     }
     if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
     if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
-    if(row.id==='mgm-national-harbor'){label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.resort);link('Independent free practice table (21+ preview)','./harbor-practice/',body);}
+    if(row.id==='mgm-national-harbor'){label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);link('Independent free practice table (21+ preview)','./harbor-practice/',body);}
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
