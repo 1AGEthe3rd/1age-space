@@ -2,6 +2,7 @@ import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {createMetro} from './metro.mjs';
+import {matchesQuery,worldAccess,accessLabels} from '../world/discovery/search.mjs';
 import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
 import * as THREE from '../space/shared/three.module.js';
@@ -170,7 +171,8 @@ function statusFor(property) {
   return property.physical.status==='occupied' ? 'Operator-listed occupancy' : 'Physical occupancy unknown';
 }
 function populateList() {
-  const needle=$('#place-search').value.trim().toLowerCase();
+  const needle=$('#place-search').value.trim();
+  const access=$('#place-access').value;
   const list=$('#place-list');
   list.replaceChildren();
   const rows=[...destinations.values()].filter(row=>row.arrival);
@@ -179,9 +181,11 @@ function populateList() {
   rows.push(...[...destinations.values()].filter(row=>!row.arrival));
   for(const row of rows) {
     const subtitle=row.property ? row.property.address.line1 : row.address ? row.kind+' · '+row.address : row.district;
-    if(!`${row.name} ${row.shortName||''} ${row.railStop?railName(row)+' platform':''} ${subtitle} ${row.property?.description||''}`.toLowerCase().includes(needle)) continue;
+    const state=worldAccess(row,{hasInterior:suites.some(s=>s.parent===row.id)});
+    if(access!=='all'&&access!==state)continue;
+    if(!matchesQuery(needle,row.name,row.shortName,row.railStop?railName(row)+' platform':'',subtitle,row.property?.description,accessLabels[state]))continue;
     const button=label('button',row.name,list);
-    label('small',subtitle+(row.railStop?' · '+railName(row)+' platform':row.arrival?'':' · '+(row.property || row.address ? 'Catalog only' : 'Planned')),button);
+    label('small',subtitle+' · '+accessLabels[state],button);
     button.addEventListener('click',()=>{
       places.close();
       if(row.arrival && !row.property && !row.address && row.kind!=='intersection'&&row.id!=='anacostia-metro') arrive(row);
@@ -618,6 +622,7 @@ function bind(canvas) {
   for(const [id,dir] of [['rail-north',-1],['rail-south',1]]) $('#'+id).onclick=()=>{metro.depart(dir);updateMetro();renderer.domElement.focus();};
   $('#rail-transfer').onclick=()=>{if(metro?.transfer)enterMetro({railStop:TRANSFER,railLine:metro.transfer});};
   $('#place-search').addEventListener('input',populateList);
+  $('#place-access').addEventListener('change',populateList);
   for(const dialog of [places,details]) dialog.querySelector('.close').addEventListener('click',()=>dialog.close());
   addEventListener('resize',()=>{
     camera.aspect=innerWidth/innerHeight;

@@ -66,4 +66,35 @@ try{
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Ronald Reagan Washington National Airport'));
     await shot('metro-return');
   });
+  await run('javan-showroom',{width:693,height:320},async(page,open,shot)=>{
+    await open('/hq1/?stop=javan-showroom&weatherPreview=clear');
+    await page.getByRole('link',{name:'Enter Javan Imports showroom'}).waitFor();
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('Javan');
+    await page.getByLabel('Access',{exact:true}).selectOption('interior');
+    await page.getByRole('link',{name:'Enter virtual space'}).click();
+    await page.waitForURL('**/hq1/javan/');
+    await page.locator('#status').waitFor({state:'hidden'});
+    await shot('interior');
+    await page.getByRole('button',{name:'Inventory',exact:true}).click();
+    await page.getByLabel('Category',{exact:true}).selectOption('Trucks');
+    await page.getByRole('button',{name:'Inspect 2000 Toyota ToyoAce'}).click();
+    assert.equal(await page.getByRole('link',{name:'View actual vehicle photos and listing'}).getAttribute('href'),'https://www.javan-imports.com/stock/toyota-toyoace/286');
+    await shot('stock-detail');
+    await page.getByRole('dialog',{name:'2000 Toyota ToyoAce'}).getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Services',exact:true}).click();
+    await page.getByRole('link',{name:'Find me a vehicle'}).waitFor();
+    await shot('services');
+    await page.getByRole('dialog',{name:'Visit and services'}).getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('link',{name:'Exit',exact:true}).click();
+    await page.waitForURL('**/hq1/?stop=javan-showroom');
+  });
+  await run('places-washington',{width:390,height:844},async(page,open,shot)=>{
+    await open('/hq2/');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Access',{exact:true}).selectOption('planned');
+    await page.getByLabel('Find a place').fill('White House');
+    await page.getByRole('button',{name:/White House.*Planned/}).waitFor();
+    await shot('planned');
+  });
 }finally{await browser.close();}

@@ -49,7 +49,9 @@ export const neighborhood = {
   ],
 };
 
-export function approachAt(x, z, venues = neighborhood.venues) {
+// Existing storefront entrance, separate from the facade list to avoid duplicate geometry.
+export const javanVenue=Object.freeze({id:'hq1-javan-showroom',name:'Javan Imports showroom',entrance:{x:-10.5,z:84,range:2.2},destination:{url:'https://1age.space/hq1/javan/',mode:'link'},status:'Independent 1AGE preview'});
+export function approachAt(x, z, venues = [...neighborhood.venues,javanVenue]) {
   let closest = Infinity;
   let result = null;
   for (const venue of venues) {

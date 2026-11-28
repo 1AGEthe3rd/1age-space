@@ -1,3 +1,4 @@
+import {mountPortlandPlaces} from './places.mjs';
 import { buildOpenhaus } from './portland/openhaus.mjs';
 import {portlandSky} from './portland/weather.mjs';
 import {buildAlbertaBlocks} from './portland/alberta-blocks.mjs';
@@ -18,6 +19,7 @@ const host = document.querySelector('#district');
 const hint = document.querySelector('#guidance');
 const entry = document.querySelector('#venue-entry');
 const defaultHint = hint.textContent;
+mountPortlandPlaces();
 const search = new URLSearchParams(location.search);
 const preview = search.get('preview') === '1';
 const interior = interiorFor(search);
@@ -176,11 +178,12 @@ function renderDistrict() {
   }
   function destination(venue) {
     if (interior) return returnToVenue(interior);
+    if(venue.id==='hq1-javan-showroom')return './javan/';
     const url = new URL(venueUrl(venue,currentDoor?.id));
     return venue.destination.interior ? url.search : url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if (activities?.interact()) return; if (current) location.assign(destination(current)); }
+  function useEntrance() { if(document.querySelector('dialog[open]'))return; if(current?.id==='hq1-javan-showroom'&&!activities?.driving){location.assign(destination(current));return;} if (activities?.interact()) return; if (current) location.assign(destination(current)); }
   addEventListener('keydown', event => {
     if (event.target.closest?.('#oneage-controller')) return;
     if (document.querySelector('dialog[open]')) return;
@@ -189,6 +192,7 @@ function renderDistrict() {
     if (event.code === 'KeyE' && !event.repeat) useEntrance();
   });
   addEventListener('keyup', event => keys.delete(event.code));
+  document.querySelector('#world-places')?.addEventListener('close',()=>{keys.clear();controls={move:{x:0,y:0},look:{x:0,y:0}};gamepad.reset();});
   addEventListener('gamepaddisconnected', () => gamepad.reset());
   addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
   const ray = new THREE.Raycaster();
@@ -249,6 +253,7 @@ function renderDistrict() {
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
+    if(document.querySelector('#world-places')?.open){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
