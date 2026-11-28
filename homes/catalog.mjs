@@ -2,7 +2,7 @@
 const ID=/^[a-z0-9][a-z0-9-]{2,100}$/;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 const allowedHosts=new Set(['www.homeforward.org','www.dchousing.org']);
-const cities=new Set(['us-or-portland','us-dc-washington']);
+import {cityById} from '../world/geography/city-registry.mjs';
 function fail(message){throw new Error('Homes catalog: '+message);}
 function exact(obj,keys){
   if(!obj||typeof obj!=='object'||Array.isArray(obj)||Object.keys(obj).length!==keys.length||keys.some(k=>!Object.hasOwn(obj,k)))fail('unexpected field or missing field');
@@ -32,7 +32,7 @@ export function validateHomesCatalog(catalog){
     exact(p.verification,['status','sourceIds','checkedAt','fields']);
     exact(p.physical,['status','listingId','sourceIds','verifiedAt','expiresAt']);
     exact(p.virtual,['status','spaceIds']);
-    if(!id(p.id)||ids.has(p.id)||!value(p.name)||!cities.has(p.cityId)||!value(p.district)||!date(p.updatedAt)||p.housingType!=='apartments'||!equals(p.categories,['residential']))fail('invalid property');
+    if(!id(p.id)||ids.has(p.id)||!value(p.name)||!cityById(p.cityId)||!value(p.district)||!date(p.updatedAt)||p.housingType!=='apartments'||!equals(p.categories,['residential']))fail('invalid property');
     if(!['line1','city','region','postalCode'].every(k=>value(p.address[k]))||p.address.countryCode!=='US'||!['public-leasing-office','public-property-address'].includes(p.address.kind))fail('invalid public address');
     if(p.verification.status!=='source_checked'||!date(p.verification.checkedAt)||!equals(p.verification.fields,['name','address','use'])||!Array.isArray(p.verification.sourceIds)||!p.verification.sourceIds.length||p.verification.sourceIds.some(s=>!sources.has(s)))fail('unverified provenance');
     // Discovery must never imply a verified listing, a residence claim, or a routable scene.
@@ -43,7 +43,7 @@ export function validateHomesCatalog(catalog){
 }
 export function discoverHomes(catalog,{cityId=null,query=''}={}){
   validateHomesCatalog(catalog);
-  if(cityId!==null&&!cities.has(cityId))return [];
+  if(cityId!==null&&!cityById(cityId))return [];
   const needle=String(query).trim().toLowerCase().slice(0,120);
   const sources=new Map(catalog.sources.map(s=>[s.id,s]));
   return catalog.properties.filter(p=>(!cityId||p.cityId===cityId)&&[p.name,p.district,p.address.line1,p.address.city].join(' ').toLowerCase().includes(needle)).map(p=>({id:p.id,name:p.name,cityId:p.cityId,address:{...p.address},status:'Availability unknown — contact the housing provider',sourceUrls:p.verification.sourceIds.map(s=>sources.get(s).url),worldDestination:null}));
