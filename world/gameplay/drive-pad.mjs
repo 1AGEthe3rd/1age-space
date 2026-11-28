@@ -10,7 +10,8 @@ const icons={
   brake:'M4 7h16v11H4z M7 10h10m-10 4h10',
   wiper:'M3 18L6 5h12l3 13H3m9 0 5-9m-10 3 10-4',
   audio:'M3 9h4l5-5v16l-5-5H3zm12 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12',
-  play:'M8 4l12 8-12 8z'
+  play:'M8 4l12 8-12 8z',
+  menu:'M4 19L12 3l8 16M7 13h10'
 };
 function icon(button,name){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -22,6 +23,9 @@ function icon(button,name){
 export function createDrivePad(activate,toggle){
   const panel=document.createElement('section');
   panel.className='hq1-drive-pad';panel.setAttribute('role','group');panel.setAttribute('aria-label','1AGE driving gamepad');panel.hidden=true;
+  const primary=document.createElement('div');primary.className='world-drive-primary';primary.hidden=true;
+  const speed=document.createElement('div');speed.className='world-drive-speed';speed.hidden=true;speed.setAttribute('aria-label','Vehicle speed');
+  const speedValue=document.createElement('strong'),speedUnit=document.createElement('small');speedUnit.textContent='MPH';speed.append(speedValue,speedUnit);
   const controls=document.createElement('div');controls.className='hq1-drive-actions';controls.hidden=true;
   const pedalsRow=document.createElement('div');pedalsRow.className='hq1-drive-pedals';pedalsRow.hidden=true;
   const pedals={gas:0,brake:0},releases=[];
@@ -30,8 +34,13 @@ export function createDrivePad(activate,toggle){
     el.onclick=()=>{fn();el.blur();};host.append(el);return el;
   }
   const action=button('enter','Enter vehicle',activate,panel);
-  const camera=button('camera','Change camera',()=>toggle('KeyV'),controls);
-  const gear=button('gear','Toggle forward or reverse',()=>toggle('KeyR'),controls);
+  const exit=button('exit','Exit vehicle',()=>{closeTools();activate();},controls);
+  const camera=button('camera','Change camera',()=>toggle('KeyV'),primary);
+  const gear=button('gear','Toggle forward or reverse',()=>toggle('KeyR'),primary);
+  const brand=button('menu','1AGE menu',()=>{controls.hidden=!controls.hidden;brand.setAttribute('aria-expanded',String(!controls.hidden));},primary);
+  brand.setAttribute('aria-expanded','false');
+  primary.insertBefore(gear,camera);primary.insertBefore(brand,camera);
+  function closeTools(){controls.hidden=true;brand.setAttribute('aria-expanded','false');}
   const lights=button('lights','Headlights',()=>toggle('KeyH'),controls);
   const left=button('left','Left indicator',()=>toggle('KeyQ'),controls);
   const right=button('right','Right indicator',()=>toggle('KeyC'),controls);
@@ -48,8 +57,8 @@ export function createDrivePad(activate,toggle){
     el.onkeyup=e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();e.stopPropagation();pedals[name]=0;}};
     el.addEventListener('blur',()=>release());
   }
-  panel.append(controls,pedalsRow);document.body.append(panel);
-  function reset(){for(const release of releases)release();pedals.gas=pedals.brake=0;}
+  panel.append(speed,primary,controls,pedalsRow);document.body.append(panel);
+  function reset(){for(const release of releases)release();pedals.gas=pedals.brake=0;closeTools();}
   for(const event of ['blur','pagehide','orientationchange','gamepaddisconnected'])addEventListener(event,reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
   let last='';
@@ -58,8 +67,11 @@ export function createDrivePad(activate,toggle){
     if(last!==state){icon(action,state);last=state;}
     action.setAttribute('aria-label',driving?'Exit vehicle':near==='game'?'Play arcade':vehicleName?'Enter '+vehicleName+' virtual demo':'Enter vehicle');
     document.body.classList.toggle('hq1-driving',driving);
-    panel.hidden=!(driving||near);controls.hidden=pedalsRow.hidden=!driving;
-    action.disabled=driving&&Math.abs(car.speed)>.15;gear.disabled=action.disabled;
+    panel.hidden=!(driving||near);action.hidden=driving;primary.hidden=speed.hidden=pedalsRow.hidden=!driving;
+    exit.disabled=driving&&Math.abs(car.speed)>.15;gear.disabled=exit.disabled;
+    speedValue.textContent=String(Math.round(Math.abs(car.speed)*2.236936));
+    gear.textContent=car.reverse?'R':'D';
+    gear.setAttribute('aria-label',car.reverse?'Reverse selected; toggle drive':'Drive selected; toggle reverse');
     if(!driving)reset();
     gear.setAttribute('aria-pressed',String(car.reverse));lights.setAttribute('aria-pressed',String(car.lights));
     left.setAttribute('aria-pressed',String(car.signal===-1));right.setAttribute('aria-pressed',String(car.signal===1));
