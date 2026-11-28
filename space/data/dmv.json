@@ -525,7 +525,15 @@
       "cityId": "us-dc-washington",
       "kind": "sporting venue",
       "source": "capital-one-arena",
-      "statusNote": "Original virtual review connected to Gallery Place by a scene transition. Surrounding streets are planned. No official partnership or live media."
+      "statusNote": "Original virtual arena and geographically anchored schematic street preview. No surveyed dimensions, affiliation or live media.",
+      "arrival": [
+        -2841,
+        -3359
+      ],
+      "lookAt": [
+        -2838,
+        -3362
+      ]
     },
     {
       "id": "gallery-place-green",
@@ -548,6 +556,23 @@
       "railStop": "Archives",
       "railLine": "green",
       "statusNote": "Compressed virtual platform; surrounding streets are not reconstructed."
+    },
+    {
+      "id": "gallery-place-street",
+      "name": "Gallery Place · Street preview",
+      "district": "Chinatown · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station entrance",
+      "source": "green-line",
+      "arrival": [
+        -2861,
+        -3487
+      ],
+      "lookAt": [
+        -2850,
+        -3487
+      ],
+      "statusNote": "Approximate review geometry. Metro entrance marker connects to the Green Line."
     }
   ],
   "connections": [
@@ -582,11 +607,15 @@
       ]
     },
     {
-      "id": "gallery-place-arena-preview",
-      "from": "gallery-place-green",
+      "id": "gallery-place-arena-walk-preview",
+      "from": "gallery-place-street",
       "to": "capital-one-arena",
-      "mode": "scene-transition",
-      "status": "preview",
+      "mode": "walking",
+      "status": "schematic-preview",
+      "via": [
+        "7th Street NW",
+        "F Street NW"
+      ],
       "bidirectional": true
     }
   ]
