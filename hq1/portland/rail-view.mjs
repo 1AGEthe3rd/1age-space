@@ -18,6 +18,8 @@ export function enterRail(line='yellow'){
   const action=button('Board train',toggle);
   const north=button('Northbound',()=>depart(1)),south=button('Southbound',()=>depart(-1));
   const transfer=document.createElement('a');transfer.hidden=true;controls.append(transfer);
+  const arena=document.createElement('a');arena.href='../world/arena/?venue=portland-moda-center';arena.textContent='Moda Center';arena.hidden=true;controls.append(arena);
+  const info=document.createElement('a');info.href='https://www.trimet.org/transitcenters/rosequarter.htm';info.target='_blank';info.rel='noopener noreferrer';info.textContent='Official transit information';info.hidden=true;controls.append(info);
   document.body.append(controls);
   function toggle(){
     if(rail.riding||(!rail.aboard&&!nearDoor()))return;
@@ -63,6 +65,8 @@ export function enterRail(line='yellow'){
       b.hidden=!rail.aboard;b.disabled=rail.riding||!rail.adjacent(d);
       b.textContent=(line==='red'?(d===1?'Airport':'City'):(d===1?'North':'South'))+(rail.adjacent(d)?' · '+rail.adjacent(d):'');
     }
+    const atRose=!rail.aboard&&!rail.riding&&['Rose Quarter TC','Interstate/Rose Quarter'].includes(rail.name);
+    arena.hidden=info.hidden=!atRose;
     const destination=platformConnection(line,rail.name,rail.aboard,rail.riding);
     transfer.hidden=!destination;if(destination){transfer.href=destination[0];transfer.textContent=destination[1];}
     r.render(rail.scene,camera);

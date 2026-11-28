@@ -1,3 +1,4 @@
+import {transitLinks} from './transit-data.mjs';
 import {mlkAutoSales,mlkVehicleReferences} from '../../world/mlk-auto-sales.mjs';
 import {mountSportsSection} from '../../world/media/sports-ui.mjs';
 import {searchMerchantPlaces,accessLabel} from '../../world/merchant-places.mjs';
@@ -32,6 +33,7 @@ export function mountMerchantPlaces(){
         for(const row of mlkVehicleReferences)make('p',row.name+' · '+row.priceUSD.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),details);
       }
     }
+    const transit=transitLinks(input.value);if(transit.length){const group=make('section','',list);make('h2','Transportation',group);for(const t of transit){const row=make('article','',group);make('h3',t.name,row);make('p',t.description,row);link('Visit',t.url,row);}}
     mountSportsSection(list,{city:'Portland',query:input.value});
     if(!list.childElementCount)make('p','No matching places.',list);
   }

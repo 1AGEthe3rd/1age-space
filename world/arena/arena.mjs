@@ -8,6 +8,7 @@ import {mountSportsSection} from '../media/sports-ui.mjs';
 const config=arenaConfig(new URLSearchParams(location.search).get('venue')||'portland-moda-center');
 const status=document.querySelector('#status'),host=document.querySelector('#scene'),enter=document.querySelector('#enter'),seat=document.querySelector('#seat'),watch=document.querySelector('#watch'),media=document.querySelector('#media'),nav=document.querySelector('#navigation');
 if(!config){status.textContent='Arena not enabled.';enter.disabled=true;}else try{
+ document.querySelector('#transit').hidden=config.city!=='Portland';
  document.title='1AGE World · '+config.name;document.querySelector('#venue').textContent=config.name;document.querySelector('#district').href=config.districtUrl;
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));host.append(renderer.domElement);
  const camera=new T.PerspectiveCamera(68,1,.1,240);
