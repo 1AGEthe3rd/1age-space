@@ -5,13 +5,14 @@ export function arrivalBoardRows(snapshot,stationId,now=Date.now()){
   return {status:rows.length?'available':'no-listed-arrivals',rows};
 }
 // A canvas texture for a physical 3D station sign. The city owns the mesh and placement.
-export function createArrivalBoard(T,{stationId,endpoint=null,fetcher=fetch}){
+export function createArrivalBoard(T,{stationId,endpoint=null,fetcher=fetch,clock=Date.now,monotonic=()=>performance.now()}){
   const station=stationById(stationId);if(!station)throw Error('Unknown station');
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
   const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   let snapshot=null,disposed=false,lastRequest=-Infinity,request=null;
   const material=new T.MeshBasicMaterial({map:texture});
   function paint(now){
+    if(disposed)return;
     const board=arrivalBoardRows(snapshot,stationId,now);
     ctx.fillStyle='#101c22';ctx.fillRect(0,0,1024,512);
     ctx.fillStyle='#ecf2e9';ctx.font='bold 36px system-ui';ctx.fillText(station.name.slice(0,45),32,53,960);
@@ -27,16 +28,16 @@ export function createArrivalBoard(T,{stationId,endpoint=null,fetcher=fetch}){
     ctx.fillStyle='#a5b9b9';ctx.font='19px system-ui';ctx.fillText('Reference only · Virtual trains operate separately',32,488);
     texture.needsUpdate=true;
   }
-  async function refresh(now=Date.now()){
+  async function refresh(now=monotonic()){
     if(disposed||!endpoint||request||now-lastRequest<30000)return;
     lastRequest=now;request=new AbortController();
     const timer=setTimeout(()=>request?.abort(),9000);
     try{
       const url=new URL(endpoint,location.href);url.searchParams.set('station',stationId);
-      const response=await fetcher(url,{signal:request.signal,credentials:'omit',cache:'no-store'});
+      const response=await fetcher(url,{signal:request.signal,credentials:'omit',cache:'no-store',redirect:'error'});
       snapshot=response.ok?await response.json():null;
-    }catch{snapshot=null;}finally{clearTimeout(timer);request=null;if(!disposed)paint(Date.now());}
+    }catch{snapshot=null;}finally{clearTimeout(timer);request=null;if(!disposed)paint(clock());}
   }
-  paint(Date.now());
+  paint(clock());
   return {material,texture,refresh,paint,dispose(){disposed=true;request?.abort();material.dispose();texture.dispose();}};
 }
