@@ -9,6 +9,7 @@ import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
 import {makeTile,segmentDistance,updateWater,cityRoadMaterials} from './streets.mjs';
 import {intersectionSigns,nearestIntersection} from './signs.mjs';
+import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from './downtown-preview.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -62,7 +63,8 @@ function tileKeys(x,z) {
 function loadTile(key) {
   if (requested.has(key)) return requested.get(key);
   if (tiles.has(key)||performance.now()<(failures.get(key)||0)) return;
-  const task=json(`geography/${key}.json`).then(data=>{
+  const local=downtownTile(key);
+  const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
     const tile=makeTile(data,designs,true);
     tiles.set(key,tile);
     scene.add(tile.group);
@@ -243,7 +245,7 @@ function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
   if(exit==='airport'){location.assign(airportUrl);return;}
-  if(exit==='capital-one-arena'){location.assign(arenaUrl);return;}
+  if(exit==='capital-one-arena'){indoor=null;current=null;nearby.hidden=true;$('#rail-actions').hidden=true;$('#map-button').hidden=false;$('#exit-suite').hidden=true;arrive(record('gallery-place-street'));return;}
   indoor=null;current=null;nearby.hidden=true;
   $('#rail-actions').hidden=true;
   $('#map-button').hidden=false;
@@ -260,7 +262,7 @@ function updateMetro() {
   $('#current-street').textContent=metro.lineName+' · Virtual service';
   $('#exit-suite').hidden=!metro.atStreet;
   const destination=exitDestination(metro.line,metro.name);
-  $('#exit-suite').textContent=destination==='airport'?'Enter virtual airport':destination==='capital-one-arena'?'Exit to arena plaza':'Return to street';
+  $('#exit-suite').textContent=destination==='airport'?'Enter virtual airport':destination==='capital-one-arena'?'Exit to Gallery Place street':'Return to street';
   $('#rail-transfer').hidden=!metro.transfer;
   if(metro.transfer)$('#rail-transfer').textContent='Transfer to '+(metro.transfer==='yellow'?'Yellow':'Green')+' Line';
   $('#rail-actions').hidden=false;
@@ -372,7 +374,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
-    if(row.id==='capital-one-arena'){label('p','Independent arena preview; connected to Gallery Place by a virtual scene transition. Downtown street reconstruction is pending.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
@@ -421,7 +423,7 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
     position=candidates.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>surface(a,b)!==null);
     if(!position) {status.textContent='This arrival is temporarily unavailable.';return;}
   }
-  $('h1').textContent=position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
+  $('h1').textContent=inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
@@ -551,7 +553,7 @@ function frame(now) {
       nearby.hidden=!current;
       if(current) nearby.textContent=doorSuites.has(current)?'Enter '+doorSuites.get(current).title:record(current)?.name||'Place details';
       const corner=nearestIntersection(intersections,camera.position.x,camera.position.z);
-      const name=corner?.blades.map(blade=>blade.label).join(' / ')||'';
+      const name=inDowntown(camera.position.x,camera.position.z)?'Gallery Place · Street preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
       const street=$('#current-street');
       if(street.textContent!==name) street.textContent=name;
       street.hidden=!name;
@@ -634,7 +636,7 @@ async function start() {
     json('geography/index.json'),json('designs.json'),json('../space/data/dmv.json'),json('../space/data/catalog.json'),
     json('geography/intersections.json'),
   ]);
-  geography=geo;
+  geography={...geo,tiles:[...geo.tiles,...downtownTiles],districtBounds:[...geo.districtBounds,downtownBounds]};
   designs=style;
   intersections=streetData;
   destinations=new Map(region.destinations.map(row=>[row.id,{...row,sourceUrl:region.sources[row.source]}]));
@@ -684,6 +686,7 @@ async function start() {
   signposts=intersectionSigns(intersections);
   scene.add(signposts);
   Object.values(designs).forEach(design=>design.signs.forEach(makeStorefrontSign));
+  downtownSigns.forEach(makeStorefrontSign);
 
   ray=new THREE.Raycaster();
   bind(renderer.domElement);
