@@ -3,8 +3,8 @@ import {layout,harborClear} from './harbor-model.mjs';
 export function createHarborScene(zone){
  const plan=layout[zone];if(!plan)throw Error('Unknown harbor zone');
  const scene=new T.Scene(),stations=[],geometry=new T.BoxGeometry(1,1,1),materials=new Map();
- const waterfront=zone==='waterfront',arrival=zone==='arrival';
- scene.background=new T.Color(waterfront||arrival?'#9eb9cf':'#14242e');
+ const waterfront=zone==='waterfront',arrival=zone==='arrival',oldTown=zone==='alexandria',station=zone==='alexandriaStation';
+ scene.background=new T.Color(waterfront||arrival||oldTown||station?'#9eb9cf':'#14242e');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.65}));return materials.get(color);}
  function box(x,y,z,w,h,d,color){const o=new T.Mesh(geometry,material(color));o.position.set(x,y,z);o.scale.set(w,h,d);scene.add(o);return o;}
  function sign(text,x,y,z,width,station=null){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=144;const ctx=canvas.getContext('2d');ctx.fillStyle='#203a40';ctx.fillRect(0,0,768,144);ctx.fillStyle='#f0e1bd';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 49px system-ui';ctx.fillText(text,384,72,730);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const mesh=new T.Mesh(new T.PlaneGeometry(width,width*144/768),new T.MeshBasicMaterial({map,side:T.DoubleSide}));mesh.position.set(x,y,z);scene.add(mesh);if(station){mesh.userData.harborStation=station;stations.push(mesh);}return mesh;}
@@ -33,6 +33,34 @@ export function createHarborScene(zone){
   box(0,.012,7,8,.024,19,'#bfb8aa');
   for(const [a,b,c,d] of plan.blocks.slice(1,3)){box((a+b)/2,.5,(c+d)/2,b-a,1,d-c,'#6c7d63');for(let z=c+1;z<d;z+=2)box((a+b)/2,1.1,z,1.4,1.2,1.4,'#516b51');}
   sign('1AGE HARBOR RESORT',0,6.5,-4.9,9);
+ }else if(oldTown||station){
+  // Original brick streetscape inspired by Old Town, not a surveyed reconstruction.
+  box(0,.012,0,7,.024,b-t,'#555958');
+  for(const x of [-5.3,5.3])box(x,.045,0,2.8,.09,b-t,'#a4907c');
+  for(let z=t+2;z<b;z+=5){box(0,.038,z,.11,.015,2,'#d6c9a2');}
+  const facadeColors=['#965c48','#ad755f','#b58e73','#866052'];
+  for(let i=0;i<plan.blocks.length;i++){
+   const [a,b,c,d]=plan.blocks[i],x=(a+b)/2,z=(c+d)/2;
+   if(oldTown&&i>=3){box(x,.35,z,b-a,.7,d-c,'#797b68');continue;}
+   const height=6+i%2*2;
+   box(x,height/2,z,b-a,height,d-c,facadeColors[i%4]);
+   box(x,height+.15,z,b-a+.24,.3,d-c+.24,'#d2c4b3');
+   const face=x<0?b+.02:a-.02;
+   for(let zz=c+1;zz<d;zz+=2){
+    for(let y=3;y<height-1;y+=2.3){box(face,y,zz,.12,1.5,1.12,'#ded9c8');box(face+(x<0?.07:-.07),y,zz,.08,1.2,.88,'#45616f');}
+    box(face,1.15,zz,.12,2.2,1.3,'#3a4b4c');
+   }
+  }
+  for(const x of [-5.4,5.4])for(let z=t+3;z<b;z+=8){box(x,2,z,.10,4,.10,'#39423f');box(x,4,z,.36,.35,.36,'#f4dfaf');}
+  if(oldTown){
+   box(42,-.25,0,52,.18,94,'#527d91');
+   for(let z=t+1;z<b;z+=2)box(15.6,.55,z,.09,1.1,.09,'#54646d');
+   box(15.6,1,0,.09,.10,b-t-1,'#65757d');
+   sign('OLD TOWN · WATERFRONT',0,3.3,-24,10);
+  }else{
+   box(0,4,-22,11,.35,4,'#75808a');
+   sign('KING ST–OLD TOWN',0,3.3,-22.3,8);
+  }
  }else{
   for(const x of [-13.8,13.8])box(x,4,0,.35,8,38,'#b0ac9e');
   for(const z of [-18.8,18.8])box(0,4,z,28,8,.35,'#b0ac9e');
