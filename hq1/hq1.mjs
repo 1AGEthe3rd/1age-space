@@ -200,8 +200,8 @@ function renderDistrict() {
   canvas.addEventListener('pointermove', event => {
     if (touch?.id !== event.pointerId) return;
     touch.distance += Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
-    yaw -= (event.clientX - touch.x) * .004;
-    pitch -= (event.clientY - touch.y) * .004;
+    if(activities?.driving)activities.dragLook(event.clientX-touch.x,event.clientY-touch.y);
+    else {yaw -= (event.clientX - touch.x) * .004;pitch -= (event.clientY - touch.y) * .004;}
     touch.x = event.clientX;
     touch.y = event.clientY;
   });
@@ -210,7 +210,7 @@ function renderDistrict() {
     const click = type === 'pointerup' && touch.distance < 6;
     touch = null;
     const targets = current && (interior ? [interiorDoor] : doorTargets.get(current.id));
-    if (!click || !targets) return;
+    if (!click || !targets || activities?.driving) return;
     const rect = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(2*(event.clientX-rect.left)/rect.width-1, 1-2*(event.clientY-rect.top)/rect.height),camera);
     if (ray.intersectObjects(targets).length) useEntrance();
