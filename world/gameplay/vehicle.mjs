@@ -102,7 +102,7 @@ export function createWorldVehicle(scene,x,z,heading,bodyColor,profile=null,fits
     }
     beam.intensity=car.lights?36:0;
     spokes.rotation.z=car.steer*2.4;rim.rotation.z=car.steer*2.4;
-    gauges[0].dial.rotation.z=1.9-Math.min(1,Math.abs(car.speed)/10.7)*3.8;
+    gauges[0].dial.rotation.z=1.9-Math.min(1,Math.abs(car.speed)/13.4)*3.8;
     gauges[1].dial.rotation.z=1.9-Math.min(1,.15+Math.abs(car.speed)/15+input.gas*.28)*3.8;
     for(const {gauge} of gauges)gauge.material.color.set(car.lights?'#c0e6a9':'#68796b');
     windshield.frame(dt,cabin.visible,!!input.wet,car.wiperMode,car.speed,car.lights);
