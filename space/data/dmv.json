@@ -525,7 +525,29 @@
       "cityId": "us-dc-washington",
       "kind": "sporting venue",
       "source": "capital-one-arena",
-      "statusNote": "Original virtual review. Gallery Place Metro and surrounding streets are planned connections. No official partnership or live media."
+      "statusNote": "Original virtual review connected to Gallery Place by a scene transition. Surrounding streets are planned. No official partnership or live media."
+    },
+    {
+      "id": "gallery-place-green",
+      "name": "Gallery Place · Green Line",
+      "district": "Chinatown · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station",
+      "source": "green-line",
+      "railStop": "Gallery Place",
+      "railLine": "green",
+      "statusNote": "Compressed virtual platform; surrounding streets are not reconstructed."
+    },
+    {
+      "id": "archives-green",
+      "name": "Archives · Green Line",
+      "district": "Penn Quarter · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station",
+      "source": "green-line",
+      "railStop": "Archives",
+      "railLine": "green",
+      "statusNote": "Compressed virtual platform; surrounding streets are not reconstructed."
     }
   ],
   "connections": [
@@ -558,6 +580,14 @@
         "Anacostia Drive SE",
         "Anacostia Riverwalk Trail"
       ]
+    },
+    {
+      "id": "gallery-place-arena-preview",
+      "from": "gallery-place-green",
+      "to": "capital-one-arena",
+      "mode": "scene-transition",
+      "status": "preview",
+      "bidirectional": true
     }
   ]
 }
