@@ -74,7 +74,7 @@ export function createMetro(line='green',live=null) {
   }
   position(stop,1);
   const arrivals=live?.enabled?createPlatformArrivalDisplay(T,{city:'washington',scene,clock:live.clock,enabled:true}):null;
-  addEventListener('pagehide',e=>{if(!e.persisted)arrivals?.dispose();});
+  if(arrivals)globalThis.addEventListener?.('pagehide',e=>{if(!e.persisted)arrivals.dispose();});
   return {scene,stations:[],clearArrivals(){arrivals?.clear()},updateArrivals(){arrivals?.tick(stops[stop],!aboard&&progress===1)},get name(){return stops[stop]},get aboard(){return aboard},
     get line(){return line},get lineName(){return lineName},
     get riding(){return progress<1},get atStreet(){return !aboard&&progress===1&&Boolean(exitDestination(line,stops[stop]))},
