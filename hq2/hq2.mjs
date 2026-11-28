@@ -370,6 +370,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; Gallery Place street connection is not built yet.',body);link('Enter virtual arena','./arena/',body);}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
