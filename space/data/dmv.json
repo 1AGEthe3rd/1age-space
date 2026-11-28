@@ -285,7 +285,7 @@
       "kind": "neighborhood",
       "address": "165 Waterfront Street, National Harbor, Maryland",
       "source": "national-harbor-official",
-      "statusNote": "Regional waterfront development planned; no geographic tiles yet."
+      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route."
     },
     {
       "id": "rosslyn",
@@ -618,7 +618,7 @@
       "address": "101 MGM National Avenue, Oxon Hill, Maryland",
       "kind": "resort and casino landmark",
       "source": "mgm-national-harbor",
-      "statusNote": "Catalog-only real-world resort; no official affiliation or real wagering. Independent 1AGE practice table is an isolated development preview.",
+      "statusNote": "Real-world resort record with independent 1AGE resort concept; no MGM affiliation, replica or monetary wagering.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
@@ -627,7 +627,7 @@
       "name": "National Harbor Waterfront District",
       "kind": "waterfront district",
       "source": "harbor-waterfront",
-      "statusNote": "Planned pedestrian waterfront, shops and marina.",
+      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
@@ -636,7 +636,7 @@
       "name": "The Capital Wheel",
       "kind": "attraction",
       "source": "national-harbor-official",
-      "statusNote": "Landmark reconstruction planned.",
+      "statusNote": "Miniature landmark preview; ride not implemented.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
