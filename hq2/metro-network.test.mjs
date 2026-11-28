@@ -6,7 +6,7 @@ test('existing Green Line south of Anacostia is preserved',()=>{
 });
 test('airport route uses L’Enfant Plaza in both directions',()=>{
  assert.deepEqual(GREEN.slice(GREEN.indexOf(TRANSFER),GREEN.indexOf('Anacostia')+1).reverse(),['Anacostia','Navy Yard–Ballpark','Waterfront',TRANSFER]);
- assert.deepEqual(YELLOW,[TRANSFER,'Pentagon','Pentagon City','Crystal City',AIRPORT_STOP]);
+ assert.deepEqual(YELLOW.slice(0,YELLOW.indexOf(AIRPORT_STOP)+1),[TRANSFER,'Pentagon','Pentagon City','Crystal City',AIRPORT_STOP]);
  assert.equal(otherLine('green',TRANSFER),'yellow');
  assert.equal(otherLine('yellow',TRANSFER),'green');
  assert.equal(otherLine('green','Waterfront'),null);
@@ -29,3 +29,5 @@ test('Gallery Place connection extends north without changing airport interchang
  assert.equal(exitDestination('green','Archives'),null);
  assert.equal(arenaUrl,'../hq2/arena/');assert.equal(arenaMetroUrl,'../?destination=gallery-place-green');
 });
+
+test('southbound Alexandria extension preserves DCA exit',()=>{assert.deepEqual(YELLOW.slice(YELLOW.indexOf(AIRPORT_STOP)),[AIRPORT_STOP,'Potomac Yard','Braddock Road','King St-Old Town']);assert.equal(exitDestination('yellow','King St-Old Town'),'alexandria-station-preview');assert.equal(exitDestination('yellow','Potomac Yard'),null);assert.equal(exitDestination('yellow',AIRPORT_STOP),'airport');});
