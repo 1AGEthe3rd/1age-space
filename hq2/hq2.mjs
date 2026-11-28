@@ -384,6 +384,7 @@ function showPlace(row) {
       entry.className='detail-button';
       entry.onclick=()=>enterSuite(suite);
     }
+    if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {
