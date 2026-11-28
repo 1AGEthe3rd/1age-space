@@ -89,7 +89,11 @@
     "national-harbor-official": "https://www.nationalharbor.com/about/",
     "mgm-national-harbor": "https://www.nationalharbor.com/directory/mgm-national-harbor-hotels/",
     "harbor-waterfront": "https://www.nationalharbor.com/things-to-do/waterfront-district/",
-    "harbor-transport": "https://www.nationalharbor.com/about/getting-here/"
+    "harbor-transport": "https://www.nationalharbor.com/about/getting-here/",
+    "alexandria-transit": "https://www.alexandriava.gov/GettingAround",
+    "king-street-trolley": "https://www.alexandriava.gov/public-transportation/king-street-trolley",
+    "alexandria-waterfront": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-1-10",
+    "wilson-bridge": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-11-19"
   },
   "destinations": [
     {
@@ -306,7 +310,9 @@
       "name": "Old Town Alexandria",
       "district": "Alexandria",
       "cityId": "us-va-alexandria",
-      "kind": "neighborhood"
+      "kind": "neighborhood",
+      "source": "alexandria-waterfront",
+      "statusNote": "Original schematic waterfront preview; surveyed streets and buildings pending."
     },
     {
       "id": "anacostia-house",
@@ -648,6 +654,75 @@
       "statusNote": "Resort exterior and public spaces planned.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "potomac-yard-metro",
+      "name": "Potomac Yard · Yellow Line",
+      "kind": "station",
+      "source": "yellow-line",
+      "statusNote": "Compressed virtual platform only.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "Potomac Yard",
+      "railLine": "yellow"
+    },
+    {
+      "id": "braddock-road-metro",
+      "name": "Braddock Road · Yellow Line",
+      "kind": "station",
+      "source": "yellow-line",
+      "statusNote": "Compressed virtual platform only.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "Braddock Road",
+      "railLine": "yellow"
+    },
+    {
+      "id": "king-street-metro",
+      "name": "King St–Old Town · Yellow Line",
+      "kind": "station",
+      "source": "alexandria-transit",
+      "statusNote": "Compressed platform connected to schematic station approach.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "King St-Old Town",
+      "railLine": "yellow"
+    },
+    {
+      "id": "alexandria-market-square",
+      "name": "Market Square",
+      "kind": "landmark",
+      "source": "king-street-trolley",
+      "statusNote": "Planned civic square and trolley destination.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "alexandria-union-station",
+      "name": "Alexandria Union Station",
+      "kind": "station",
+      "source": "alexandria-transit",
+      "statusNote": "Planned intercity rail connection.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "jones-point-park",
+      "name": "Jones Point Park",
+      "kind": "park",
+      "source": "wilson-bridge",
+      "statusNote": "Planned public waterfront trail.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "woodrow-wilson-bridge",
+      "name": "Woodrow Wilson Bridge",
+      "kind": "bridge",
+      "source": "wilson-bridge",
+      "statusNote": "Planned I-95/I-495 road and trail connection, not drivable yet.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
     }
   ],
   "connections": [
@@ -700,6 +775,28 @@
       "mode": "water-taxi",
       "status": "planned",
       "source": "harbor-transport",
+      "bidirectional": true
+    },
+    {
+      "id": "king-street-corridor",
+      "from": "king-street-metro",
+      "to": "old-town-alexandria",
+      "mode": "scene-transition",
+      "status": "schematic-preview",
+      "source": "king-street-trolley",
+      "bidirectional": true
+    },
+    {
+      "id": "wilson-bridge-regional",
+      "from": "jones-point-park",
+      "to": "national-harbor",
+      "via": [
+        "Woodrow Wilson Bridge",
+        "I-95/I-495"
+      ],
+      "mode": "road",
+      "status": "planned",
+      "source": "wilson-bridge",
       "bidirectional": true
     }
   ]
