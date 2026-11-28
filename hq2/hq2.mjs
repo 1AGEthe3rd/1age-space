@@ -6,6 +6,8 @@ import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
 import {treasurySuite} from './treasury-model.mjs';
 import {createTreasuryInterior} from './treasury-interior.mjs';
+import {harborSuites,harborZone} from './harbor-model.mjs';
+import {createHarborScene} from './harbor-scene.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
@@ -290,7 +292,7 @@ function enterSuite(suite) {
   details.close();
   if(indoor)return;
   streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -315,11 +317,18 @@ function exitSuite() {
   lastNearby=0;
   renderer.domElement.focus();
 }
+function changeHarborZone(zone){
+  if(!indoor?.harborZone||!harborSuites[zone])return;
+  const suite=harborSuites[zone];if(!rooms.has(suite))rooms.set(suite,createHarborScene(zone));
+  details.close();indoor=rooms.get(suite);camera.position.set(0,1.68,indoor.spawn);yaw=0;pitch=0;current=null;nearby.hidden=true;keys.clear();
+  $('h1').textContent=suite.title;$('#current-street').textContent=suite.address+' · Schematic preview';renderer.domElement.focus();
+}
 function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
   if(target.userData.pickup) return pickupPreview();
+  if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.target){label('p','Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);if(st.practice){const a=link('Open free practice preview (21+)','./harbor-practice/',body);a.target='_blank';a.rel='noopener noreferrer';}details.showModal();return;}
   if(target.userData.exhibit){const exhibit=target.userData.exhibit;$('#place-title').textContent=exhibit.title;const body=$('#place-details');body.replaceChildren();label('p',exhibit.description,body);link('Currency research and public references','./treasury-research/',body);details.showModal();return;}
   const app=target.userData.application;
   $('#place-title').textContent='1AGE '+app.name;
@@ -390,7 +399,8 @@ function showPlace(row) {
       entry.onclick=()=>enterSuite(suite);
     }
     if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
-    if(row.id==='mgm-national-harbor')link('Independent free practice table (21+ preview)','./harbor-practice/',body);
+    if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
+    if(row.id==='mgm-national-harbor'){label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.resort);link('Independent free practice table (21+ preview)','./harbor-practice/',body);}
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
@@ -554,7 +564,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})
