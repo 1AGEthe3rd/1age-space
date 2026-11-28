@@ -23,7 +23,7 @@ export function buildJavanInterior(builder,blockers){
   }
   solid(-3.5,.48,3.6,2.0,.96,1.05,'#304f50');
   solid(3.5,.48,3.6,2.0,.96,1.05,'#304f50');
-  sign('CATALOG / SOURCING',scene,-3.5,1.35,4.18,2.15);
+  sign('VEHICLES / SOURCING',scene,-3.5,1.35,4.18,2.15);
   sign('SERVICE / CONTACT',scene,3.5,1.35,4.18,2.15);
   return exit;
 }
