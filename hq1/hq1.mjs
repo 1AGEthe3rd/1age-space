@@ -1,3 +1,4 @@
+import {plazaReviewViews} from './portland/plaza-survey.mjs';
 import {mountRadio} from './portland/nlc-radio-ui.mjs';
 import {buildOpenhausRadioRoom} from './portland/openhaus-radio-room.mjs';
 import {buildJavanInterior} from './portland/javan-interior.mjs';
@@ -42,6 +43,7 @@ function renderDistrict() {
   let yaw = start.heading, pitch = 0;
   const view = search.get('view');
   const previewCameras = {
+    ...plazaReviewViews,
     sumner: {position:[-4,2.35,-17],target:[18,2.3,-24]},
     church: {position:[-4,2.25,-79],target:[18,2.2,-89]},
     killingsworth: {position:[-2,2.6,-49],target:[4,2.5,-70]},

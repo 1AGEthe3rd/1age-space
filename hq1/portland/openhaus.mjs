@@ -1,3 +1,4 @@
+import {buildPlazaDetails} from './plaza-details.mjs';
 import * as THREE from '../../space/shared/three.module.js';
 
 // Plaza-facing elevation reconstructed from founder footage. Scene distances are compressed.
@@ -15,7 +16,9 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   add(-6.4,2.02,-.77,6.5,3.86,.12,charcoal);
   add(-6.4,3.69,-.04,6.65,.37,.55,charcoal);
   add(-6.4,.15,-.38,6.5,.12,.85,'#928578');
-  const door=add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
+  // Rendered entrance remains fixed; use an unbatched hit target for pointer entry.
+  add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
+  const door=box(x-7.45,1.46,face-.59,2.05,2.78,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
   add(-width/2+.22,1.95,-.24,.44,3.9,.6,charcoal);
   const glass = '#83a49e';
   add(3.15,1.9,-.04,12.35,3.6,.26,charcoal);
@@ -84,5 +87,6 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
     }
     obstacle(dx,2.53,2.25,1.45);
   }
+  buildPlazaDetails({box,material}, {x,face,width});
   return door;
 }
