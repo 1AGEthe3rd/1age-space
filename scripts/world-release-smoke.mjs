@@ -66,4 +66,19 @@ try{
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Ronald Reagan Washington National Airport'));
     await shot('metro-return');
   });
+  await run('world-generation',{width:1280,height:800},async(page,open,shot)=>{
+    await open('/labs/city-generation/');
+    await page.locator('#status').waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.querySelector('#coverage').textContent.includes('23 source footprints'));
+    await page.getByRole('button',{name:'Left movement joystick'}).waitFor();
+    await shot('portland-overview');
+    await page.getByRole('button',{name:'Toggle overview'}).click();
+    assert.equal(await page.getByRole('button',{name:'Toggle overview'}).getAttribute('aria-pressed'),'false');
+    await shot('portland-walk');
+    await page.getByRole('button',{name:'1AGE menu'}).click();
+    await page.getByLabel('Geographic test area').selectOption('vancouver');
+    await page.waitForFunction(()=>document.querySelector('#coverage').textContent.includes('95 source footprints'));
+    await page.locator('#status').waitFor({state:'hidden'});
+    await shot('vancouver-overview');
+  });
 }finally{await browser.close();}
