@@ -49,7 +49,16 @@ export const neighborhood = {
   ],
 };
 
-export function approachAt(x, z, venues = neighborhood.venues) {
+// Kept outside neighborhood.venues to avoid duplicating the existing Javan facade.
+export const javanVenue = {
+  id:'hq1-javan-imports',name:'Javan Imports',neighborhoodId:neighborhood.id,
+  entrance:{x:-10.6,z:84,range:1.5},
+  arrival:{x:-9.7,z:84,heading:Math.PI/2},
+  destination:{url:'https://1age.space/hq1/?inside=hq1-javan-imports',mode:'link',interior:'javan'},
+  status:'Independent virtual demonstration'
+};
+const enterableVenues=[...neighborhood.venues,javanVenue];
+export function approachAt(x, z, venues = enterableVenues) {
   let closest = Infinity;
   let result = null;
   for (const venue of venues) {
@@ -79,14 +88,14 @@ export function venueUrl(venue, door) {
 
 export function arrivalFor(search) {
   const params = new URLSearchParams(search);
-  const venue = neighborhood.venues.find(item => item.id === params.get('return'));
+  const venue = enterableVenues.find(item => item.id === params.get('return'));
   if (!venue && params.get('stop') === 'jarrett') return { x:-8.9, z:-158, heading:Math.PI };
   return venue?.entrances?.find(item=>item.id===params.get('door'))?.arrival ?? venue?.arrival ?? neighborhood.arrival;
 }
 
 export function interiorFor(search) {
   const key = new URLSearchParams(search).get('inside');
-  return neighborhood.venues.find(venue => venue.id === key && venue.destination.interior) ?? null;
+  return enterableVenues.find(venue => venue.id === key && venue.destination.interior) ?? null;
 }
 
 export function returnToVenue(venue) {

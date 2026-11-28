@@ -1,3 +1,5 @@
+import {buildJavanInterior} from './portland/javan-interior.mjs';
+import {mountMerchantPlaces} from './portland/merchant-places-ui.mjs';
 import { buildOpenhaus } from './portland/openhaus.mjs';
 import {portlandSky} from './portland/weather.mjs';
 import {buildAlbertaBlocks} from './portland/alberta-blocks.mjs';
@@ -117,7 +119,7 @@ function renderDistrict() {
 
   const builder = { box, sign, scene, material };
   if (interior) {
-    interiorDoor = buildWorkroom(builder);
+    interiorDoor = interior.destination.interior==='javan' ? buildJavanInterior(builder,blockers) : buildWorkroom(builder);
     document.querySelector('h1').textContent = interior.name;
     document.querySelector('header a').href = returnToVenue(interior);
     document.querySelector('header a').textContent = 'Return to HQ1';
@@ -239,6 +241,8 @@ function renderDistrict() {
     addEventListener('resize', renderPreview);
     return;
   }
+  mountMerchantPlaces();
+  document.querySelector('.merchant-places')?.addEventListener('close',()=>{keys.clear();gamepad.reset();});
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
@@ -249,6 +253,7 @@ function renderDistrict() {
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
+    if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
