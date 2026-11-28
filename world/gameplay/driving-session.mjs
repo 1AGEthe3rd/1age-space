@@ -55,7 +55,8 @@ export function driveCamera(camera,car,view,look,controls,dt,{clear=null}={}){
     camera.lookAt(car.x,1.05,car.z);
   }else{
     look.chase=null;
-    const x=view===2?.48*(car.driverSide??1):0,z=view===2?-.88:-2.16,y=view===2?1.65:1.52;
+    const spec=car.camera||{};
+    const x=view===2?(spec.cockpitX??.48)*(car.driverSide??1):0,z=view===2?(spec.cockpitZ??-.88):(spec.bonnetZ??-2.16),y=view===2?(spec.cockpitY??1.65):(spec.bonnetY??1.52);
     const c=Math.cos(car.heading),s=Math.sin(car.heading);
     camera.position.set(car.x+x*c+z*s,y,car.z-x*s+z*c);
     camera.lookAt(camera.position.x-Math.sin(h)*10,y+Math.tan(look.pitch)*10,camera.position.z-Math.cos(h)*10);
