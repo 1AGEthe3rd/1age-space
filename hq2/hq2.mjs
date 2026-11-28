@@ -599,8 +599,8 @@ function bind(canvas) {
   canvas.addEventListener('pointermove',event=>{
     if(pointer?.id!==event.pointerId) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-    yaw-=dx*.004;
-    pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);
+    if(driver?.driving)driver.dragLook(dx,dy);
+    else {yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
     pointer={...pointer,x:event.clientX,y:event.clientY,distance:pointer.distance+Math.hypot(dx,dy)};
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(name,event=>{
