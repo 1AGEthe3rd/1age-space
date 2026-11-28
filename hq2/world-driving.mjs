@@ -1,7 +1,7 @@
 import {createWorldVehicle} from '../world/gameplay/vehicle.mjs';
 import {createDrivePad} from '../world/gameplay/drive-pad.mjs';
 import {createDriveAudio} from '../world/gameplay/drive-audio.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook,automaticDrive} from '../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook} from '../world/gameplay/driving-session.mjs';
 import {vehicleFootprint,occupiedVehicle,roadContains} from '../world/gameplay/road-geometry.mjs';
 
 // Actual mapped secondary-road segment near the HQ2 gateway. Demo placement only.
@@ -38,20 +38,20 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
     if(document.querySelector('dialog[open]'))return false;
     if(!driving){
       if(!nearDoor())return false;
-      driving=true;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;car.speed=0;ui.reset();return true;
+      driving=true;view=0;look.yaw=look.pitch=0;look.chase=null;look.manual=0;vehicle.stop();ui.reset();return true;
     }
     if(Math.abs(car.speed)>.15)return true;
     for(const side of [-1,1]){
       const x=car.x+side*1.65*Math.cos(car.heading),z=car.z-side*1.65*Math.sin(car.heading);
       if(clear(x,z)&&!occupiedVehicle(car,x,z)){
-        driving=false;vehicle.setCockpit(false);car.speed=0;car.reverse=false;car.signal=0;audio.silence();ui.reset();
+        driving=false;vehicle.setCockpit(false);vehicle.stop();car.signal=0;audio.silence();ui.reset();
         camera.position.set(x,1.68,z);onExit(car.heading);return true;
       }
     }
     return true;
   }
   const ui=createDrivePad(activate,toggle);
-  function pause(){ui.reset();car.speed=0;audio.silence();}
+  function pause(){ui.reset();vehicle.stop();audio.silence();}
   function suspend(){pause();driving=false;near=false;vehicle.setCockpit(false);ui.render(false,'',car,views[view],audio.enabled);}
   for(const name of ['blur','orientationchange','gamepaddisconnected','pagehide'])addEventListener(name,pause);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
@@ -64,11 +64,11 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
       near=!driving&&nearDoor();
       if(driving&&edges.includes(3))activate();
       if(driving)for(const code of controllerDriveCodes(edges))toggle(code);
-      const input=driving?automaticDrive(car,drivingInput(keys,controls,ui.pedals,pad,wet)):{gas:0,brake:0,steer:0,wet};
+      const input=driving&&document.hasFocus()&&!document.hidden?drivingInput(keys,controls,ui.pedals,pad,wet):{gas:0,brake:0,steer:0,wet};
       vehicle.update(dt,input,seconds,[]);
       audio.frame(driving&&!document.hidden&&document.hasFocus(),car.speed,input.gas,wet,view===2);
       ui.render(driving,near?'van':'',car,views[view],audio.enabled,p.reference);
-      if(driving)driveCamera(camera,car,view,look,controls,dt);
+      if(driving)driveCamera(camera,vehicle.pose,view,look,controls,dt,{clear});
       return driving;
     }
   };
