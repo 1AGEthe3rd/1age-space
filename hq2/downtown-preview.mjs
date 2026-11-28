@@ -20,13 +20,13 @@ const roads=[
 ];
 export const streetNames=Object.freeze(roads.map(r=>r[0]));
 const buildings=[
- ['preview-arena',-2838,-3456,-2742,-3362],
- ['preview-gallery-block',-2838,-3490,-2742,-3474],
- ['preview-west-north',-2929,-3489,-2864,-3437],
- ['preview-west-south',-2929,-3413,-2864,-3362],
- ['preview-east',-2717,-3489,-2660,-3362],
- ['preview-south-west',-2929,-3337,-2864,-3312],
- ['preview-south-east',-2838,-3337,-2742,-3312]
+ ['dc0001-preview-arena',-2838,-3456,-2742,-3362],
+ ['dc0002-preview-gallery-block',-2838,-3490,-2742,-3474],
+ ['dc0003-preview-west-north',-2929,-3489,-2864,-3437],
+ ['dc0004-preview-west-south',-2929,-3413,-2864,-3362],
+ ['dc0005-preview-east',-2717,-3489,-2660,-3362],
+ ['dc0006-preview-south-west',-2929,-3337,-2864,-3312],
+ ['dc0007-preview-south-east',-2838,-3337,-2742,-3312]
 ];
 export function inDowntown(x,z){const [l,t,r,b]=downtownBounds;return x>=l&&x<=r&&z>=t&&z<=b;}
 export function downtownTile(key){
