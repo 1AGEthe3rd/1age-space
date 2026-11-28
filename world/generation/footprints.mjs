@@ -40,7 +40,9 @@ export function compileFootprintTile(tile,{protectedAreas=[]}={}){
    });
   });
   const bounds=bbox(polygons.flat(2));
-  if(!intersects(bounds,regionBounds)||bounds.minX<regionBounds.minX-250||bounds.maxX>regionBounds.maxX+250||bounds.minZ<regionBounds.minZ-250||bounds.maxZ>regionBounds.maxZ+250)throw Error('Footprint outside supported extent');
+  // RTree float precision can include footprints just outside the exact bbox.
+  const tolerance=2,queryBounds={minX:regionBounds.minX-tolerance,maxX:regionBounds.maxX+tolerance,minZ:regionBounds.minZ-tolerance,maxZ:regionBounds.maxZ+tolerance};
+  if(!intersects(bounds,queryBounds)||bounds.minX<regionBounds.minX-250||bounds.maxX>regionBounds.maxX+250||bounds.minZ<regionBounds.minZ-250||bounds.maxZ>regionBounds.maxZ+250)throw Error('Footprint outside supported extent');
   // Suppress the entire footprint when it overlaps a protected handcrafted zone.
   if(protectedAreas.some(a=>intersects(a,bounds))){suppressed++;continue;}
   buildings.push({id:f.id,polygons,bounds,height:illustrativeHeight,representation:'illustrative-exterior'});
