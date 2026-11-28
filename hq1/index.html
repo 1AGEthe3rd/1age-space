@@ -11,14 +11,16 @@
 <body>
   <main id="district" aria-label="Portland HQ1, virtual Soul District"></main>
   <header>
-    <div><span>1AGE SPACE</span><h1>Portland HQ1</h1><small id="weather" aria-label="Local weather"></small></div>
+    <div><span>1AGE WORLD</span><h1>Portland HQ1</h1><small id="weather" aria-label="Local weather"></small></div>
     <a href="../">Return to Space</a>
+    <button id="places-button" type="button" aria-haspopup="dialog">Places</button>
     <a id="rail-link" href="?rail=yellow">MAX Yellow Line</a>
   </header>
   <footer>
     <p id="guidance" style="display:none" aria-live="polite"></p>
     <a id="venue-entry" hidden></a>
   </footer>
+  <dialog id="world-places" aria-labelledby="world-places-title"><div class="places-head"><h2 id="world-places-title">1AGE Places</h2><button id="places-close" aria-label="Close places">×</button></div><label for="world-place-search">Find a place</label><input id="world-place-search" type="search" placeholder="Name, address, or category"><label for="world-place-access">Access</label><select id="world-place-access"><option value="all">All places</option><option value="interior">Virtual interiors</option><option value="exterior">Accessible exteriors</option><option value="transit">Virtual transit</option><option value="external">External destinations</option><option value="catalog">Catalog only</option><option value="planned">Planned</option></select><div id="world-place-list"></div><p id="world-place-note"></p><a href="../catalog.html?city=Portland">1AGE Space property catalog</a></dialog>
   <noscript>Enable JavaScript to explore Portland HQ1. <a href="https://nonamebesuto.com/">Open the NNB gym directly</a>.</noscript>
 </body>
 </html>
