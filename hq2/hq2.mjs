@@ -2,7 +2,7 @@ import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {createMetro} from './metro.mjs';
-import {exitDestination,airportUrl,arenaUrl,TRANSFER} from './metro-network.mjs';
+import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
@@ -66,6 +66,7 @@ function loadTile(key) {
   const local=downtownTile(key);
   const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
     const tile=makeTile(data,designs,true);
+    if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
     tiles.set(key,tile);
     scene.add(tile.group);
     if(tileCenter) setVisibility(...tileCenter);
