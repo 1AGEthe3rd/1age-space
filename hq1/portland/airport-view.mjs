@@ -1,3 +1,4 @@
+import {attachWorldClock,livePreviewEnabled,localClockLabel} from '../../world/gameplay/world-clock.mjs';
 import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {PadReader} from '../../space/shared/gamepad-model.mjs';
@@ -34,7 +35,8 @@ export function enterAirport(origin){
   if(origin==='pdx')buildPdxTerminal(T,terminal,box,sign,airports[trip.destination].code);
   else buildDcaTerminal(T,terminal,box,sign,airports[trip.destination].code);
   const airportCode=airports[origin].code;
-  const flightBoard=createVirtualFlightBoard(T,{origin:airportCode});
+  const preview=livePreviewEnabled(location.search),clock=attachWorldClock({enabled:preview});
+  const flightBoard=createVirtualFlightBoard(T,{origin:airportCode,clock:clock.now});
   const boardGeometry=new T.PlaneGeometry(6,3);
   const boardFace=new T.Mesh(boardGeometry,flightBoard.material);
   boardFace.position.set(4.6,3.05,origin==='pdx'?6:12);terminal.add(boardFace);
@@ -100,6 +102,8 @@ export function enterAirport(origin){
   back.href=airports[origin].hq;back.textContent='Return to city';
   document.querySelector('#rail-link').hidden=true;
   const weather=document.querySelector('#weather');if(weather)weather.textContent='Simulation · no real ticket or fare';
+  let lastClockLabel=-Infinity;
+  const zone=origin==='pdx'?'America/Los_Angeles':'America/New_York';
   let yaw=0,pitch=0,last=0,windowView=false;
   if(origin==='pdx')camera.position.set(pdxSpawn.x,pdxSpawn.y,pdxSpawn.z);
   else camera.position.set(dcaSpawn.x,dcaSpawn.y,dcaSpawn.z);
@@ -179,6 +183,7 @@ export function enterAirport(origin){
     groundLink.hidden=aboard;groundLink.href=origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro';groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
     back.hidden=aboard;travelButton.hidden=aboard;
     if(!aboard)flightBoard.paint();
+    if(preview&&weather&&performance.now()-lastClockLabel>=1000){lastClockLabel=performance.now();weather.textContent=localClockLabel(clock,zone)+' · Virtual flights';}
     renderer.render(scene,camera);
   });
 }
