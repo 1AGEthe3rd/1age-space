@@ -1,7 +1,7 @@
 import {createWorldVehicle} from '../world/gameplay/vehicle.mjs';
 import {createDrivePad} from '../world/gameplay/drive-pad.mjs';
 import {createDriveAudio} from '../world/gameplay/drive-audio.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook} from '../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,controllerDriveCodes,dragDriveLook,automaticDrive} from '../world/gameplay/driving-session.mjs';
 import {vehicleFootprint,occupiedVehicle,roadContains} from '../world/gameplay/road-geometry.mjs';
 
 // Actual mapped secondary-road segment near the HQ2 gateway. Demo placement only.
@@ -62,8 +62,9 @@ export function createDCDriver({scene,camera,clear,fitsRoad,onExit}){
     frame(dt,keys,controls,pad,edges,seconds,wet,enabled){
       if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);return false;}
       near=!driving&&nearDoor();
+      if(driving&&edges.includes(3))activate();
       if(driving)for(const code of controllerDriveCodes(edges))toggle(code);
-      const input=driving?drivingInput(keys,controls,ui.pedals,pad,wet):{gas:0,brake:0,steer:0,wet};
+      const input=driving?automaticDrive(car,drivingInput(keys,controls,ui.pedals,pad,wet)):{gas:0,brake:0,steer:0,wet};
       vehicle.update(dt,input,seconds,[]);
       audio.frame(driving&&!document.hidden&&document.hasFocus(),car.speed,input.gas,wet,view===2);
       ui.render(driving,near?'van':'',car,views[view],audio.enabled,p.reference);
