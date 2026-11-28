@@ -2,7 +2,7 @@ import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {createMetro} from './metro.mjs';
-import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
+import {exitDestination,airportUrl,arenaUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
@@ -243,6 +243,7 @@ function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
   if(exit==='airport'){location.assign(airportUrl);return;}
+  if(exit==='capital-one-arena'){location.assign(arenaUrl);return;}
   indoor=null;current=null;nearby.hidden=true;
   $('#rail-actions').hidden=true;
   $('#map-button').hidden=false;
@@ -258,7 +259,8 @@ function updateMetro() {
   $('h1').textContent=metro.riding?'Next · '+metro.next:metro.name;
   $('#current-street').textContent=metro.lineName+' · Virtual service';
   $('#exit-suite').hidden=!metro.atStreet;
-  $('#exit-suite').textContent=exitDestination(metro.line,metro.name)==='airport'?'Enter virtual airport':'Return to street';
+  const destination=exitDestination(metro.line,metro.name);
+  $('#exit-suite').textContent=destination==='airport'?'Enter virtual airport':destination==='capital-one-arena'?'Exit to arena plaza':'Return to street';
   $('#rail-transfer').hidden=!metro.transfer;
   if(metro.transfer)$('#rail-transfer').textContent='Transfer to '+(metro.transfer==='yellow'?'Yellow':'Green')+' Line';
   $('#rail-actions').hidden=false;
@@ -370,7 +372,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
-    if(row.id==='capital-one-arena'){label('p','Independent arena preview; Gallery Place street connection is not built yet.',body);link('Enter virtual arena','./arena/',body);}
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; connected to Gallery Place by a virtual scene transition. Downtown street reconstruction is pending.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
