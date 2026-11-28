@@ -1,3 +1,5 @@
+import {attachWorldClock,livePreviewEnabled} from '../../world/gameplay/world-clock.mjs';
+import {createPlatformArrivalDisplay} from '../../world/gameplay/station-board-mount.mjs';
 import {insideKentonStudio,kentonStation} from './kenton.mjs';
 import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
@@ -41,6 +43,9 @@ export function enterRail(line='yellow'){
   function resize(){r.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   resize();addEventListener('resize',resize);
   const weather=portlandSky(rail.scene,rail.sun,rail.ambient);
+  const enabled=livePreviewEnabled(location.search),clock=attachWorldClock({enabled});
+  const arrivals=enabled?createPlatformArrivalDisplay(T,{city:'portland',clock,enabled,scene:rail.scene}):null;
+  addEventListener('pagehide',e=>{if(!e.persisted)arrivals?.dispose();});
   r.setAnimationLoop(now=>{
     const dt=Math.min(.1,(now-(last||now))/1000);last=now;rail.tick(dt);
     yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.25,-.75,.75);
@@ -65,6 +70,7 @@ export function enterRail(line='yellow'){
     }
     const destination=platformConnection(line,rail.name,rail.aboard,rail.riding);
     transfer.hidden=!destination;if(destination){transfer.href=destination[0];transfer.textContent=destination[1];}
+    arrivals?.tick(rail.name,!rail.aboard&&!rail.riding);
     r.render(rail.scene,camera);
   });
 }
