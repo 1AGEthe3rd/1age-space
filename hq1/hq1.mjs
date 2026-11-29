@@ -26,6 +26,7 @@ import { approachAt, arrivalFor, interiorFor, neighborhood, returnToVenue, venue
 import { buildFacade, buildStreet, buildWorkroom, buildingFootprint, districtBounds, neighboringBuildings, streetscapeMaterials } from './streetscape.mjs';
 
 import { buildNorthLeftChefSite } from './northleftchef-site.mjs';
+import { applyHQ1VisualQuality } from './visual-quality.mjs';
 
 const host = document.querySelector('#district');
 const hint = document.querySelector('#guidance');
@@ -38,9 +39,8 @@ const roomBounds = { minX:-4.76, maxX:4.76, minZ:-6.77, maxZ:6.68 };
 if (preview) document.body.classList.add('project-preview');
 
 function renderDistrict() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const visualProfile = preview && search.get('quality') === 'cinematic' ? 'cinematic' : 'balanced';
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: visualProfile === 'cinematic' ? 'high-performance' : 'low-power' });
   host.append(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b6c4ca');
@@ -177,6 +177,7 @@ function renderDistrict() {
   const sun = new THREE.DirectionalLight('#fff0d9',2.35);
   sun.position.set(18,14,11);
   scene.add(sun);
+  applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
   const keys = new Set();
