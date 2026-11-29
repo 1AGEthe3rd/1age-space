@@ -154,7 +154,7 @@ export function matchMlkAddressToGis(record,{addressPoints=[],centerlines=[]}={}
   coordinates:[point.lon,point.lat],
   centerlineId:side.centerlineId,
   centerlineDistanceMeters:side.distanceMeters,
-  ...classifyMlkIntersectionCorner(point,centerlines,parsed,{maxDistanceMeters:150})
+  ...classifyMlkIntersectionCorner(point,centerlines,parsed,{maxDistanceMeters:50})
  });
 }
 async function fetchLayer(url,where,fetchImpl,{geometry=null}={}){
