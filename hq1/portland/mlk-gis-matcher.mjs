@@ -2,7 +2,7 @@
 // Uses official City address points and MLK street centerlines. Never infers a parcel or doorway.
 const ADDRESS_QUERY='1=1';
 const CENTERLINE_QUERY="PREFIX = 'NE' AND STREETNAME LIKE '%MARTIN LUTHER KING%'";
-const ADDRESS_ENVELOPE='-122.68,45.51,-122.62,45.61';
+const ADDRESS_ENVELOPE='-122.666,45.52,-122.655,45.585';
 export const mlkGisSources=Object.freeze({
  addressPoints:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/47',
  centerlines:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/1412',
