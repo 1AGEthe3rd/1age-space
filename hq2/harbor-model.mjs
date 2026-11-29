@@ -31,7 +31,6 @@ export const layout=Object.freeze({
   {id:'waterfront-transfer',title:'Return to arrival plaza',x:-5,z:12,target:'arrival'},
   {id:'dining',title:'Dining lounge',x:-5,z:-5,description:'Original resort lounge concept. No actual restaurant or booking service.'},
   {id:'theater',title:'Theater entrance',x:5,z:-5,description:'Future entertainment venue. No performance schedule or booking service.'},
-  {id:'practice',title:'Free practice table',x:0,z:2,description:'Independent 21+ development review. Fictional chips only; no value or prizes.',practice:true}
  ])})
 });
 export function harborClear(zone,x,z){
