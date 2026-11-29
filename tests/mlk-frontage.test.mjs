@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {deriveMlkFrontage,formatMlkFrontage} from '../hq1/portland/mlk-frontage.mjs';
+import {mlkGisVerification} from '../hq1/portland/mlk-gis-verification.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities} from '../hq1/portland/mlk-directory.mjs';
 
 test('Portland MLK address parity identifies the boulevard side without claiming GIS certainty',()=>{
@@ -26,4 +27,9 @@ test('verified frontage display distinguishes GIS evidence from parity inference
  assert.match(formatMlkFrontage(yaad),/verified from City address point and MLK centerline/);
  assert.match(formatMlkFrontage(mlkBusinesses.find(x=>x.id==='sdba')),/side unresolved/);
  assert.match(formatMlkFrontage(mlkBusinesses.find(x=>x.id==='openhaus')),/suite not verified/);
+});
+
+test('side-street intersection frontage text does not overclaim MLK frontage',()=>{
+ const item=mlkGisVerification['field-078'];
+ assert.match(formatMlkFrontage(item),/side-street address point; MLK frontage not proven/);
 });
