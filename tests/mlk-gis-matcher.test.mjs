@@ -65,6 +65,8 @@ test('intersection business on a side street resolves its side of MLK without cl
  assert.equal(east.frontageConfidence,'gis-verified-side-of-mlk-only');
  assert.match(east.frontageRelation,/MLK frontage not proven/);
  assert.match(east.cornerPlacement,/taxlot-building-footprint/);
+ assert.equal(east.cornerQuadrant,'NE');
+ assert.equal(east.intersection.crossStreetName,'MASON');
  const west=matchMlkAddressToGis({address:'421 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(421,-122.6602)],centerlines:[line]});
  assert.equal(west.frontageSide,'west');
 });
@@ -83,7 +85,8 @@ test('live collection fetch scopes address points to the corridor envelope and r
  assert.equal(addressUrl.searchParams.get('geometry'),mlkGisSources.addressEnvelope);
  assert.equal(addressUrl.searchParams.get('geometryType'),'esriGeometryEnvelope');
  assert.ok(centerlineUrl);
- assert.match(centerlineUrl.searchParams.get('where'),/MARTIN LUTHER KING/);
+ assert.equal(centerlineUrl.searchParams.get('where'),'1=1');
+ assert.equal(centerlineUrl.searchParams.get('geometry'),mlkGisSources.addressEnvelope);
 });
 
 test('official street-name record without Jr still matches the requested MLK Jr address',()=>{
