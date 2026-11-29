@@ -34,7 +34,8 @@ try{
  }
  for(const z of [-3.8,-1.5,1.1,3.8])for(const x of [-.67,.67])box(bus,x,1.7,z,.045,2.5,.045,'#e0bb53');
  for(const x of [-.67,.67])box(bus,x,2.69,.3,.055,.055,9.4,'#e0bb53');
- box(bus,.78,1.1,-5,.38,.65,.4,'#46565d');box(bus,.78,1.49,-5,.36,.12,.38,'#335b5f');\n // Additional passenger-space details: fare reader, priority area, stop-request controls and driver zone.
+ box(bus,.78,1.1,-5,.38,.65,.4,'#46565d');box(bus,.78,1.49,-5,.36,.12,.38,'#335b5f');
+ // Additional passenger-space details: fare reader, priority area, stop-request controls and driver zone.
  box(bus,1.02,1.22,-4.65,.34,.72,.30,'#46545a');box(bus,1.02,1.64,-4.65,.30,.08,.26,'#243b42');box(bus,1.02,1.69,-4.65,.22,.04,.18,'#75c5b4');
  box(bus,.35,.405,-4.55,.82,.035,1.35,'#657f83');text(bus,'PRIORITY / MOBILITY AREA',-.10,.91,-4.55,1.25,.22);
  for(const z of [-3.2,-1.3,.7,2.7,4.5]){box(bus,-1.20,1.72,z,.08,.18,.08,'#b94d42');box(bus,-1.20,1.82,z,.13,.06,.13,'#df6654');}
