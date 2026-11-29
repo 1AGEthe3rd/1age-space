@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryStats} from '../hq1/portland/mlk-directory.mjs';
-import {mlkGisVerificationSummary} from '../hq1/portland/mlk-gis-verification.mjs';
+import {mlkGisVerificationSummary,mlkGisVerification,mlkGisUnresolved} from '../hq1/portland/mlk-gis-verification.mjs';
+import {mlkFieldNotes} from '../hq1/portland/mlk-field-notes.mjs';
 
 test('first-pass MLK business inventory has unique IDs and address-level records',()=>{
  assert.ok(mlkBusinesses.length>=20);
@@ -39,4 +40,16 @@ test('live GIS snapshot is applied to verified businesses and advertised spaces'
  assert.equal(mlkBusinesses.find(x=>x.id==='missipi-chefs').footprintStatus,'building-footprint-not-near-mlk');
  assert.equal(mlkBusinesses.find(x=>x.id==='sdba').frontageSide,'unknown');
  assert.equal(mlkLeaseOpportunities.find(x=>x.id==='lease-2805').frontageSide,'unknown');
+});
+
+test('GIS snapshot covers address-bearing field notes and intersection-side addresses',()=>{
+ assert.equal(mlkGisVerificationSummary.fieldNoteAddressesMatched,43);
+ assert.equal(mlkGisVerificationSummary.fieldNoteAddressesTotal,45);
+ assert.equal(mlkGisVerificationSummary.fieldNoteSideStreetOnlyMatches,1);
+ const intersection=mlkGisVerification['field-078'];
+ assert.equal(intersection.frontageSide,'east');
+ assert.equal(intersection.frontageConfidence,'gis-verified-side-of-mlk-only');
+ assert.match(intersection.frontageRelation,/MLK frontage not proven/);
+ const unresolved=mlkFieldNotes.find(x=>x.id==='field-045');
+ assert.equal(mlkGisUnresolved['field-045'].frontageSide,'unknown');
 });
