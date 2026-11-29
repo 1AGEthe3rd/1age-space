@@ -43,7 +43,7 @@ test('named street signs preserve OSM provenance and occupy walkable corners',as
   assert.equal(nearestIntersection(intersections,900,900),null);
   for(const junction of intersections) {
     assert(junction.blades.length>=2);
-    assert(junction.blades.every(blade=>blade.name.endsWith(' SE') && /^\\d+$/.test(blade.osmWay)));
+    assert(junction.blades.every(blade=>blade.name.endsWith(' SE') && /^\d+$/.test(blade.osmWay)));
     for(const [x,z] of [junction.post,junction.arrival])
       assert(!tiles.some(tile=>[...tile.blockers,...tile.water].some(collides=>collides(x,z))),junction.osmNode);
   }
