@@ -1,6 +1,0 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>1AGE shared media review</title><link rel="stylesheet" href="../../world/media/venue-player.css"></head><body style="background:#10191f;color:#eef3f5;font:16px system-ui;padding:20px"><main><h1>1AGE World · Media review</h1><p>Technical player test only. No sporting footage or venue is activated.</p><button id="demo">Open official YouTube example</button><p id="position">Scene position: preserved review marker</p><ul id="venues"></ul></main><script type="module">
-import {createVenuePlayer} from '../../world/media/venue-player.mjs';
-import {venues,technicalDemo} from '../../world/media/venues.mjs';
-const player=createVenuePlayer();document.querySelector('#demo').onclick=()=>player.open(technicalDemo);
-for(const venue of venues){const li=document.createElement('li');li.textContent=venue.name+' — media review pending';document.querySelector('#venues').append(li);}
-</script></body></html>
