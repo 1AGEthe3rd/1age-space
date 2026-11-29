@@ -1,4 +1,5 @@
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
+import {mlkFieldNotes} from './mlk-field-notes.mjs';
 
 export function mountMlkCorridorDirectory(){
  const button=document.querySelector('#mlk-directory');
@@ -13,7 +14,7 @@ export function mountMlkCorridorDirectory(){
  const filters=make('nav','',dialog);filters.className='filters';
  const results=make('section','',dialog);
  let mode='all';
- const actions=[['all','Everything'],['business','Businesses'],['space','Advertised spaces']];
+ const actions=[['all','Everything'],['business','Businesses'],['space','Advertised spaces'],['field','Your field notes']];
  for(const [value,label] of actions){const b=make('button',label,filters);b.type='button';b.setAttribute('aria-pressed',String(mode===value));b.onclick=()=>{mode=value;for(const child of filters.children)child.setAttribute('aria-pressed',String(child.textContent===labelFor(mode)));render();};}
  function labelFor(value){return actions.find(x=>x[0]===value)?.[1]??'';}
  function mapUrl(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);}
@@ -21,7 +22,7 @@ export function mountMlkCorridorDirectory(){
  function render(){
   results.replaceChildren();
   const q=input.value.trim().toLowerCase();
-  if(mode!=='space'){
+  if(mode!=='space'&&mode!=='field'){
    const rows=mlkBusinesses.filter(x=>(x.name+' '+x.address+' '+x.category+' '+x.zone).toLowerCase().includes(q));
    const section=make('section','',results);
    make('h3','Businesses and destinations · '+rows.length,section);
@@ -33,7 +34,19 @@ export function mountMlkCorridorDirectory(){
    }
    if(!rows.length&&mode==='business')make('p','No matching business records in this first-pass list.',section);
   }
-  if(mode!=='business'){
+  if(mode==='field'||mode==='all'){
+   const rows=mlkFieldNotes.filter(x=>(x.name+' '+(x.addressHint||'')+' '+x.category+' '+x.notes+' '+x.submittedName).toLowerCase().includes(q));
+   const section=make('section','',results);make('h3','Field notes · '+rows.length,section);
+   for(const item of rows){
+    const card=make('article','',section);make('h3',item.name,card);
+    make('p',item.addressHint||'Address not supplied — locate and verify',card);
+    make('p',item.category+' · '+item.statusLabel,card);
+    if(item.notes)make('p',item.notes,card);
+    if(item.addressHint&&item.mapEligible)addLink(card,'Open map',mapUrl(item.name+' '+item.addressHint));
+   }
+   if(!rows.length&&mode==='field')make('p','No matching field notes.',section);
+  }
+  if(mode!=='business'&&mode!=='field'){
    const rows=mlkLeaseOpportunities.filter(x=>(x.address+' '+x.area+' '+x.type+' '+x.asking+' '+x.notes).toLowerCase().includes(q));
    const section=make('section','',results);make('h3','Advertised commercial spaces · '+rows.length,section);
    for(const item of rows){
