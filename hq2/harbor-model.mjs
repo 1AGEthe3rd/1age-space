@@ -18,14 +18,14 @@ export const layout=Object.freeze({
   {id:'waterfront-shuttle',title:'Waterfront preview',x:-9,z:12,target:'waterfront'}
  ])}),
  alexandriaStation:Object.freeze({bounds:Object.freeze([-16,16,-23,23]),spawn:19,blocks:freezeRows([[-15,-6,-20,-9],[6,15,-20,-9],[-15,-7,-4,10],[7,15,-4,10]]),stations:freezeRows([
-  {id:'metro-return',title:'King St–Old Town Metro',x:0,z:15,rail:true},
-  {id:'king-street-trolley',title:'King Street corridor',x:0,z:-18,target:'alexandria',description:'Separate waterfront preview. The real King Street corridor and trolley ride are not built.'}
+  {id:'metro-return',title:'King St–Old Town Metro',x:-5.3,z:15,rail:true},
+  {id:'king-street-trolley',title:'King Street corridor',x:5.3,z:-18,target:'alexandria',description:'Separate waterfront preview. The real King Street corridor and trolley ride are not built.'}
  ])}),
  alexandria:Object.freeze({bounds:Object.freeze([-16,16,-25,25]),spawn:21,blocks:freezeRows([[-15,-7,-21,-11],[-15,-7,-6,4],[-15,-7,9,20],[9,14,-18,-11],[9,14,9,16]]),stations:freezeRows([
-  {id:'king-street-return',title:'King Street station approach',x:0,z:18,target:'alexandriaStation'},
-  {id:'market-square',title:'Market Square · planned',x:-5,z:-8,description:'Historic civic square and future trolley destination; separate reconstruction pending.'},
-  {id:'harbor-water-taxi',title:'National Harbor preview',x:7,z:0,target:'waterfront',description:'Separate location preview, not a water taxi trip.'},
-  {id:'jones-point',title:'Jones Point · planned',x:6,z:19,description:'Future waterfront trail and Woodrow Wilson Bridge connection.'}
+  {id:'king-street-return',title:'King Street station approach',x:5.3,z:18,target:'alexandriaStation'},
+  {id:'market-square',title:'Market Square · planned',x:-5.3,z:-8,description:'Historic civic square and future trolley destination; separate reconstruction pending.'},
+  {id:'harbor-water-taxi',title:'National Harbor preview',x:5.3,z:0,target:'waterfront',description:'Separate location preview, not a water taxi trip.'},
+  {id:'jones-point',title:'Jones Point · planned',x:-5.3,z:19,description:'Future waterfront trail and Woodrow Wilson Bridge connection.'}
  ])}),
  resort:Object.freeze({bounds:Object.freeze([-14,14,-19,19]),spawn:16,blocks:freezeRows([[-13,-7,-16,-8],[7,13,-16,-8],[-12,-7,-3,3],[7,12,-3,3],[-3,3,-14,-11],[-2.2,2.2,-3,0]]),stations:freezeRows([
   {id:'waterfront-transfer',title:'Return to arrival plaza',x:-5,z:12,target:'arrival'},
