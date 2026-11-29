@@ -1,7 +1,7 @@
 // GIS-backed frontage matching for NE Martin Luther King Jr Blvd.
 // Consumes City of Portland ArcGIS GeoJSON exports; never guesses a side from a name alone.
-const ADDRESS_QUERY='STR_PREDIR = \'NE\' AND STR_NAME LIKE \'%MARTIN LUTHER KING%\'';
-const CENTERLINE_QUERY='PREFIX = \'NE\' AND STREETNAME LIKE \'%MARTIN LUTHER KING%\'';
+const ADDRESS_QUERY="STR_PREDIR = 'NE' AND STR_NAME LIKE '%MARTIN LUTHER KING%'";
+const CENTERLINE_QUERY="PREFIX = 'NE' AND STREETNAME LIKE '%MARTIN LUTHER KING%'";
 export const mlkGisSources=Object.freeze({
  addressPoints:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/47',
  centerlines:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/1412',
@@ -10,18 +10,18 @@ export const mlkGisSources=Object.freeze({
  coordinateSystem:'EPSG:4326'
 });
 function props(feature){return feature?.properties??feature?.attributes??{};}
-function clean(value){return String(value??'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function clean(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
 function parseRequestedAddress(value){
  const text=String(value??'').trim();
- const number=text.match(/^\\s*(\\d{1,6})\\b/);
- const unit=text.match(/(?:#|\\bUNIT\\s*)([A-Z0-9-]+)\\b/i);
- const isMlk=/\\bNE\\s+(?:MARTIN\\s+LUTHER\\s+KING(?:\\s+JR)?|MLK)\\s+(?:BLVD|BOULEVARD)\\b/i.test(text);
+ const number=text.match(/^\s*(\d{1,6})\b/);
+ const unit=text.match(/(?:#|\bUNIT\s*)([A-Z0-9-]+)\b/i);
+ const isMlk=/\bNE\s+(?:MARTIN\s+LUTHER\s+KING(?:\s+JR)?|MLK)\s+(?:BLVD|BOULEVARD)\b/i.test(text);
  return {number:number?.[1]??null,unit:unit?.[1]??null,isMlk};
 }
 function exactAddressFeatureMatch(requested,feature){
  const p=props(feature), parsed=parseRequestedAddress(requested);
  if(!parsed.isMlk||!parsed.number)return false;
- const number=String(p.ADD_NUM_CH??p.ADD_NUM??'').replace(/\\.0$/,'');
+ const number=String(p.ADD_NUM_CH??p.ADD_NUM??'').replace(/\.0$/,'');
  const prefix=clean(p.STR_PREDIR??p.PREFIX);
  const street=clean(p.STR_NAME??p.STREETNAME??p.STR_NM_FUL??p.ADD_FULL);
  const type=clean(p.STR_TYPE_C??p.FTYPE??p.ADD_FULL);
@@ -69,7 +69,7 @@ function nearestMlkCenterlineSide(point,centerlines,maxDistanceMeters=75){
     const dx=-nearest.x,dy=-nearest.y,distance=Math.hypot(dx,dy);
     if(!best||distance<best.distance){
      const length=Math.sqrt(len2),northbound=vy>=0?{x:vx/length,y:vy/length}:{x:-vx/length,y:-vy/length};
-     const eastward= northbound.y*dx + (-northbound.x)*dy;
+     const eastward=northbound.y*dx+(-northbound.x)*dy;
      best={distance,side:eastward>=0?'east':'west',centerlineId:id};
     }
    }
