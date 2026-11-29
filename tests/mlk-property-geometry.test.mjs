@@ -40,5 +40,5 @@ test('property geometry fetch requests both official footprint and taxlot layers
  assert.equal(result.taxlots.length,0);
  assert.ok(urls.some(url=>url.href.startsWith(mlkPropertyGeometrySources.buildingFootprints+'/query')));
  assert.ok(urls.some(url=>url.href.startsWith(mlkPropertyGeometrySources.taxlots+'/query')));
- for(const url of urls)assert.equal(url.searchParams.get('geometry'),'-122.68,45.51,-122.62,45.61');
+ for(const url of urls)assert.equal(url.searchParams.get('geometry'),'-122.666,45.52,-122.655,45.585');
 });
