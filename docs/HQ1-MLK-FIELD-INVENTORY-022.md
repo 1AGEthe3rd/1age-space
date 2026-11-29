@@ -23,7 +23,7 @@
 - No record in this file proves current operation, vacancy, ownership, or permission to advertise.
 - "Address lead" is not a verified storefront placement.
 - "User-reported empty" must not be displayed as confirmed available for lease.
-- NorthLeftChef at 5601 NE MLK is a founder-identified location and must not be treated as vacant.
+- 5601 NE MLK is the target property for NorthLeftChef. It is a planned 1AGE destination, not a secured real-world tenant location. Track real-world acquisition / lease status separately.
 - Keep chain businesses, independent businesses, nonprofits, property/building names, and adjacent-neighborhood destinations discoverable.
 - No outreach, listing fee, referral agreement, or partnership is authorized by this code change.
 
@@ -31,7 +31,8 @@
 - Open Signal contact: https://www.opensignalpdx.org/about/contact
 - The Shopp / 2808 building directory: https://www.google.com/maps/search/2808+NE+Martin+Luther+King+Jr+Blvd+Portland+OR
 - The Healing Rooms: https://healingroomspdx.com/
-- Commercial availability at 5601: https://www.cityfeet.com/cont/listing/5601-ne-martin-luther-king-jr-blvd-portland-or-97211/cs36159504 (listing may refer to separate suites or be outdated; not evidence that NorthLeftChef is vacant)
+- Geneva Knauls Building flyer (Chris Guinn III, 503-703-4462, CGIII65@GMAIL.COM): https://images1.showcase.com/d2/5pMviNilG1O8KvEXrw2K1xxlJ_xSnc2-BGZT9SkcK4I/document.pdf
+- Current listing: https://www.loopnet.com/Listing/5601-NE-Martin-Luther-King-Jr-Blvd-Portland-OR/36159504/
 - Yaad Style / King Boulevard Liquor: public business listings at 3532 NE MLK.
 - Garlington Health Center / Genoa: public directory at 3036 NE MLK.
 - Cafe Olli / Merrow: public business listing at 3925 NE MLK.

@@ -3,7 +3,7 @@
 // A directory listing is not proof of current operating status, ownership, vacancy, or affiliation.
 export const mlkDirectoryCheckedAt='2026-11-28';
 export const mlkBusinesses=Object.freeze([
- {id:'northleftchef',name:'NorthLeftChef',address:'5601 NE Martin Luther King Jr Blvd, Portland, OR 97211',category:'Food / culinary business',zone:'HQ1 corridor',source:'https://www.google.com/maps/search/?api=1&query=NorthLeftChef+5601+NE+Martin+Luther+King+Jr+Blvd+Portland+OR',recordStatus:'founder-identified-location',lastChecked:mlkDirectoryCheckedAt},
+ {id:'northleftchef',name:'NorthLeftChef — Planned Location',address:'5601 NE Martin Luther King Jr Blvd, Portland, OR 97211',category:'Planned food / culinary venue',zone:'HQ1 corridor',source:'https://www.google.com/maps/search/?api=1&query=NorthLeftChef+5601+NE+Martin+Luther+King+Jr+Blvd+Portland+OR',recordStatus:'planned-location-target',lastChecked:mlkDirectoryCheckedAt},
  {id:'atelier-yaffe',name:"L'Atelier Yaffe",address:'111 NE Martin Luther King Jr Blvd, Portland, OR 97232',category:'Art studio / cafe',zone:'South corridor',source:'https://www.google.com/maps/search/?api=1&query=L%27Atelier+Yaffe+111+NE+Martin+Luther+King+Jr+Blvd+Portland+OR'},
  {id:'spirit-77',name:'Spirit of 77',address:'500 NE Martin Luther King Jr Blvd, Portland, OR 97232',category:'Sports bar / restaurant',zone:'South corridor',source:'https://www.google.com/maps/search/?api=1&query=Spirit+of+77+500+NE+Martin+Luther+King+Jr+Blvd+Portland+OR'},
  {id:'burgerville',name:'Burgerville',address:'1135 NE Martin Luther King Jr Blvd, Portland, OR 97232',category:'Restaurant',zone:'South corridor',source:'https://www.google.com/maps/search/?api=1&query=Burgerville+1135+NE+Martin+Luther+King+Jr+Blvd+Portland+OR'},
