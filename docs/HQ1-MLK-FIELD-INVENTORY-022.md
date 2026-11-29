@@ -2,7 +2,7 @@
 
 ## What was added
 - Preserved 101 separate field notes from the founder's latest corridor walk/list.
-- Captures business names, building names, address-only parcels, a proposed 1AGE SOL Street concept, and three user-reported empty-space leads.
+- Captures business names, building names, address-only parcels, a proposed 1AGE SOL Street concept, and two user-reported empty-space leads plus the founder-identified NorthLeftChef location.
 - Added a dedicated "Your field notes" filter in the in-world MLK Directory.
 - Where the user supplied an address number without a full address, the record is clearly labeled as an address lead requiring parcel/frontage confirmation.
 - The Providence address on NE Mason is tagged as an adjacent neighborhood node rather than an MLK storefront.
@@ -15,7 +15,7 @@
 - 3532 NE MLK: public business listings identify Yaad Style Jamaican Cuisine and King Boulevard Liquor at the same street address; suite/frontage should be verified.
 - Garlington Health Center: user wrote "Carlington"; normalized display to Garlington while retaining explanation.
 - Lalibela: public listing gives 3939 NE MLK, while user's list also mentions 3935; keep both leads until frontage is checked.
-- 5601 NE MLK: user reports empty; current commercial listing advertises two suites. Broker confirmation required.
+- 5601 NE MLK: founder confirms NorthLeftChef is located here. This address is not classified as vacant. Exact suite, frontage, and current commercial listing details still need reconciliation.
 - 3735 and 5775 NE MLK: user-reported empty, not independently confirmed.
 - 3904 Rhythm Traders / 3907 Ollini / Cafe Olli: retain separate records pending exact address and suite reconciliation.
 
@@ -23,6 +23,7 @@
 - No record in this file proves current operation, vacancy, ownership, or permission to advertise.
 - "Address lead" is not a verified storefront placement.
 - "User-reported empty" must not be displayed as confirmed available for lease.
+- NorthLeftChef at 5601 NE MLK is a founder-identified location and must not be treated as vacant.
 - Keep chain businesses, independent businesses, nonprofits, property/building names, and adjacent-neighborhood destinations discoverable.
 - No outreach, listing fee, referral agreement, or partnership is authorized by this code change.
 
@@ -30,7 +31,7 @@
 - Open Signal contact: https://www.opensignalpdx.org/about/contact
 - The Shopp / 2808 building directory: https://www.google.com/maps/search/2808+NE+Martin+Luther+King+Jr+Blvd+Portland+OR
 - The Healing Rooms: https://healingroomspdx.com/
-- Commercial availability at 5601: https://www.cityfeet.com/cont/listing/5601-ne-martin-luther-king-jr-blvd-portland-or-97211/cs36159504
+- Commercial availability at 5601: https://www.cityfeet.com/cont/listing/5601-ne-martin-luther-king-jr-blvd-portland-or-97211/cs36159504 (listing may refer to separate suites or be outdated; not evidence that NorthLeftChef is vacant)
 - Yaad Style / King Boulevard Liquor: public business listings at 3532 NE MLK.
 - Garlington Health Center / Genoa: public directory at 3036 NE MLK.
 - Cafe Olli / Merrow: public business listing at 3925 NE MLK.

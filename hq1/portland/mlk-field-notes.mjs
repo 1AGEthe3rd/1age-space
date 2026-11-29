@@ -1277,13 +1277,13 @@ export const mlkFieldNotes=Object.freeze([
   },
   {
     "id": "field-099",
-    "name": "5601 NE MLK Jr Blvd — reported empty",
-    "submittedName": "5601 NE MLK Jr Blvd — reported empty",
-    "category": "vacancy lead",
+    "name": "NorthLeftChef",
+    "submittedName": "5601 NE MLK Jr Blvd — NorthLeftChef",
+    "category": "food / culinary business",
     "addressHint": "5601 NE Martin Luther King Jr Blvd, Portland, OR 97211",
-    "notes": "User reports this space is empty. Public commercial listing advertises two suites; broker confirmation needed.",
+    "notes": "Founder confirms this is the NorthLeftChef location. Do not classify this address as an unclaimed vacancy. Confirm exact suite, entrance, signage, and public-facing business details before facade placement.",
     "mapEligible": true,
-    "statusLabel": "User-reported empty — verify",
+    "statusLabel": "Founder-identified business location — verify suite and frontage",
     "recordStatus": "user-submitted-unverified",
     "source": "user-field-inventory-2026-11-28",
     "corridorScope": "MLK-corridor-or-nearby"
