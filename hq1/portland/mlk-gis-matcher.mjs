@@ -69,6 +69,8 @@ function nearestMlkCenterlineSide(point,centerlines,maxDistanceMeters=75){
     const dx=-nearest.x,dy=-nearest.y,distance=Math.hypot(dx,dy);
     if(!best||distance<best.distance){
      const length=Math.sqrt(len2),northbound=vy>=0?{x:vx/length,y:vy/length}:{x:-vx/length,y:-vy/length};
+     // MLK is a north/south corridor. Reject near-east/west geometry at junctions.
+     if(Math.abs(northbound.y)<0.5)continue;
      const eastward=northbound.y*dx+(-northbound.x)*dy;
      best={distance,side:eastward>=0?'east':'west',centerlineId:id};
     }
