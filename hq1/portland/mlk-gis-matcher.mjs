@@ -1,7 +1,8 @@
+import {classifyMlkIntersectionCorner} from './mlk-intersections.mjs';
 // GIS-backed frontage and intersection-side matching for NE Martin Luther King Jr Blvd.
 // Uses official City address points and MLK street centerlines. Never infers a parcel or doorway.
 const ADDRESS_QUERY='1=1';
-const CENTERLINE_QUERY="PREFIX = 'NE' AND STREETNAME LIKE '%MARTIN LUTHER KING%'";
+const CENTERLINE_QUERY='1=1';
 const ADDRESS_ENVELOPE='-122.666,45.52,-122.655,45.585';
 export const mlkGisSources=Object.freeze({
  addressPoints:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/47',
@@ -152,7 +153,8 @@ export function matchMlkAddressToGis(record,{addressPoints=[],centerlines=[]}={}
   taxlotId:p.TLID??null,
   coordinates:[point.lon,point.lat],
   centerlineId:side.centerlineId,
-  centerlineDistanceMeters:side.distanceMeters
+  centerlineDistanceMeters:side.distanceMeters,
+  ...classifyMlkIntersectionCorner(point,centerlines,parsed,{maxDistanceMeters:150})
  });
 }
 async function fetchLayer(url,where,fetchImpl,{geometry=null}={}){
@@ -183,7 +185,7 @@ export async function fetchMlkGisCollections(fetchImpl=globalThis.fetch){
  if(typeof fetchImpl!=='function')throw new Error('A fetch implementation is required to retrieve Portland GIS data.');
  const [addressPoints,centerlines]=await Promise.all([
   fetchLayer(mlkGisSources.addressPoints,ADDRESS_QUERY,fetchImpl,{geometry:ADDRESS_ENVELOPE}),
-  fetchLayer(mlkGisSources.centerlines,CENTERLINE_QUERY,fetchImpl)
+  fetchLayer(mlkGisSources.centerlines,CENTERLINE_QUERY,fetchImpl,{geometry:ADDRESS_ENVELOPE})
  ]);
  return Object.freeze({
   retrievedAt:new Date().toISOString(),
