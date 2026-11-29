@@ -72,6 +72,20 @@ function hasParallelBoulevardEdge(geometry,centerlines,maxDistance=28){
  }
  return {supported:false,edgeDistanceMeters:null,alignment:null};
 }
+function parsedBuildingAddress(value){
+ const text=String(value??'').trim(),number=text.match(/^\s*(\d{1,6})\b/)?.[1]??null;
+ const withoutNumber=text.replace(/^\s*\d{1,6}\s*/,'').replace(/(?:\b(?:UNIT|APT|SUITE|STE)\s*|#)\s*[A-Z0-9-]+\b/ig,'').replace(/\b(?:PORTLAND|OREGON|OR)\b.*$/i,'').replace(/\b\d{5}(?:-\d{4})?\b/g,'');
+ const tokens=withoutNumber.trim().split(/\s+/).filter(Boolean);
+ const prefixIndex=tokens.findIndex(token=>['NE','NW','SE','SW','N','S','E','W'].includes(clean(token)));
+ const afterPrefix=prefixIndex>=0?tokens.slice(prefixIndex+1):tokens;
+ const streetType=afterPrefix.at(-1)??'';
+ const streetName=afterPrefix.slice(0,-1).join('');
+ return {number,streetName:clean(streetName).replace(/JR$/,'')};
+}
+function buildingAddressMatches(requested,buildingAddress){
+ const a=parsedBuildingAddress(requested),b=parsedBuildingAddress(buildingAddress);
+ return Boolean(a.number&&b.number===a.number&&a.streetName&&a.streetName===b.streetName);
+}
 function matchTaxlot(addressMatch,taxlots){
  const id=clean(addressMatch?.taxlotId);
  if(!id)return null;
@@ -91,6 +105,8 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
   const p=props(feature);
   return clean(p.STATE_ID)===clean(taxlotId)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
  });
+ const parcelMatchCount=candidates.length;
+ if(!candidates.length)candidates=(buildingFootprints??[]).filter(feature=>buildingAddressMatches(record?.address,props(feature).BLDG_ADDR));
  const requestedNumber=String(record?.address??'').match(/^\s*(\d{1,6})/)?.[1];
  if(candidates.length>1&&requestedNumber){
   const byAddress=candidates.filter(feature=>String(props(feature).BLDG_ADDR??'').match(/^\s*(\d{1,6})/)?.[1]===requestedNumber);
@@ -98,7 +114,7 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
  }
  if(candidates.length!==1)return Object.freeze({
   matchStatus:candidates.length?'ambiguous-building-footprint':'building-footprint-not-found',
-  buildingId:null,taxlotId,taxlotMatched:Boolean(taxlot),candidateCount:candidates.length,
+  buildingId:null,taxlotId,taxlotMatched:Boolean(taxlot),parcelMatchCount,addressFallbackUsed:parcelMatchCount===0,candidateCount:candidates.length,
   frontageCandidate:false,cornerPlacement:'unverified'
  });
  const building=candidates[0],p=props(building),centroid=largestPolygonCentroid(building.geometry);
@@ -120,6 +136,7 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
   buildingId:p.BLDG_ID??null,buildingName:p.BLDG_NAME??null,buildingAddress:p.BLDG_ADDR??null,
   buildingUse:p.BLDG_USE??null,stories:p.NUM_STORY??null,yearBuilt:p.YEAR_BUILT??null,
   taxlotId,taxlotMatched:Boolean(taxlot),taxlotFeatureId:taxlotProps?.OBJECTID??null,
+  parcelMatchCount,addressFallbackUsed:parcelMatchCount===0,
   buildingCentroid:[Number(centroid.lon.toFixed(7)),Number(centroid.lat.toFixed(7))],
   buildingSideOfMlk:side.side,addressPointSideOfMlk:addressSide,sideConsistent,
   centerlineDistanceMeters:Number(side.distance.toFixed(2)),
