@@ -1,6 +1,7 @@
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
+import {shouldPrepareVehicle} from './vehicle-access.mjs';
 import {createMetro} from './metro.mjs';
 import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
@@ -149,8 +150,9 @@ function rainSplash(cx,cz){
   return flatRoad(x,z)&&roadContains(citySegments(x,z),x,z)?{x,y:.105,z}:null;
 }
 function prepareDrive(){
-  if(!drivePreview||driver||indoor||!fitsRoad(gatewayDemo.x,gatewayDemo.z,gatewayDemo.heading))return;
-  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,fitsRoad,onExit:h=>{yaw=h;pitch=0;}});
+  if(!drivePreview||driver||indoor||!shouldPrepareVehicle(camera.position,gatewayDemo)||!fitsRoad(gatewayDemo.x,gatewayDemo.z,gatewayDemo.heading))return;
+  const focus=()=>renderer.domElement.focus({preventScroll:true});
+  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,walkClear:flatRoad,fitsRoad,onEnter:()=>{keys.clear();focus();},onExit:h=>{yaw=h;pitch=0;keys.clear();focus();}});
 }
 function intersectionRecord(corner) {
   return {
@@ -546,9 +548,9 @@ function frame(now) {
   let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
-  if(active&&sampled.edges.includes(0)&&!document.activeElement?.matches('button,a,input'))driver?.activate();
+  if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
   const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active)??false;
-  if(driving){nearby.hidden=true;refreshTiles(camera.position.x,camera.position.z);}
+  if(driving){nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
   else if(moving&&!places.open&&!details.open) {
     const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x;
     const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y;
@@ -562,7 +564,7 @@ function frame(now) {
     const floor=surface(camera.position.x,camera.position.z)||0;
     camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.68+floor,Math.min(1,12*dt));
     camera.rotation.set(pitch,yaw,0,'YXZ');
-    if(!indoor) refreshTiles(camera.position.x,camera.position.z);
+    if(!indoor){refreshTiles(camera.position.x,camera.position.z);prepareDrive();}
     if(metro&&indoor===metro) {
       metro.tick(Math.min(.25,railDt));updateMetro();
     } else if(indoor) {
@@ -628,8 +630,8 @@ function bind(canvas) {
   canvas.addEventListener('pointermove',event=>{
     if(pointer?.id!==event.pointerId) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
-    yaw-=dx*.004;
-    pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);
+    if(driver?.driving)driver.dragLook(dx,dy);
+    else {yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
     pointer={...pointer,x:event.clientX,y:event.clientY,distance:pointer.distance+Math.hypot(dx,dy)};
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(name,event=>{
