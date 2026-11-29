@@ -85,14 +85,14 @@ try{
     await page.getByLabel('Find a place').fill('Waterfront District');
     await page.locator('#place-list button').filter({hasText:'Waterfront District'}).first().click();
     await page.getByRole('button',{name:'Enter waterfront preview'}).click();
-    await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('National Harbor'));
+    await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('National Harbor'),null,{timeout:30000});
     await shot('national-harbor');
     await open('/hq2/');
     await page.getByRole('button',{name:'Places',exact:true}).click();
     await page.getByLabel('Find a place').fill('Old Town Alexandria');
     await page.locator('#place-list button').filter({hasText:'Old Town Alexandria'}).first().click();
     await page.getByRole('button',{name:'Enter Old Town waterfront preview'}).click();
-    await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Old Town'));
+    await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Old Town'),null,{timeout:30000});
     await shot('alexandria-waterfront');
   });
 }finally{await browser.close();}
