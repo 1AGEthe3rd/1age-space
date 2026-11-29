@@ -21,7 +21,7 @@ Build 023 added address-parity inference. Build 024 adds a strict GIS matcher th
 - `hq1/portland/mlk-gis-matcher.mjs` contains the pure matcher and City REST retrieval helper.
 - `scripts/verify-mlk-gis.mjs` retrieves the current City data and prints a JSON report for all business candidates and advertised-space leads in the HQ1 corridor directory.
 - `tests/mlk-gis-matcher.test.mjs` covers east/west, intersection-side, non-MLK, duplicate, suite, segment-range, cross-street-geometry, and scoped-fetch cases using synthetic geometry.
-- Existing directory cards remain labelled with Build 023 address-parity inference until the live report has been retrieved and reviewed. No fabricated coordinates or business placements are included.
+- `hq1/portland/mlk-gis-verification.mjs` stores the reviewed 2026-11-29 City GIS snapshot. The directory now prefers GIS-confirmed sides and distinguishes building-frontage candidates from address-only side matches. Unresolved addresses remain explicitly unresolved. No fabricated coordinates or business placements are included.
 
 ## Validation boundary
 The PortlandMaps REST query endpoint did not return feature data through the current research access path. Therefore no live business has been promoted to GIS-verified in this commit. Run `node scripts/verify-mlk-gis.mjs` in an environment with network access. Review the returned JSON report and confirm any unexpected or ambiguous results before promoting records into the live 3D placement inventory. The fetch helper requests the documented City address and centerline layers in WGS84 GeoJSON, spatially limiting address points to the corridor envelope.
