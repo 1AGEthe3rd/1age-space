@@ -1,11 +1,13 @@
 import {mlkBusinesses,mlkLeaseOpportunities} from '../hq1/portland/mlk-directory.mjs';
+import {mlkFieldNotes} from '../hq1/portland/mlk-field-notes.mjs';
 import {fetchMlkGisCollections,matchMlkAddressToGis} from '../hq1/portland/mlk-gis-matcher.mjs';
 import {fetchMlkPropertyGeometry,matchMlkBuildingFootprint} from '../hq1/portland/mlk-property-geometry.mjs';
 
 const [collections,propertyGeometry]=await Promise.all([fetchMlkGisCollections(),fetchMlkPropertyGeometry()]);
 const records=[
  ...mlkBusinesses.map(record=>({...record,recordType:'business'})),
- ...mlkLeaseOpportunities.map(record=>({...record,recordType:'advertised-space'}))
+ ...mlkLeaseOpportunities.map(record=>({...record,recordType:'advertised-space'})),
+ ...mlkFieldNotes.filter(record=>record.addressHint).map(record=>({...record,address:record.addressHint,recordType:'field-note'}))
 ];
 const clean=value=>String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const props=feature=>feature?.properties??feature?.attributes??{};
@@ -64,7 +66,7 @@ const report={
   buildingFootprints:propertyGeometry.buildingFootprints.length,
   taxlots:propertyGeometry.taxlots.length
  },
- recordCounts:{total:results.length,businesses:mlkBusinesses.length,advertisedSpaces:mlkLeaseOpportunities.length},
+ recordCounts:{total:results.length,businesses:mlkBusinesses.length,advertisedSpaces:mlkLeaseOpportunities.length,fieldNotesWithAddress:mlkFieldNotes.filter(record=>record.addressHint).length,fieldNotesWithoutAddress:mlkFieldNotes.filter(record=>!record.addressHint).length},
  addressMatchStatusCounts:counts,
  footprintMatchStatusCounts:footprintCounts,
  results
