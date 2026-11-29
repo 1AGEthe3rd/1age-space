@@ -2,6 +2,7 @@ import {formatMlkFrontage,deriveMlkFrontage} from './mlk-frontage.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
 import {mlkFieldNotes} from './mlk-field-notes.mjs';
 import {mlkGisVerificationGeneratedAt,mlkGisVerificationSummary,mlkGisVerification,mlkGisUnresolved} from './mlk-gis-verification.mjs';
+import {mlkGisCornersGeneratedAt,mlkGisCornerSummary,mlkGisCorners} from './mlk-gis-corners.mjs';
 
 export function mountMlkCorridorDirectory(){
  const button=document.querySelector('#mlk-directory');
@@ -12,6 +13,7 @@ export function mountMlkCorridorDirectory(){
  make('h2','NE MLK Corridor Directory',dialog);
  make('p','A first-pass opportunity inventory for Portland’s MLK corridor. Public listings were checked '+mlkDirectoryCheckedAt+'. Confirm details with each business or broker before relying on them.',dialog);
  make('p','City GIS frontage snapshot ('+mlkGisVerificationGeneratedAt+'): '+mlkGisVerificationSummary.businessAddressesMatched+'/'+mlkGisVerificationSummary.businessRecordsTotal+' business addresses and '+mlkGisVerificationSummary.advertisedSpacesMatched+'/'+mlkGisVerificationSummary.advertisedSpacesTotal+' advertised-space addresses matched; '+mlkGisVerificationSummary.buildingFootprintsCorrelated+' building footprints correlated and '+mlkGisVerificationSummary.mlkFrontageCandidates+' MLK frontage candidates. Founder field notes: '+mlkGisVerificationSummary.fieldNoteAddressesMatched+'/'+mlkGisVerificationSummary.fieldNoteAddressesTotal+' address leads matched, including '+mlkGisVerificationSummary.fieldNoteSideStreetOnlyMatches+' side-street/intersection address. Doorways and corner entrances still require visual or field confirmation.',dialog);
+ make('p','Intersection corner snapshot ('+mlkGisCornersGeneratedAt+', '+mlkGisCornerSummary.radiusMeters+' m radius): '+mlkGisCornerSummary.businesses.withQuadrant+'/'+mlkGisCornerSummary.businesses.total+' businesses, '+mlkGisCornerSummary.advertisedSpaces.withQuadrant+'/'+mlkGisCornerSummary.advertisedSpaces.total+' advertised spaces, and '+mlkGisCornerSummary.fieldNotes.withQuadrant+'/'+mlkGisCornerSummary.fieldNotes.total+' founder address leads have a quadrant candidate. '+mlkGisCornerSummary.buildingFootprintsWithQuadrant+' correlated building centroids also have a quadrant. These are location indicators, not verified entrances.',dialog);
  const close=make('button','Close',dialog);close.type='button';close.onclick=()=>dialog.close();
  const input=make('input','',dialog);input.type='search';input.placeholder='Search business, address, service, or space size';input.setAttribute('aria-label','Search corridor businesses and available spaces');
  const filters=make('nav','',dialog);filters.className='filters';
@@ -37,6 +39,16 @@ export function mountMlkCorridorDirectory(){
   if(item.frontageConfidence==='unresolved')return 'No unique official address point was confirmed. No side has been assigned.';
   return 'Address-number parity is an inference only; exact parcel, corner and entrance still need verification.';
  }
+ function cornerDetail(item){
+  const corner=mlkGisCorners[item.id];
+  if(!corner)return 'Intersection corner: unresolved in the latest GIS snapshot.';
+  const address=corner.addressQuadrant,building=corner.buildingQuadrant,cross=corner.crossStreet||'nearest mapped cross street';
+  if(address!=='unknown'&&building!=='unknown'&&address===building)return 'Intersection corner candidate: '+address+' at MLK and '+cross+'; the address point and building centroid agree. Entrance orientation is not verified.';
+  if(address!=='unknown'&&building!=='unknown')return 'Corner needs review: address point indicates '+address+' while the building centroid indicates '+building+' at MLK and '+cross+'.';
+  if(address!=='unknown')return 'Address-point corner candidate: '+address+' at MLK and '+cross+'; building-centroid corner is unresolved and entrance is not verified.';
+  if(building!=='unknown')return 'Building-centroid corner candidate: '+building+' at MLK and '+cross+'; address-point corner is unresolved and entrance is not verified.';
+  return 'Intersection corner: unresolved in the latest GIS snapshot.';
+ }
  function addLink(parent,label,url){const a=make('a',label,parent);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
  function render(){
   results.replaceChildren();
@@ -49,6 +61,7 @@ export function mountMlkCorridorDirectory(){
     const card=make('article','',section);make('h3',item.name,card);make('p',item.address,card);make('p',item.category+' · '+item.zone,card);
     make('p',formatMlkFrontage(item),card);
     make('p',frontageDetail(item),card);
+    make('p',cornerDetail(item),card);
     const gisUrl=gisPointUrl(item);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
     make('p','Directory candidate — confirm current operating status and details.',card);
     addLink(card,'Open map',mapUrl(item.name+' '+item.address));
@@ -67,6 +80,7 @@ export function mountMlkCorridorDirectory(){
      const frontage={...deriveMlkFrontage(item.addressHint),...(mlkGisVerification[item.id]??mlkGisUnresolved[item.id]??{})};
      make('p',formatMlkFrontage(frontage),card);
      make('p',frontageDetail(frontage),card);
+     make('p',cornerDetail(item),card);
      const gisUrl=gisPointUrl(frontage);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
     }
     if(item.notes)make('p',item.notes,card);
@@ -83,6 +97,7 @@ export function mountMlkCorridorDirectory(){
     make('p',item.notes,card);
     make('p',formatMlkFrontage(item),card);
     make('p',frontageDetail(item),card);
+    make('p',cornerDetail(item),card);
     make('p','Advertised for lease — not confirmed vacant or currently available. Contact listing source to verify.',card);
     const gisUrl=gisPointUrl(item);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
     addLink(card,'Open map',mapUrl(item.address));addLink(card,'View listing source',item.source);
