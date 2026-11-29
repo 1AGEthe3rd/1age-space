@@ -35,6 +35,8 @@ test('live GIS snapshot is applied to verified businesses and advertised spaces'
  assert.equal(mlkBusinesses.find(x=>x.id==='openhaus').footprintCandidate,true);
  assert.equal(mlkBusinesses.find(x=>x.id==='missipi-chefs').footprintStatus,'building-footprint-not-near-mlk');
  assert.equal(mlkBusinesses.find(x=>x.id==='missipi-chefs').footprintCandidate,false);
+ assert.equal(mlkBusinesses.find(x=>x.id==='missipi-chefs').buildingId,'1N1E22AD-10000-B1');
+ assert.equal(mlkBusinesses.find(x=>x.id==='missipi-chefs').footprintStatus,'building-footprint-not-near-mlk');
  assert.equal(mlkBusinesses.find(x=>x.id==='sdba').frontageSide,'unknown');
  assert.equal(mlkLeaseOpportunities.find(x=>x.id==='lease-2805').frontageSide,'unknown');
 });
