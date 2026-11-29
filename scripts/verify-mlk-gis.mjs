@@ -7,14 +7,42 @@ const records=[
  ...mlkBusinesses.map(record=>({...record,recordType:'business'})),
  ...mlkLeaseOpportunities.map(record=>({...record,recordType:'advertised-space'}))
 ];
+const clean=value=>String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const props=feature=>feature?.properties??feature?.attributes??{};
+const addressNumber=value=>String(value??'').match(/^\s*(\d{1,6})\b/)?.[1]??null;
 const results=records.map(record=>{
  const addressMatch=matchMlkAddressToGis(record,collections);
  const footprintMatch=matchMlkBuildingFootprint(record,addressMatch,{
   ...propertyGeometry,centerlines:collections.centerlines
  });
+ const number=addressNumber(record.address),taxlotId=addressMatch.taxlotId;
+ const addressPointDiagnostics=addressMatch.matchStatus==='address-point-not-found'
+  ?collections.addressPoints.filter(feature=>String(props(feature).ADD_NUM_CH??props(feature).ADD_NUM??'').replace(/\.0$/,'')===number).slice(0,5).map(feature=>{
+    const p=props(feature);
+    return {address:p.ADD_FULL,streetName:p.STR_NAME,prefix:p.STR_PREDIR,streetType:p.STR_TYPE_C,unit:p.UNIT_VALUE,taxlotId:p.TLID};
+   }):[];
+ const footprintDiagnostics=footprintMatch.matchStatus!=='building-footprint-correlated'
+  ?propertyGeometry.buildingFootprints.filter(feature=>{
+    const p=props(feature);
+    return clean(p.STATE_ID)===clean(taxlotId)||(number&&addressNumber(p.BLDG_ADDR)===number);
+   }).slice(0,5).map(feature=>{
+    const p=props(feature);
+    return {buildingId:p.BLDG_ID,address:p.BLDG_ADDR,stateId:p.STATE_ID,name:p.BLDG_NAME};
+   }):[];
+ const taxlotDiagnostics=taxlotId
+  ?propertyGeometry.taxlots.filter(feature=>{
+    const p=props(feature);
+    return clean(p.STATE_ID)===clean(taxlotId)||clean(p.PROPERTYID)===clean(taxlotId);
+   }).slice(0,3).map(feature=>({stateId:props(feature).STATE_ID,propertyId:props(feature).PROPERTYID,objectId:props(feature).OBJECTID}))
+  :[];
  return {
   id:record.id,name:record.name??record.id,recordType:record.recordType,address:record.address,
-  addressMatch,footprintMatch
+  addressMatch,footprintMatch,
+  diagnostics:{
+   sameNumberAddressPoints:addressPointDiagnostics,
+   relatedFootprints:footprintDiagnostics,
+   relatedTaxlots:taxlotDiagnostics
+  }
  };
 });
 const counts=results.reduce((acc,item)=>{
