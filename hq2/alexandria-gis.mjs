@@ -17,8 +17,8 @@ export const alexandriaGisSources=Object.freeze({
   }
 });
 function arcgisQueryUrl(layerUrl,params){
-  const q=new URLSearchParams(params);
-  return layerUrl.replace(/\/$/,'')+'/query?'+q.toString();
+  const q=Object.entries(params).map(([key,value])=>encodeURIComponent(key)+'='+encodeURIComponent(String(value))).join('&');
+  return layerUrl.replace(/\/$/,'')+'/query?'+q;
 }
 async function readJson(fetcher,url){
   const response=await fetcher(url);
