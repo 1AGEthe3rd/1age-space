@@ -32,8 +32,52 @@ const rows=[
  ['lease-6640','east',546800,'1N1E14BC  -16800',[-122.66105859446736,45.57105486990098],32818,25.1,null,null,false,'not-applicable','building-footprint-not-found',null],
  ['lease-7050','east',132903,'1N1E14BB  -15000',[-122.6610313961755,45.57402746964437],16646,27.15,'1N1E14BB-15000-B1','east',true,'not-applicable','building-footprint-correlated',19.74],
  ['lease-7339','west',135337,'1N1E15AA  -01500',[-122.66171945986908,45.57634235074795],14599,27.51,'1N1E15AA-1500-B1','west',true,'not-applicable','building-footprint-correlated',17.21]
+
+ ['field-007','east',161473,'1N1E26BC  -09000',[-122.66117336053311,45.54280402674678],28490,33.72,'1N1E26BC-9100-B1','east',true,'not-applicable','building-footprint-correlated',11.72],
+ ['field-008','east',161524,'1N1E26BC  -09200',[-122.66134383831617,45.54249141266699],28490,20.66,'1N1E26BC-9200-B2','east',true,'not-applicable','building-footprint-correlated',25.84],
+ ['field-011','east',438047,'1N1E26BC  -06600',[-122.66088625986663,45.54344538617111],39337,55.75,null,null,false,'not-applicable','ambiguous-building-footprint',null],
+ ['field-013','east',161339,'1N1E26BC  -06600',[-122.66088625986663,45.54344538617111],39337,55.75,'1N1E26BC-6600-B2','east',true,'not-applicable','building-footprint-correlated',24.81],
+ ['field-020','west',60768,null,[-122.66183149954793,45.54367559977812],39337,18.1,'1N1E27AD-4701-B1','west',true,'not-applicable','building-footprint-correlated',13.94],
+ ['field-021','east',161339,'1N1E26BC  -06600',[-122.66088625986663,45.54344538617111],39337,55.75,'1N1E26BC-6600-B2','east',true,'not-applicable','building-footprint-correlated',24.81],
+ ['field-022','east',161171,'1N1E26BC  -03900',[-122.66144824411175,45.54444039742709],36049,13.84,null,null,false,'not-applicable','building-footprint-not-found',null],
+ ['field-027','east',544226,'1N1E26BB  -09100',[-122.66127174581968,45.54499605961702],7466,27.79,'1N1E26BB-9100-B3','east',true,'not-applicable','building-footprint-correlated',10.68],
+ ['field-028','west',463857,'1N1E27AA  -19000',[-122.66201715167276,45.54512964728329],7466,30.41,'1N1E27AA-19000-B3','west',true,'not-applicable','building-footprint-correlated',15.04],
+ ['field-029','east',544225,'1N1E26BB  -09100',[-122.66127174671797,45.54532573311407],7466,27.58,'1N1E26BB-9100-B2','east',true,'not-applicable','building-footprint-correlated',17.87],
+ ['field-031','west',137079,'1N1E15DD  -00100',[-122.66180787834755,45.566176052518294],28684,30.22,'1N1E15DD-100-B1','west',false,'not-applicable','building-footprint-correlated',null],
+ ['field-033','west',160113,'1N1E27AA  -14200',[-122.66192961084832,45.546212762920284],38616,30.9,'1N1E27AA-14200-B1','west',true,'not-applicable','building-footprint-correlated',17.37],
+ ['field-034','east',160849,null,[-122.66132686285225,45.54695821986174],8673,22.25,'1N1E26BB-4400-B1','east',true,'not-applicable','building-footprint-correlated',22.43],
+ ['field-035','east',463306,null,[-122.66132686285225,45.54695821986174],8673,22.25,'1N1E26BB-4400-B1','east',true,'not-applicable','building-footprint-correlated',22.43],
+ ['field-036','east',544609,null,[-122.6610050342152,45.547445568300674],16906,47.05,null,null,false,'not-applicable','ambiguous-building-footprint',null],
+ ['field-037','east',428194,'1N1E23CC  -25301',[-122.66115717468833,45.54852531140474],9388,34.52,'1N1E23CC-25301-B1','east',true,'not-applicable','building-footprint-correlated',9.42],
+ ['field-042','west',60506,'1N1E22DD  -15200',[-122.66183800514722,45.54855156792134],9388,18.58,'1N1E22DD-15200-B1','west',true,'not-applicable','building-footprint-correlated',13.32],
+ ['field-043','east',146497,'1N1E23CC  -25600',[-122.66127832328417,45.548711828846734],9388,24.97,'1N1E23CC-25600-B1','east',true,'not-applicable','building-footprint-correlated',11.79],
+ ['field-044','east',146497,'1N1E23CC  -25600',[-122.66127832328417,45.548711828846734],9388,24.97,'1N1E23CC-25600-B1','east',true,'not-applicable','building-footprint-correlated',11.79],
+ ['field-047','west',143580,'1N1E22DD  -15000',[-122.66195128809444,45.54884716599225],9388,27.57,'1N1E22DD-15000-B1','west',true,'not-applicable','building-footprint-correlated',12.65],
+ ['field-048','west',143560,'1N1E22DD  -14900',[-122.66178855558577,45.54898924665114],9388,14.97,'1N1E22DD-14900-B2','west',true,'not-applicable','building-footprint-correlated',26.85],
+ ['field-051','west',143520,'1N1E22DD  -14600',[-122.66194979958603,45.54931290154207],9388,27.72,'1N1E22DD-14600-B1','west',true,'not-applicable','building-footprint-correlated',24.11],
+ ['field-054','east',146281,'1N1E23CC  -09900',[-122.66119069801809,45.54976069940007],32167,31.19,'1N1E23CC-9900-B1','east',true,'not-applicable','building-footprint-correlated',11.52],
+ ['field-055','west',438051,'1N1E22DD  -13700',[-122.6618959276184,45.549898948544445],32167,23.88,'1N1E22DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',13.06],
+ ['field-056','west',540900,'1N1E22DD  -13700',[-122.6618959276184,45.549898948544445],32167,23.88,'1N1E22DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',13.06],
+ ['field-057','west',467895,'1N1E22DD  -13700',[-122.6618959276184,45.549898948544445],32167,23.88,'1N1E22DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',13.06],
+ ['field-058','west',468079,'1N1E22DD  -13700',[-122.6618959276184,45.549898948544445],32167,23.88,'1N1E22DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',13.06],
+ ['field-059','west',468080,'1N1E22DD  -13700',[-122.6618959276184,45.549898948544445],32167,23.88,'1N1E22DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',13.06],
+ ['field-060','west',143381,'1N1E22DD  -14000',[-122.66194148208479,45.5502458991539],32167,27.65,'1N1E22DD-14000-B1','west',true,'not-applicable','building-footprint-correlated',13.42],
+ ['field-063','west',143254,'1N1E22DD  -00400',[-122.66181317840771,45.55090797003748],1113,18.08,'1N1E22DD-400-B1','west',true,'not-applicable','building-footprint-correlated',12.21],
+ ['field-065','east',146046,'1N1E23CC  -08800',[-122.66124723349051,45.55102609315066],1113,25.95,null,null,false,'not-applicable','building-footprint-not-found',null],
+ ['field-066','west',444213,'1N1E22DD  -00400',[-122.66181585898052,45.5510000038637],1113,18.36,'1N1E22DD-400-B1','west',true,'not-applicable','building-footprint-correlated',12.21],
+ ['field-067','west',417382,'1N1E22DD  -00400',[-122.66191262460461,45.55124339373759],1113,26.07,'1N1E22DD-400-B2','west',true,'not-applicable','building-footprint-correlated',25.09],
+ ['field-070','west',60503,'1N1E22DD  -00400',[-122.66176510147201,45.5514105610126],1113,14.69,'1N1E22DD-400-B2','west',true,'not-applicable','building-footprint-correlated',25.09],
+ ['field-071','west',467949,'1N1E22DD  -00400',[-122.66193790229838,45.55116686299164],1113,27.99,'1N1E22DD-400-B2','west',true,'not-applicable','building-footprint-correlated',25.09],
+ ['field-078','east',373590,'1N1E23CB  -22000',[-122.66104100365746,45.55317689501592],14219,40.6,'1N1E23CB-22000-B1','east',true,'not-applicable','building-footprint-correlated',9.01,'gis-verified-side-of-mlk-only','nearby-intersection-or-side-street-address; MLK frontage not proven'],
+ ['field-085','west',372515,'1N1E22DA  -12300',[-122.66186220126937,45.554130600381185],42787,23.99,'1N1E22DA-12300-B2','west',true,'not-applicable','building-footprint-correlated',14.16],
+ ['field-087','west',142568,'1N1E22DA  -00100',[-122.66210441222282,45.55511372334424],40357,43.14,'1N1E22DA-100-B1','west',true,'not-applicable','building-footprint-correlated',12.23],
+ ['field-090','west',142432,'1N1E22AD  -16200',[-122.66197979972324,45.55589619849863],37916,32.91,'1N1E22AD-16200-B1','west',false,'not-applicable','building-footprint-correlated',null],
+ ['field-097','west',546061,'1N1E22AA  -10800',[-122.6617153536699,45.55972772169246],34115,16.48,'1N1E22AA-10800-B4','west',true,'not-applicable','building-footprint-correlated',12.9],
+ ['field-098','west',137328,'1N1E15DD  -13600',[-122.66168870155373,45.564982399514115],16252,20.26,'1N1E15DD-13600-B1','west',true,'not-applicable','building-footprint-correlated',12.14],
+ ['field-099','west',137512,'1N1E15DD  -13700',[-122.66177587047565,45.56355275662391],25001,26.23,'1N1E15DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',12.95],
+ ['field-101','east',133325,'1N1E14BC  -16600',[-122.66119776775939,45.57150211720838],32818,13.88,'1N1E14BC-16600-B1','east',true,'not-applicable','building-footprint-correlated',25.74]
 ];
-export const mlkGisVerificationGeneratedAt='2026-11-29T03:11:36.825Z';
+export const mlkGisVerificationGeneratedAt='2026-11-29T03:15:55.904Z';
 export const mlkGisVerificationSummary=Object.freeze({
  addressPointsMatched:30,
  addressRecordsTotal:32,
@@ -42,15 +86,18 @@ export const mlkGisVerificationSummary=Object.freeze({
  advertisedSpacesMatched:9,
  advertisedSpacesTotal:10,
  buildingFootprintsCorrelated:27,
- mlkFrontageCandidates:23
+ mlkFrontageCandidates:23,
+ fieldNoteAddressesMatched:43,
+ fieldNoteAddressesTotal:45,
+ fieldNoteSideStreetOnlyMatches:1
 });
-export const mlkGisVerification=Object.freeze(Object.fromEntries(rows.map(([id,side,addressPointId,taxlotId,coordinates,centerlineId,centerlineDistanceMeters,buildingId,buildingSide,footprintCandidate,unitResolution,footprintStatus,parallelEdgeDistanceMeters])=>[
+export const mlkGisVerification=Object.freeze(Object.fromEntries(rows.map(([id,side,addressPointId,taxlotId,coordinates,centerlineId,centerlineDistanceMeters,buildingId,buildingSide,footprintCandidate,unitResolution,footprintStatus,parallelEdgeDistanceMeters,confidence='gis-verified-mlk-address-point',frontageRelation='addressed-on-mlk'])=>[
  id,
  Object.freeze({
   frontageSide:side,frontageFacing:side==='east'?'west':'east',
-  frontageConfidence:'gis-verified-mlk-address-point',
+  frontageConfidence:confidence,
   frontageBasis:'city-address-point-relative-to-city-mlk-centerline',
-  frontageRelation:'addressed-on-mlk',
+  frontageRelation,
   addressPointId,taxlotId,coordinates:Object.freeze(coordinates),
   centerlineId,centerlineDistanceMeters,buildingId,buildingSide,
   footprintCandidate,unitResolution,footprintStatus,parallelEdgeDistanceMeters,
@@ -59,6 +106,18 @@ export const mlkGisVerification=Object.freeze(Object.fromEntries(rows.map(([id,s
 ])));
 export const mlkGisUnresolved=Object.freeze({
  sdba:Object.freeze({
+  frontageSide:'unknown',frontageFacing:'unknown',frontageConfidence:'unresolved',
+  frontageBasis:'official-address-point-not-found',frontageRelation:'address-not-verified',
+  unitResolution:'not-applicable',footprintCandidate:false,
+  gisVerificationGeneratedAt:mlkGisVerificationGeneratedAt
+ }),
+ 'field-045':Object.freeze({
+  frontageSide:'unknown',frontageFacing:'unknown',frontageConfidence:'unresolved',
+  frontageBasis:'official-address-point-not-found',frontageRelation:'address-not-verified',
+  unitResolution:'not-applicable',footprintCandidate:false,
+  gisVerificationGeneratedAt:mlkGisVerificationGeneratedAt
+ }),
+ 'field-068':Object.freeze({
   frontageSide:'unknown',frontageFacing:'unknown',frontageConfidence:'unresolved',
   frontageBasis:'official-address-point-not-found',frontageRelation:'address-not-verified',
   unitResolution:'not-applicable',footprintCandidate:false,
