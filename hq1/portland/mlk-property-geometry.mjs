@@ -1,0 +1,156 @@
+// Build 025 — correlate official address points, taxlots and building footprints.
+// Footprint geometry can support a frontage candidate, but cannot establish the physical doorway.
+export const mlkPropertyGeometrySources=Object.freeze({
+ buildingFootprints:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48',
+ taxlots:'https://www.portlandmaps.com/arcgis/rest/services/Public/Taxlots/MapServer/0',
+ coordinateSystem:'EPSG:4326'
+});
+function props(feature){return feature?.properties??feature?.attributes??{};}
+function clean(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');}
+function polygonRings(geometry){
+ if(!geometry)return [];
+ if(geometry.type==='Polygon')return geometry.coordinates??[];
+ if(geometry.type==='MultiPolygon')return (geometry.coordinates??[]).flat();
+ if(Array.isArray(geometry.rings))return geometry.rings;
+ return [];
+}
+function ringCentroid(ring){
+ if(!Array.isArray(ring)||ring.length<4)return null;
+ let area2=0,cx=0,cy=0;
+ for(let i=0;i<ring.length-1;i++){
+  const [x1,y1]=ring[i],[x2,y2]=ring[i+1],cross=x1*y2-x2*y1;
+  area2+=cross;cx+=(x1+x2)*cross;cy+=(y1+y2)*cross;
+ }
+ if(Math.abs(area2)<1e-14)return null;
+ return {lon:cx/(3*area2),lat:cy/(3*area2),area:Math.abs(area2/2)};
+}
+function largestPolygonCentroid(geometry){
+ const centers=polygonRings(geometry).map(ringCentroid).filter(Boolean).sort((a,b)=>b.area-a.area);
+ return centers[0]??null;
+}
+function localVector(a,b,latitude){
+ const cos=Math.cos(latitude*Math.PI/180);
+ return {x:(b[0]-a[0])*111320*cos,y:(b[1]-a[1])*110540};
+}
+function nearestLine(point,centerlines){
+ const lat=point.lat*Math.PI/180,cos=Math.cos(lat);
+ let best=null;
+ for(const feature of centerlines??[]){
+  const p=props(feature),name=clean(p.STREETNAME??p.FULL_NAME??p.NAME),prefix=clean(p.PREFIX??p.STR_PREDIR),type=clean(p.FTYPE??'');
+  if(!(name.includes('MARTINLUTHERKING')||name==='MLK')||(prefix&&prefix!=='NE')||(type&&type!=='BLVD'))continue;
+  const g=feature.geometry,lines=g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:Array.isArray(g?.paths)?g.paths:[];
+  for(const line of lines)for(let i=1;i<line.length;i++){
+   const a={x:(line[i-1][0]-point.lon)*111320*cos,y:(line[i-1][1]-point.lat)*110540};
+   const b={x:(line[i][0]-point.lon)*111320*cos,y:(line[i][1]-point.lat)*110540};
+   const vx=b.x-a.x,vy=b.y-a.y,len2=vx*vx+vy*vy;
+   if(!len2)continue;
+   const t=Math.max(0,Math.min(1,-(a.x*vx+a.y*vy)/len2));
+   const q={x:a.x+t*vx,y:a.y+t*vy},dx=-q.x,dy=-q.y,distance=Math.hypot(dx,dy);
+   const length=Math.sqrt(len2),nx=vy>=0?vx/length:-vx/length,ny=vy>=0?vy/length:-vy/length;
+   if(Math.abs(ny)<0.5)continue;
+   const east=ny*dx-nx*dy;
+   if(!best||distance<best.distance)best={distance,side:east>=0?'east':'west',centerlineId:p.OBJECTID??p.LOCALID??null,segment:[line[i-1],line[i]]};
+  }
+ }
+ return best;
+}
+function hasParallelBoulevardEdge(geometry,centerlines,maxDistance=28){
+ const rings=polygonRings(geometry);
+ for(const ring of rings)for(let i=1;i<ring.length;i++){
+  const edge=localVector(ring[i-1],ring[i],(ring[i-1][1]+ring[i][1])/2),elen=Math.hypot(edge.x,edge.y);
+  if(!elen)continue;
+  const midpoint=[(ring[i-1][0]+ring[i][0])/2,(ring[i-1][1]+ring[i][1])/2];
+  const point={lon:midpoint[0],lat:midpoint[1]},nearest=nearestLine(point,centerlines);
+  if(!nearest||nearest.distance>maxDistance)continue;
+  const center=localVector(nearest.segment[0],nearest.segment[1],point.lat),clen=Math.hypot(center.x,center.y);
+  if(!clen)continue;
+  const alignment=Math.abs((edge.x*center.x+edge.y*center.y)/(elen*clen));
+  if(alignment>=0.85)return {supported:true,edgeDistanceMeters:Number(nearest.distance.toFixed(2)),alignment:Number(alignment.toFixed(3))};
+ }
+ return {supported:false,edgeDistanceMeters:null,alignment:null};
+}
+function matchTaxlot(addressMatch,taxlots){
+ const id=clean(addressMatch?.taxlotId);
+ if(!id)return null;
+ const matches=(taxlots??[]).filter(feature=>{
+  const p=props(feature);
+  return clean(p.STATE_ID)===id||clean(p.PROPERTYID)===id;
+ });
+ return matches.length===1?matches[0]:null;
+}
+export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprints=[],taxlots=[],centerlines=[]}={}){
+ if(!addressMatch||!['gis-mlk-address-and-centerline-verified','gis-address-point-near-mlk-centerline'].includes(addressMatch.matchStatus)){
+  return Object.freeze({matchStatus:'address-point-side-match-required',buildingId:null,frontageCandidate:false});
+ }
+ const taxlot=matchTaxlot(addressMatch,taxlots),taxlotProps=taxlot?props(taxlot):null;
+ const taxlotId=addressMatch.taxlotId;
+ let candidates=(buildingFootprints??[]).filter(feature=>{
+  const p=props(feature);
+  return clean(p.STATE_ID)===clean(taxlotId)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
+ });
+ const requestedNumber=String(record?.address??'').match(/^\s*(\d{1,6})/)?.[1];
+ if(candidates.length>1&&requestedNumber){
+  const byAddress=candidates.filter(feature=>String(props(feature).BLDG_ADDR??'').match(/^\s*(\d{1,6})/)?.[1]===requestedNumber);
+  if(byAddress.length)candidates=byAddress;
+ }
+ if(candidates.length!==1)return Object.freeze({
+  matchStatus:candidates.length?'ambiguous-building-footprint':'building-footprint-not-found',
+  buildingId:null,taxlotId,taxlotMatched:Boolean(taxlot),candidateCount:candidates.length,
+  frontageCandidate:false,cornerPlacement:'unverified'
+ });
+ const building=candidates[0],p=props(building),centroid=largestPolygonCentroid(building.geometry);
+ if(!centroid)return Object.freeze({
+  matchStatus:'building-footprint-has-no-usable-polygon',buildingId:p.BLDG_ID??null,
+  taxlotId,taxlotMatched:Boolean(taxlot),frontageCandidate:false,cornerPlacement:'unverified'
+ });
+ const side=nearestLine(centroid,centerlines);
+ if(!side||side.distance>60)return Object.freeze({
+  matchStatus:'building-footprint-not-near-mlk',buildingId:p.BLDG_ID??null,
+  taxlotId,taxlotMatched:Boolean(taxlot),buildingCentroid:[centroid.lon,centroid.lat],
+  centerlineDistanceMeters:side?.distance??null,frontageCandidate:false,cornerPlacement:'unverified'
+ });
+ const edge=hasParallelBoulevardEdge(building.geometry,centerlines);
+ const addressSide=addressMatch.frontageSide;
+ const sideConsistent=addressSide===side.side;
+ return Object.freeze({
+  matchStatus:'building-footprint-correlated',
+  buildingId:p.BLDG_ID??null,buildingName:p.BLDG_NAME??null,buildingAddress:p.BLDG_ADDR??null,
+  buildingUse:p.BLDG_USE??null,stories:p.NUM_STORY??null,yearBuilt:p.YEAR_BUILT??null,
+  taxlotId,taxlotMatched:Boolean(taxlot),taxlotFeatureId:taxlotProps?.OBJECTID??null,
+  buildingCentroid:[Number(centroid.lon.toFixed(7)),Number(centroid.lat.toFixed(7))],
+  buildingSideOfMlk:side.side,addressPointSideOfMlk:addressSide,sideConsistent,
+  centerlineDistanceMeters:Number(side.distance.toFixed(2)),
+  frontageCandidate:edge.supported&&sideConsistent,
+  frontageEvidence:edge.supported?'building-footprint-edge-parallel-to-mlk-centerline':'no-parallel-mlk-edge-detected',
+  parallelEdgeDistanceMeters:edge.edgeDistanceMeters,edgeAlignment:edge.alignment,
+  cornerPlacement:'footprint-and-side established; entrance orientation and corner quadrant still require imagery or field confirmation'
+ });
+}
+async function fetchLayer(url,fetchImpl){
+ const features=[];let offset=0;
+ for(let page=0;page<30;page++){
+  const query=new URL(url+'/query');
+  const params={where:'1=1',outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'500',orderByFields:'OBJECTID',geometry:'-122.68,45.51,-122.62,45.61',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'};
+  for(const [key,value] of Object.entries(params))query.searchParams.set(key,value);
+  const response=await fetchImpl(query);
+  if(!response.ok)throw new Error('Portland GIS property request failed: '+response.status+' '+url);
+  const data=await response.json();
+  if(data.error)throw new Error('Portland GIS property query error: '+JSON.stringify(data.error));
+  const pageFeatures=data.features??[];features.push(...pageFeatures);
+  if(!data.exceededTransferLimit&&pageFeatures.length<500)break;
+  if(!pageFeatures.length)break;
+  offset+=pageFeatures.length;
+ }
+ return features;
+}
+export async function fetchMlkPropertyGeometry(fetchImpl=globalThis.fetch){
+ if(typeof fetchImpl!=='function')throw new Error('A fetch implementation is required to retrieve Portland GIS property geometry.');
+ const [buildingFootprints,taxlots]=await Promise.all([
+  fetchLayer(mlkPropertyGeometrySources.buildingFootprints,fetchImpl),
+  fetchLayer(mlkPropertyGeometrySources.taxlots,fetchImpl)
+ ]);
+ return Object.freeze({
+  retrievedAt:new Date().toISOString(),sources:mlkPropertyGeometrySources,
+  buildingFootprints:Object.freeze(buildingFootprints),taxlots:Object.freeze(taxlots)
+ });
+}
