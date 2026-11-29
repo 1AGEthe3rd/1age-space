@@ -15,6 +15,9 @@ export function deriveMlkFrontage(address){
 }
 
 export function formatMlkFrontage(frontage){
+ if(frontage?.frontageConfidence==='gis-verified-side-of-mlk-only'){
+  return frontage.frontageSide.toUpperCase()+' side of MLK · verified from nearby side-street address point; MLK frontage not proven';
+ }
  if(frontage?.frontageConfidence==='gis-verified-mlk-address-point'){
   let detail='verified from City address point and MLK centerline';
   if(frontage.unitResolution==='parent-address-only-suite-unverified')detail+='; suite not verified';
