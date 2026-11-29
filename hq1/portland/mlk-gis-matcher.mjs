@@ -43,7 +43,8 @@ function pointGeometry(feature){
 function isMlkCenterline(feature){
  const p=props(feature), prefix=clean(p.PREFIX??p.STR_PREDIR);
  const name=clean(p.STREETNAME??p.FULL_NAME??p.NAME);
- return (!prefix||prefix==='NE')&&(name.includes('MARTINLUTHERKING')||name==='MLK');
+ const type=clean(p.FTYPE??p.TYPE_NAME);
+ return (!prefix||prefix==='NE')&&(name.includes('MARTINLUTHERKING')||name==='MLK')&&(!type||type==='BLVD'||type==='BOULEVARD');
 }
 function linesFromGeometry(geometry){
  if(!geometry)return [];
@@ -52,12 +53,24 @@ function linesFromGeometry(geometry){
  if(Array.isArray(geometry.paths))return geometry.paths;
  return [];
 }
-function nearestMlkCenterlineSide(point,centerlines,maxDistanceMeters=75){
+function rangeContains(number,low,high){
+ const n=Number(number),a=Number(String(low??'').trim()),b=Number(String(high??'').trim());
+ if(!Number.isFinite(n)||!Number.isFinite(a)||!Number.isFinite(b)||a===0&&b===0)return false;
+ return n>=Math.min(a,b)&&n<=Math.max(a,b);
+}
+function segmentAddressRangeMatches(number,properties){
+ const left=rangeContains(number,properties.LEFTADD1,properties.LEFTADD2);
+ const right=rangeContains(number,properties.RGTADD1,properties.RGTADD2);
+ if(!properties.LEFTADD1&&!properties.LEFTADD2&&!properties.RGTADD1&&!properties.RGTADD2)return true;
+ return left||right;
+}
+function nearestMlkCenterlineSide(point,centerlines,addressNumber,maxDistanceMeters=75){
  const latRad=point.lat*Math.PI/180,cos=Math.cos(latRad);
  let best=null;
  for(const feature of centerlines??[]){
-  if(!isMlkCenterline(feature))continue;
-  const id=props(feature).OBJECTID??props(feature).LOCALID??null;
+  const attributes=props(feature);
+  if(!isMlkCenterline(feature)||!segmentAddressRangeMatches(addressNumber,attributes))continue;
+  const id=attributes.OBJECTID??attributes.LOCALID??null;
   for(const line of linesFromGeometry(feature.geometry)){
    for(let i=1;i<line.length;i++){
     const a={x:(Number(line[i-1][0])-point.lon)*111320*cos,y:(Number(line[i-1][1])-point.lat)*110540};
@@ -93,7 +106,7 @@ export function matchMlkAddressToGis(record,{addressPoints=[],centerlines=[]}={}
   matchStatus:'address-point-has-no-wgs84-geometry',frontageSide:'unknown',
   frontageConfidence:'unresolved',cornerPlacement:'unverified',matchedAddressPointCount:1
  });
- const side=nearestMlkCenterlineSide(point,centerlines);
+ const side=nearestMlkCenterlineSide(point,centerlines,parseRequestedAddress(requested).number);
  const p=props(feature);
  if(side.frontageSide==='unknown')return Object.freeze({
   matchStatus:'centerline-not-found-near-address-point',frontageSide:'unknown',
@@ -119,14 +132,14 @@ async function fetchLayer(url,where,fetchImpl){
  const features=[];let offset=0;
  for(let page=0;page<20;page++){
   const query=new URL(url+'/query');
-  for(const [key,value] of Object.entries({where,outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'500',orderByFields:'OBJECTID'}))query.searchParams.set(key,value);
+  for(const [key,value] of Object.entries({where,outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'200',orderByFields:'OBJECTID'}))query.searchParams.set(key,value);
   const response=await fetchImpl(query);
   if(!response.ok)throw new Error('Portland GIS request failed: '+response.status+' '+url);
   const data=await response.json();
   if(data.error)throw new Error('Portland GIS query error: '+JSON.stringify(data.error));
   const pageFeatures=data.features??[];
   features.push(...pageFeatures);
-  if(!data.exceededTransferLimit&&pageFeatures.length<500)break;
+  if(!data.exceededTransferLimit&&pageFeatures.length<200)break;
   if(!pageFeatures.length)break;
   offset+=pageFeatures.length;
  }
