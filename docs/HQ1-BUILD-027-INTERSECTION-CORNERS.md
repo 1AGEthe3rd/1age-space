@@ -22,3 +22,6 @@ No geographic coordinate is converted into a compressed HQ1 scene coordinate in 
 
 ## Safety and publication
 This is an isolated review branch stacked on the HQ1 Build 019–026 review branch. No merge, deployment, production-scene movement, DNS, property acquisition, leasing, or real-world outreach is included.
+
+## Release validation
+The main-target release gate runs the combined World test suite and Chromium browser smoke against the merged Builds 019–026 baseline plus this corner-classification update. Review the resulting screenshots before merging this build.
