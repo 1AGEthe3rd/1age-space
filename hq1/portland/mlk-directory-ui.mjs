@@ -23,6 +23,10 @@ export function mountMlkCorridorDirectory(){
  function mapUrl(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);}
  function gisPointUrl(item){return Array.isArray(item.coordinates)?'https://www.google.com/maps?q='+item.coordinates[1]+','+item.coordinates[0]:null;}
  function frontageDetail(item){
+  if(item.frontageConfidence==='gis-verified-side-of-mlk-only'){
+   if(item.footprintCandidate)return 'Side-street address point is on this side of MLK and the building has an edge parallel to the boulevard; this does not prove the business entrance or frontage is on MLK.';
+   return 'Side-street address point is on this side of MLK; the business frontage on MLK is not proven.';
+  }
   if(item.frontageConfidence==='gis-verified-mlk-address-point'){
    if(item.footprintCandidate)return 'City address point, taxlot and building footprint align; a building edge runs parallel to MLK. Exact doorway and corner entrance still need imagery or field confirmation.';
    if(item.footprintStatus==='building-footprint-not-near-mlk')return 'A building record was found for the taxlot, but its footprint is not near MLK; no MLK-facing frontage is inferred.';
@@ -59,7 +63,12 @@ export function mountMlkCorridorDirectory(){
     const card=make('article','',section);make('h3',item.name,card);
     make('p',item.addressHint||'Address not supplied — locate and verify',card);
     make('p',item.category+' · '+item.statusLabel,card);
-    if(item.addressHint)make('p',formatMlkFrontage(deriveMlkFrontage(item.addressHint)),card);
+    if(item.addressHint){
+     const frontage={...deriveMlkFrontage(item.addressHint),...(mlkGisVerification[item.id]??mlkGisUnresolved[item.id]??{})};
+     make('p',formatMlkFrontage(frontage),card);
+     make('p',frontageDetail(frontage),card);
+     const gisUrl=gisPointUrl(frontage);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
+    }
     if(item.notes)make('p',item.notes,card);
     if(item.addressHint&&item.mapEligible)addLink(card,'Open map',mapUrl(item.name+' '+item.addressHint));
    }
