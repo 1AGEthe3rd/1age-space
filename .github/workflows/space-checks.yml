@@ -14,3 +14,5 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: node --check space/app.js
       - run: node --check space/viewer.js
+      - run: node --check hq1/hq1.mjs
+      - run: node --check hq1/visual-quality.mjs
