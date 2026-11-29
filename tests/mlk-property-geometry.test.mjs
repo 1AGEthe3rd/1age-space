@@ -68,3 +68,13 @@ test('selects the uniquely nearest footprint when a taxlot has multiple building
  assert.equal(result.buildingId,'BLDG-1');
  assert.equal(result.buildingSelectionBasis,'nearest-building-centroid-to-official-address-point');
 });
+
+test('uses the taxlot prefix embedded in the official building ID when state IDs differ',()=>{
+ const addressMatch={...sideMatch,taxlotId:'1N1E23BB  -22600',coordinates:[-122.6598,45.565]};
+ const building={...footprint,properties:{...footprint.properties,BLDG_ID:'1N1E23BB-22600-B1',STATE_ID:'1N1E23BB  22000'}};
+ const parcel={...taxlot,properties:{...taxlot.properties,STATE_ID:'1N1E23BB  22600'}};
+ const result=matchMlkBuildingFootprint({address:'420 NE Mason St'},addressMatch,{buildingFootprints:[building],taxlots:[parcel],centerlines:[centerline]});
+ assert.equal(result.matchStatus,'building-footprint-correlated');
+ assert.equal(result.buildingId,'1N1E23BB-22600-B1');
+ assert.equal(result.taxlotMatched,true);
+});
