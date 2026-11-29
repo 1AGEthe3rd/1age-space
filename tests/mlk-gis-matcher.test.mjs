@@ -85,3 +85,10 @@ test('live collection fetch scopes address points to the corridor envelope and r
  assert.ok(centerlineUrl);
  assert.match(centerlineUrl.searchParams.get('where'),/MARTIN LUTHER KING/);
 });
+
+test('official street-name record without Jr still matches the requested MLK Jr address',()=>{
+ const noJr={...address(3532,-122.6599),properties:{...address(3532,-122.6599).properties,STR_NAME:'MARTIN LUTHER KING'}};
+ const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd, Portland, OR'},{addressPoints:[noJr],centerlines:[line]});
+ assert.equal(result.frontageSide,'east');
+ assert.equal(result.matchStatus,'gis-mlk-address-and-centerline-verified');
+});
