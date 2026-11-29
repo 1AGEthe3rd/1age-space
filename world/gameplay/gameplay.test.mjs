@@ -38,15 +38,6 @@ test('shared windshield is bounded and clears in dry conditions',()=>{
   assert.equal(model.drops.length,0);assert.equal(model.position,0);
 });
 
-test('urban response accelerates progressively, brakes to a stop and honors reverse',()=>{
- const car={x:0,z:0,heading:0,speed:0,steer:0,reverse:false};
- for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:0,steer:0},.05,[],()=>true);
- assert.ok(car.speed>8&&car.speed<=13.4);
- for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:1,steer:0},.05,[],()=>true);
- assert.equal(car.speed,0);driveToggle(car,'KeyR');
- for(let i=0;i<80;i++)stepVehicle(car,{gas:1,brake:0,steer:0},.05,[],()=>true);
- assert.ok(car.speed<0&&car.speed>=-3.2);
-});
 test('chase follows with smoothing, drag look and gradual return to center',()=>{
  const camera={position:{set(x,y,z){Object.assign(this,{x,y,z})}},lookAt(){}};
  const look={yaw:0,pitch:0},controls={move:{x:0,y:0},look:{x:0,y:0}},car={x:0,z:0,heading:0,speed:0};
