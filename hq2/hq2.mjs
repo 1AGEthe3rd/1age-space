@@ -4,11 +4,16 @@ import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {createMetro} from './metro.mjs';
 import {exitDestination,airportUrl,TRANSFER} from './metro-network.mjs';
 import {suites,createInterior} from './interiors.mjs';
+import {treasurySuite} from './treasury-model.mjs';
+import {createTreasuryInterior} from './treasury-interior.mjs';
+import {harborSuites,harborZone} from './harbor-model.mjs';
+import {createHarborScene} from './harbor-scene.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
 import {makeTile,segmentDistance,updateWater,cityRoadMaterials} from './streets.mjs';
 import {intersectionSigns,nearestIntersection} from './signs.mjs';
+import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from './downtown-preview.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -62,8 +67,10 @@ function tileKeys(x,z) {
 function loadTile(key) {
   if (requested.has(key)) return requested.get(key);
   if (tiles.has(key)||performance.now()<(failures.get(key)||0)) return;
-  const task=json(`geography/${key}.json`).then(data=>{
+  const local=downtownTile(key);
+  const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
     const tile=makeTile(data,designs,true);
+    if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
     tiles.set(key,tile);
     scene.add(tile.group);
     if(tileCenter) setVisibility(...tileCenter);
@@ -190,7 +197,7 @@ function populateList() {
   }
   if(!list.childElementCount) label('p','No matching places.',list);
 }
-let indoor=null, streetPose;
+let indoor=null, streetPose, railReturn=null;
 const rooms=new Map();
 let adultConfirmed=false;
 function requestDispensaryEntry(suite) {
@@ -243,6 +250,8 @@ function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
   if(exit==='airport'){location.assign(airportUrl);return;}
+  if(exit==='alexandria-station-preview'){enterSuite(harborSuites.alexandriaStation,{fromMetro:true});return;}
+  if(exit==='capital-one-arena'){indoor=null;current=null;nearby.hidden=true;$('#rail-actions').hidden=true;$('#map-button').hidden=false;$('#exit-suite').hidden=true;arrive(record('gallery-place-street'));return;}
   indoor=null;current=null;nearby.hidden=true;
   $('#rail-actions').hidden=true;
   $('#map-button').hidden=false;
@@ -258,7 +267,8 @@ function updateMetro() {
   $('h1').textContent=metro.riding?'Next · '+metro.next:metro.name;
   $('#current-street').textContent=metro.lineName+' · Virtual service';
   $('#exit-suite').hidden=!metro.atStreet;
-  $('#exit-suite').textContent=exitDestination(metro.line,metro.name)==='airport'?'Enter virtual airport':'Return to street';
+  const destination=exitDestination(metro.line,metro.name);
+  $('#exit-suite').textContent=destination==='airport'?'Enter virtual airport':destination==='alexandria-station-preview'?'Exit to King Street preview':destination==='capital-one-arena'?'Exit to Gallery Place street':'Return to street';
   $('#rail-transfer').hidden=!metro.transfer;
   if(metro.transfer)$('#rail-transfer').textContent='Transfer to '+(metro.transfer==='yellow'?'Yellow':'Green')+' Line';
   $('#rail-actions').hidden=false;
@@ -277,12 +287,14 @@ function boardMetro() {
   yaw=metro.aboard?0:-.72;pitch=0;
   renderer.domElement.focus();updateMetro();
 }
-function enterSuite(suite) {
+function enterSuite(suite,{fromMetro=false}={}) {
   if(suite.type==='dispensary'&&!adultConfirmed) return requestDispensaryEntry(suite);
   driver?.suspend();
   details.close();
-  streetPose={position:camera.position.clone(),yaw,pitch,moving};
-  if(!rooms.has(suite)) rooms.set(suite,createInterior(suite));
+  if(indoor&&!(fromMetro&&indoor===metro))return;
+  if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
+  else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
+  if(!rooms.has(suite)) rooms.set(suite,harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -291,26 +303,36 @@ function enterSuite(suite) {
   $('h1').textContent=suite.title;
   $('#map-button').hidden=true;
   $('#exit-suite').hidden=false;
-  $('#exit-suite').textContent='Return to street';
+  $('#exit-suite').textContent=railReturn?'Return to Metro':'Return to street';
   renderer.domElement.focus();
 }
 function exitSuite() {
   if(!indoor) return;
   if(indoor===metro) return leaveMetro();
+  if(railReturn){const row=railReturn;railReturn=null;enterMetro(row);return;}
   indoor=null; current=null; nearby.hidden=true;
   camera.position.copy(streetPose.position);
   ({yaw,pitch,moving}=streetPose);
   $('#map-button').hidden=false;
   $('#exit-suite').hidden=true;
-  $('h1').textContent='Historic Anacostia';
+  $('h1').textContent=streetPose.title;
+  $('#current-street').textContent=streetPose.street;$('#current-street').hidden=streetPose.streetHidden;
   lastNearby=0;
   renderer.domElement.focus();
+}
+function changeHarborZone(zone){
+  if(!indoor?.harborZone||!harborSuites[zone])return;
+  const suite=harborSuites[zone];if(!rooms.has(suite))rooms.set(suite,createHarborScene(zone));
+  details.close();indoor=rooms.get(suite);camera.position.set(0,1.68,indoor.spawn);yaw=0;pitch=0;current=null;nearby.hidden=true;keys.clear();
+  $('h1').textContent=suite.title;$('#current-street').textContent=suite.address+' · Schematic preview';renderer.domElement.focus();
 }
 function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
   if(target.userData.pickup) return pickupPreview();
+  if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.rail){label('button','Enter King St–Old Town Yellow Line',body).onclick=()=>{railReturn=null;enterMetro(record('king-street-metro'));};}else if(st.target){label('p',st.description||'Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);if(st.practice){const a=link('Open free practice preview (21+)','./harbor-practice/',body);a.target='_blank';a.rel='noopener noreferrer';}details.showModal();return;}
+  if(target.userData.exhibit){const exhibit=target.userData.exhibit;$('#place-title').textContent=exhibit.title;const body=$('#place-details');body.replaceChildren();label('p',exhibit.description,body);link('Currency research and public references','./treasury-research/',body);details.showModal();return;}
   const app=target.userData.application;
   $('#place-title').textContent='1AGE '+app.name;
   const body=$('#place-details');
@@ -370,6 +392,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
@@ -378,6 +401,12 @@ function showPlace(row) {
       entry.className='detail-button';
       entry.onclick=()=>enterSuite(suite);
     }
+    if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
+    if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
+    if(row.id==='old-town-alexandria')label('button','Enter Old Town waterfront preview',body).onclick=()=>enterSuite(harborSuites.alexandria);
+    if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
+    if(row.id==='mgm-national-harbor'){label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);link('Independent free practice table (21+ preview)','./harbor-practice/',body);}
+    if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {
@@ -418,7 +447,7 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
     position=candidates.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>surface(a,b)!==null);
     if(!position) {status.textContent='This arrival is temporarily unavailable.';return;}
   }
-  $('h1').textContent=position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
+  $('h1').textContent=inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
@@ -540,7 +569,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})
@@ -548,7 +577,7 @@ function frame(now) {
       nearby.hidden=!current;
       if(current) nearby.textContent=doorSuites.has(current)?'Enter '+doorSuites.get(current).title:record(current)?.name||'Place details';
       const corner=nearestIntersection(intersections,camera.position.x,camera.position.z);
-      const name=corner?.blades.map(blade=>blade.label).join(' / ')||'';
+      const name=inDowntown(camera.position.x,camera.position.z)?'Gallery Place · Street preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
       const street=$('#current-street');
       if(street.textContent!==name) street.textContent=name;
       street.hidden=!name;
@@ -631,7 +660,7 @@ async function start() {
     json('geography/index.json'),json('designs.json'),json('../space/data/dmv.json'),json('../space/data/catalog.json'),
     json('geography/intersections.json'),
   ]);
-  geography=geo;
+  geography={...geo,tiles:[...geo.tiles,...downtownTiles],districtBounds:[...geo.districtBounds,downtownBounds]};
   designs=style;
   intersections=streetData;
   destinations=new Map(region.destinations.map(row=>[row.id,{...row,sourceUrl:region.sources[row.source]}]));
@@ -681,6 +710,7 @@ async function start() {
   signposts=intersectionSigns(intersections);
   scene.add(signposts);
   Object.values(designs).forEach(design=>design.signs.forEach(makeStorefrontSign));
+  downtownSigns.forEach(makeStorefrontSign);
 
   ray=new THREE.Raycaster();
   bind(renderer.domElement);
