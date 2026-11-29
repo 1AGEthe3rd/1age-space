@@ -23,6 +23,7 @@
 ## Intersection-side example
 - Providence — 420 NE Mason St matched an official side-street address point east of the MLK centerline. This establishes the address point's east side of MLK only; it does not prove the business entrance or frontage is on MLK.
 - The field-note directory now displays this as a side-street GIS match, not as a direct MLK storefront.
+- NorthLeftChef's 5601 NE MLK HQ1-reserved target is mapped on the west side, with a building-footprint frontage candidate. This is location evidence only; real-world acquisition remains pending and GIS data does not establish ownership or occupancy.
 
 ## Selected verified sides
 - West side: L'Atelier Yaffe, Burgerville, Harder Day Coffee, Portland Cà Phê, ZAAP, Kee's #Loaded Kitchen, Lalibela, Javan Imports, Miss'ipi Chefs, Natural Grocers, Vanport Square, Popeyes, Starbucks, Park the Carts.
