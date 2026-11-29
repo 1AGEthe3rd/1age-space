@@ -1,7 +1,7 @@
 # HQ1 Build 026 — Live MLK frontage verification snapshot
 
 ## Retrieval
-- Generated: 2026-11-29T03:11:36Z
+- Generated: 2026-11-29T03:18:34Z
 - Source: City of Portland PortlandMaps ArcGIS REST services
 - Address points: Property layer 47
 - NE MLK geocoding centerlines: Transportation layer 1412
