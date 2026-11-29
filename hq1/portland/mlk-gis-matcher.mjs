@@ -36,7 +36,7 @@ function streetNameMatches(actualValue,parsed){
  if(actual.includes(requested)||stripJr(actual).includes(stripJr(requested)))return true;
  return parsed.isMlk&&(actual.includes('MARTINLUTHERKING')||actual==='MLK');
 }
-function exactAddressFeatureMatch(requested,feature){
+function exactAddressFeatureMatch(requested,feature,{allowParentAddress=false}={}){
  const p=props(feature), parsed=parseRequestedAddress(requested);
  if(!parsed.number||!parsed.streetName||!parsed.prefix)return false;
  const number=String(p.ADD_NUM_CH??p.ADD_NUM??'').replace(/\.0$/,'');
@@ -46,7 +46,7 @@ function exactAddressFeatureMatch(requested,feature){
  if(number!==parsed.number||prefix!==parsed.prefix||!streetNameMatches(street,parsed))return false;
  if(parsed.streetType&&type&&type!==parsed.streetType)return false;
  const unit=String(p.UNIT_VALUE??'').trim();
- if(parsed.unit)return clean(unit)===clean(parsed.unit);
+ if(parsed.unit)return clean(unit)===clean(parsed.unit)||(allowParentAddress&&!unit);
  return !unit;
 }
 function pointGeometry(feature){
@@ -109,11 +109,19 @@ function nearestMlkCenterlineSide(point,centerlines,addressNumber,{maxDistanceMe
 export function matchMlkAddressToGis(record,{addressPoints=[],centerlines=[]}={}){
  const requested=record?.address??record?.addressHint??'';
  const parsed=parseRequestedAddress(requested);
- const candidates=addressPoints.filter(feature=>exactAddressFeatureMatch(requested,feature));
+ let candidates=addressPoints.filter(feature=>exactAddressFeatureMatch(requested,feature));
+ let unitResolution=parsed.unit?'exact-suite-required':'not-applicable';
+ if(!candidates.length&&parsed.unit){
+  const parentCandidates=addressPoints.filter(feature=>exactAddressFeatureMatch(requested,feature,{allowParentAddress:true}));
+  if(parentCandidates.length===1){
+   candidates=parentCandidates;
+   unitResolution='parent-address-only-suite-unverified';
+  }
+ }
  if(candidates.length!==1)return Object.freeze({
   matchStatus:candidates.length?'ambiguous-address-point':'address-point-not-found',
   frontageSide:'unknown',frontageConfidence:'unresolved',cornerPlacement:'unverified',
-  matchedAddressPointCount:candidates.length
+  matchedAddressPointCount:candidates.length,unitResolution
  });
  const feature=candidates[0],point=pointGeometry(feature);
  if(!point||!Number.isFinite(point.lon)||!Number.isFinite(point.lat))return Object.freeze({
@@ -138,6 +146,7 @@ export function matchMlkAddressToGis(record,{addressPoints=[],centerlines=[]}={}
   frontageBasis:'city-address-point-relative-to-city-mlk-centerline',
   frontageConfidence:parsed.isMlk?'gis-verified-mlk-address-point':'gis-verified-side-of-mlk-only',
   frontageRelation:parsed.isMlk?'addressed-on-mlk':'nearby-intersection-or-side-street-address; MLK frontage not proven',
+  unitResolution,
   cornerPlacement:'requires-taxlot-building-footprint-and-entrance-verification',
   addressPointId:p.OBJECTID??p.ADDRESS_ID??null,
   taxlotId:p.TLID??null,
