@@ -8,7 +8,7 @@ function address(number,lon,unit=''){
 }
 test('GIS address point east of northbound MLK centerline resolves east frontage',()=>{
  const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd, Portland, OR'},{addressPoints:[address(3532,-122.6599)],centerlines:[line]});
- assert.equal(result.matchStatus,'gis-address-point-and-centerline-verified');
+ assert.equal(result.matchStatus,'gis-mlk-address-and-centerline-verified');
  assert.equal(result.frontageSide,'east');
  assert.equal(result.frontageFacing,'west');
  assert.equal(result.taxlotId,'TAXLOT-1');
