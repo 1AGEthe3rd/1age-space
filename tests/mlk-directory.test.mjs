@@ -3,6 +3,7 @@ import test from 'node:test';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryStats} from '../hq1/portland/mlk-directory.mjs';
 import {mlkGisVerificationSummary,mlkGisVerification,mlkGisUnresolved} from '../hq1/portland/mlk-gis-verification.mjs';
 import {mlkFieldNotes} from '../hq1/portland/mlk-field-notes.mjs';
+import {mlkGisCorners,mlkGisCornerSummary} from '../hq1/portland/mlk-gis-corners.mjs';
 
 test('first-pass MLK business inventory has unique IDs and address-level records',()=>{
  assert.ok(mlkBusinesses.length>=20);
@@ -52,4 +53,12 @@ test('GIS snapshot covers address-bearing field notes and intersection-side addr
  assert.match(intersection.frontageRelation,/MLK frontage not proven/);
  const unresolved=mlkFieldNotes.find(x=>x.id==='field-045');
  assert.equal(mlkGisUnresolved['field-045'].frontageSide,'unknown');
+});
+
+test('directory records carry verified intersection corner candidates without changing side-of-MLK data',()=>{
+ assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').addressQuadrant,'unknown');
+ assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').frontageSide,'east');
+ assert.equal(mlkGisCorners['field-078'].addressQuadrant,'SE');
+ assert.equal(mlkGisCorners['field-078'].buildingQuadrant,'SE');
+ assert.equal(mlkGisCornerSummary.radiusMeters,50);
 });
