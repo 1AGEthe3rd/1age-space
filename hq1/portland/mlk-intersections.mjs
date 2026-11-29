@@ -1,6 +1,6 @@
 // Build 027 — determine which intersection corner contains an address point.
 // Uses City centerline geometry; this is not a doorway or legal frontage determination.
-const clean=value=>String(value??'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const clean=value=>String(value??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const props=feature=>feature?.properties??feature?.attributes??{};
 function lines(geometry){
  if(!geometry)return [];
