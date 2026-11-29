@@ -18,7 +18,7 @@ function parseRequestedAddress(value){
  const number=text.match(/^\s*(\d{1,6})\b/);
  const unit=text.match(/(?:#|\bUNIT\s*)([A-Z0-9-]+)\b/i);
  const prefix=text.match(/\b(NE|NW|SE|SW|N|S|E|W)\b/i)?.[1]??'';
- const streetPart=text.replace(/^\s*\d{1,6}\s*/,'').replace(/\b(?:UNIT|APT|SUITE|STE|#)\s*[A-Z0-9-]+\b/ig,'').replace(/\b(?:PORTLAND|OREGON|OR)\b.*$/i,'').replace(/\b\d{5}(?:-\d{4})?\b/g,'').trim();
+ const streetPart=text.replace(/^\s*\d{1,6}\s*/,'').replace(/(?:\b(?:UNIT|APT|SUITE|STE)\s*|#)\s*[A-Z0-9-]+\b/ig,'').replace(/\b(?:PORTLAND|OREGON|OR)\b.*$/i,'').replace(/\b\d{5}(?:-\d{4})?\b/g,'').trim();
  const tokens=streetPart.split(/\s+/).filter(Boolean);
  const prefixIndex=tokens.findIndex(token=>clean(token)===clean(prefix));
  const afterPrefix=prefixIndex>=0?tokens.slice(prefixIndex+1):tokens;
