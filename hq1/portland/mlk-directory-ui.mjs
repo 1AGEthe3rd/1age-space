@@ -19,6 +19,16 @@ export function mountMlkCorridorDirectory(){
  for(const [value,label] of actions){const b=make('button',label,filters);b.type='button';b.setAttribute('aria-pressed',String(mode===value));b.onclick=()=>{mode=value;for(const child of filters.children)child.setAttribute('aria-pressed',String(child.textContent===labelFor(mode)));render();};}
  function labelFor(value){return actions.find(x=>x[0]===value)?.[1]??'';}
  function mapUrl(q){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);}
+ function gisPointUrl(item){return Array.isArray(item.coordinates)?'https://www.google.com/maps?q='+item.coordinates[1]+','+item.coordinates[0]:null;}
+ function frontageDetail(item){
+  if(item.frontageConfidence==='gis-verified-mlk-address-point'){
+   if(item.footprintCandidate)return 'City address point, taxlot and building footprint align; a building edge runs parallel to MLK. Exact doorway and corner entrance still need imagery or field confirmation.';
+   if(item.buildingId)return 'City address point and building footprint agree on this side; a parallel MLK-facing building edge was not confirmed.';
+   return 'City address point and MLK centerline confirm the side; building footprint is not yet correlated.';
+  }
+  if(item.frontageConfidence==='unresolved')return 'No unique official address point was confirmed. No side has been assigned.';
+  return 'Address-number parity is an inference only; exact parcel, corner and entrance still need verification.';
+ }
  function addLink(parent,label,url){const a=make('a',label,parent);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
  function render(){
   results.replaceChildren();
@@ -30,7 +40,8 @@ export function mountMlkCorridorDirectory(){
    for(const item of rows){
     const card=make('article','',section);make('h3',item.name,card);make('p',item.address,card);make('p',item.category+' · '+item.zone,card);
     make('p',formatMlkFrontage(item),card);
-    make('p','Corner quadrant and actual doorway require parcel/building-footprint verification; address parity alone does not place an intersection corner.',card);
+    make('p',frontageDetail(item),card);
+    const gisUrl=gisPointUrl(item);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
     make('p','Directory candidate — confirm current operating status and details.',card);
     addLink(card,'Open map',mapUrl(item.name+' '+item.address));
     if(item.source&&!item.source.includes('google.com/maps/search'))addLink(card,'Source / website',item.source);
@@ -57,7 +68,10 @@ export function mountMlkCorridorDirectory(){
     const card=make('article','',section);make('h3',item.address,card);
     make('p',item.area+' · '+item.type+' · '+item.asking,card);
     make('p',item.notes,card);
+    make('p',formatMlkFrontage(item),card);
+    make('p',frontageDetail(item),card);
     make('p','Advertised for lease — not confirmed vacant or currently available. Contact listing source to verify.',card);
+    const gisUrl=gisPointUrl(item);if(gisUrl)addLink(card,'Open verified GIS address point',gisUrl);
     addLink(card,'Open map',mapUrl(item.address));addLink(card,'View listing source',item.source);
    }
    if(!rows.length&&mode==='space')make('p','No matching advertised-space records.',section);
