@@ -92,3 +92,10 @@ test('official street-name record without Jr still matches the requested MLK Jr 
  assert.equal(result.frontageSide,'east');
  assert.equal(result.matchStatus,'gis-mlk-address-and-centerline-verified');
 });
+
+test('uses a unique parent building address point when suite-level GIS address is absent',()=>{
+ const parent=address(5020,-122.6599,'');
+ const result=matchMlkAddressToGis({address:'5020 NE Martin Luther King Jr Blvd #4B, Portland, OR'},{addressPoints:[parent],centerlines:[line]});
+ assert.equal(result.frontageSide,'east');
+ assert.equal(result.unitResolution,'parent-address-only-suite-unverified');
+});
