@@ -52,13 +52,15 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
    box(plaza,side*24.2,6.1,z,.18,.14,3.5,'#c8c5bb');
   }
   // A restrained, readable location sign: original text panel, no team or sponsor marks.
-  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=128;
-  const signContext=signCanvas.getContext('2d');signContext.fillStyle='#152a35';signContext.fillRect(0,0,1024,128);
-  signContext.fillStyle='#e7e3d8';signContext.font='600 46px system-ui';signContext.textAlign='center';signContext.textBaseline='middle';
-  signContext.fillText('WASHINGTON ARENA  ·  1AGE VIRTUAL REVIEW',512,64,980);
-  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
-  const signMesh=new T.Mesh(new T.PlaneGeometry(22,2.75),new T.MeshBasicMaterial({map:signTexture,side:T.DoubleSide}));
-  signMesh.position.set(0,11.55,22.16);plaza.add(signMesh);
+  if(typeof document!=='undefined'){
+   const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=128;
+   const signContext=signCanvas.getContext('2d');signContext.fillStyle='#152a35';signContext.fillRect(0,0,1024,128);
+   signContext.fillStyle='#e7e3d8';signContext.font='600 46px system-ui';signContext.textAlign='center';signContext.textBaseline='middle';
+   signContext.fillText('WASHINGTON ARENA  ·  1AGE VIRTUAL REVIEW',512,64,980);
+   const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
+   const signMesh=new T.Mesh(new T.PlaneGeometry(22,2.75),new T.MeshBasicMaterial({map:signTexture,side:T.DoubleSide}));
+   signMesh.position.set(0,11.55,22.16);plaza.add(signMesh);
+  }else box(plaza,0,11.55,22.16,22,2.75,.10,'#152a35');
   // Public forecourt details: low planters, benches, bollards and pedestrian lighting.
   for(const x of [-18,18]){
    box(plaza,x,.48,32,4.2,.96,2.0,'#6d7771');
