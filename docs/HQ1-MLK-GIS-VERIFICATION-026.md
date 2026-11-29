@@ -20,7 +20,7 @@
 - 2 address records remain unresolved: the SDBA directory address did not match an official MLK address point, and the 2805–2817 listing is an address range with a suite-level address point rather than a verified exact suite.
 
 ## Selected verified sides
-- West side: L'Atelier Yaffe, Burgerville, Harder Day Coffee, ZAAP, Kee's #Loaded Kitchen, Lalibela, Javan Imports, Miss'ipi Chefs, Natural Grocers, Vanport Square, Popeyes, Starbucks, Park the Carts.
+- West side: L'Atelier Yaffe, Burgerville, Harder Day Coffee, Portland Cà Phê, ZAAP, Kee's #Loaded Kitchen, Lalibela, Javan Imports, Miss'ipi Chefs, Natural Grocers, Vanport Square, Popeyes, Starbucks, Park the Carts.
 - East side: Spirit of 77, Sparky's Pizza, Le Bontemps, Yaad Style, openHAUS parent address, Retro Game Bar, MLK Auto Sales.
 - The advertised-space entries inherit the verified physical address point for their building. Multiple listings at 1211 NE MLK refer to one address point and one correlated building footprint, not three separate buildings.
 
