@@ -3,13 +3,15 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {makeTile,segmentDistance} from '../hq2/streets.mjs';
 import {searchProperties} from '../space/catalog.mjs';
+import {downtownTiles,downtownTile} from '../hq2/downtown-preview.mjs';
 
 const load=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
-const geo=load('../hq2/geography/index.json');
+const baseGeo=load('../hq2/geography/index.json');
+const geo={...baseGeo,tiles:[...baseGeo.tiles,...downtownTiles]};
 const designs=load('../hq2/designs.json');
 const region=load('../space/data/dmv.json');
 const catalog=load('../space/data/catalog.json');
-const tiles=geo.tiles.map(id=>makeTile(load('../hq2/geography/'+id+'.json'),designs,false));
+const tiles=geo.tiles.map(id=>makeTile(downtownTiles.includes(id)?downtownTile(id):load('../hq2/geography/'+id+'.json'),designs,false));
 const properties=catalog.properties.filter(p=>p.protection?.zoneId==='hq2');
 
 test('every active arrival is on land or a pedestrian deck and outside the building shells',()=>{

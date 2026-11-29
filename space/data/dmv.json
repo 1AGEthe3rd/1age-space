@@ -82,7 +82,18 @@
     "therapy-mlk": "https://abca.dc.gov/service/find-medical-cannabis-retailer",
     "green-line": "https://www.wmata.com/content/dam/wmata-com/maps/system-map-rail.pdf",
     "navy-yard-west": "https://www.wmata.com/initiatives/plans/upload/Navy-Yard-Final_Report_Memo_2016-04-07.pdf",
-    "yellow-line": "https://www.wmata.com/ridertools/line/yellow"
+    "yellow-line": "https://www.wmata.com/ridertools/line/yellow",
+    "capital-one-arena": "https://www.capitalonearena.com/plan-your-visit/directions-parking",
+    "bep-visitor": "https://www.bep.gov/visitor-centers/washington-dc-tour-and-visitor-center",
+    "friendship-archway": "https://planning.dc.gov/page/chinatown-public-realm-plan",
+    "national-harbor-official": "https://www.nationalharbor.com/about/",
+    "mgm-national-harbor": "https://www.nationalharbor.com/directory/mgm-national-harbor-hotels/",
+    "harbor-waterfront": "https://www.nationalharbor.com/things-to-do/waterfront-district/",
+    "harbor-transport": "https://www.nationalharbor.com/about/getting-here/",
+    "alexandria-transit": "https://www.alexandriava.gov/GettingAround",
+    "king-street-trolley": "https://www.alexandriava.gov/public-transportation/king-street-trolley",
+    "alexandria-waterfront": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-1-10",
+    "wilson-bridge": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-11-19"
   },
   "destinations": [
     {
@@ -275,7 +286,10 @@
       "name": "National Harbor",
       "district": "Prince George’s County",
       "cityId": "us-md-prince-georges",
-      "kind": "neighborhood"
+      "kind": "neighborhood",
+      "address": "165 Waterfront Street, National Harbor, Maryland",
+      "source": "national-harbor-official",
+      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route."
     },
     {
       "id": "rosslyn",
@@ -296,7 +310,9 @@
       "name": "Old Town Alexandria",
       "district": "Alexandria",
       "cityId": "us-va-alexandria",
-      "kind": "neighborhood"
+      "kind": "neighborhood",
+      "source": "alexandria-waterfront",
+      "statusNote": "Original schematic waterfront preview; surveyed streets and buildings pending."
     },
     {
       "id": "anacostia-house",
@@ -515,6 +531,198 @@
       "source": "yellow-line",
       "railStop": "Ronald Reagan Washington National Airport",
       "railLine": "yellow"
+    },
+    {
+      "id": "capital-one-arena",
+      "name": "Capital One Arena",
+      "address": "601 F Street NW",
+      "district": "Gallery Place · Chinatown",
+      "cityId": "us-dc-washington",
+      "kind": "sporting venue",
+      "source": "capital-one-arena",
+      "statusNote": "Original virtual arena and geographically anchored schematic street preview. No surveyed dimensions, affiliation or live media.",
+      "arrival": [
+        -2841,
+        -3359
+      ],
+      "lookAt": [
+        -2838,
+        -3362
+      ]
+    },
+    {
+      "id": "gallery-place-green",
+      "name": "Gallery Place · Green Line",
+      "district": "Chinatown · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station",
+      "source": "green-line",
+      "railStop": "Gallery Place",
+      "railLine": "green",
+      "statusNote": "Compressed virtual platform; surrounding streets are not reconstructed."
+    },
+    {
+      "id": "archives-green",
+      "name": "Archives · Green Line",
+      "district": "Penn Quarter · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station",
+      "source": "green-line",
+      "railStop": "Archives",
+      "railLine": "green",
+      "statusNote": "Compressed virtual platform; surrounding streets are not reconstructed."
+    },
+    {
+      "id": "gallery-place-street",
+      "name": "Gallery Place · Street preview",
+      "district": "Chinatown · Downtown Washington",
+      "cityId": "us-dc-washington",
+      "kind": "station entrance",
+      "source": "green-line",
+      "arrival": [
+        -2861,
+        -3487
+      ],
+      "lookAt": [
+        -2850,
+        -3487
+      ],
+      "statusNote": "Approximate review geometry. Metro entrance marker connects to the Green Line."
+    },
+    {
+      "id": "bep-visitor-center",
+      "name": "Bureau of Engraving and Printing · Visitor Center",
+      "address": "14th and C Streets SW",
+      "district": "Southwest Washington · National Mall",
+      "cityId": "us-dc-washington",
+      "kind": "landmark",
+      "source": "bep-visitor",
+      "protectionZoneId": "dc-federal-landmarks",
+      "statusNote": "Public education reference; virtual exterior and visitor center not built. Independent of 1AGE Treasury. No access to restricted areas."
+    },
+    {
+      "id": "friendship-archway",
+      "name": "Chinatown Friendship Archway",
+      "address": "7th and H Streets NW",
+      "district": "Gallery Place · Chinatown",
+      "cityId": "us-dc-washington",
+      "kind": "landmark",
+      "source": "friendship-archway",
+      "arrival": [
+        -2861,
+        -3491
+      ],
+      "lookAt": [
+        -2850,
+        -3500
+      ],
+      "statusNote": "Public landmark in schematic downtown preview; detailed arch reconstruction pending."
+    },
+    {
+      "id": "mgm-national-harbor",
+      "name": "MGM National Harbor",
+      "address": "101 MGM National Avenue, Oxon Hill, Maryland",
+      "kind": "resort and casino landmark",
+      "source": "mgm-national-harbor",
+      "statusNote": "Real-world resort record with independent 1AGE resort concept; no MGM affiliation, replica or monetary wagering.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-waterfront",
+      "name": "National Harbor Waterfront District",
+      "kind": "waterfront district",
+      "source": "harbor-waterfront",
+      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-capital-wheel",
+      "name": "The Capital Wheel",
+      "kind": "attraction",
+      "source": "national-harbor-official",
+      "statusNote": "Miniature landmark preview; ride not implemented.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "harbor-gaylord",
+      "name": "Gaylord National Resort",
+      "kind": "hotel and convention center",
+      "source": "national-harbor-official",
+      "statusNote": "Resort exterior and public spaces planned.",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland"
+    },
+    {
+      "id": "potomac-yard-metro",
+      "name": "Potomac Yard · Yellow Line",
+      "kind": "station",
+      "source": "yellow-line",
+      "statusNote": "Compressed virtual platform only.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "Potomac Yard",
+      "railLine": "yellow"
+    },
+    {
+      "id": "braddock-road-metro",
+      "name": "Braddock Road · Yellow Line",
+      "kind": "station",
+      "source": "yellow-line",
+      "statusNote": "Compressed virtual platform only.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "Braddock Road",
+      "railLine": "yellow"
+    },
+    {
+      "id": "king-street-metro",
+      "name": "King St–Old Town · Yellow Line",
+      "kind": "station",
+      "source": "alexandria-transit",
+      "statusNote": "Compressed platform connected to schematic station approach.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia",
+      "railStop": "King St-Old Town",
+      "railLine": "yellow"
+    },
+    {
+      "id": "alexandria-market-square",
+      "name": "Market Square",
+      "kind": "landmark",
+      "source": "king-street-trolley",
+      "statusNote": "Planned civic square and trolley destination.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "alexandria-union-station",
+      "name": "Alexandria Union Station",
+      "kind": "station",
+      "source": "alexandria-transit",
+      "statusNote": "Planned intercity rail connection.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "jones-point-park",
+      "name": "Jones Point Park",
+      "kind": "park",
+      "source": "wilson-bridge",
+      "statusNote": "Planned public waterfront trail.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "woodrow-wilson-bridge",
+      "name": "Woodrow Wilson Bridge",
+      "kind": "bridge",
+      "source": "wilson-bridge",
+      "statusNote": "Planned I-95/I-495 road and trail connection, not drivable yet.",
+      "cityId": "us-va-alexandria",
+      "district": "Alexandria, Virginia"
     }
   ],
   "connections": [
@@ -547,6 +755,49 @@
         "Anacostia Drive SE",
         "Anacostia Riverwalk Trail"
       ]
+    },
+    {
+      "id": "gallery-place-arena-walk-preview",
+      "from": "gallery-place-street",
+      "to": "capital-one-arena",
+      "mode": "walking",
+      "status": "schematic-preview",
+      "via": [
+        "7th Street NW",
+        "F Street NW"
+      ],
+      "bidirectional": true
+    },
+    {
+      "id": "national-harbor-alexandria-water-taxi",
+      "from": "national-harbor",
+      "to": "old-town-alexandria",
+      "mode": "water-taxi",
+      "status": "planned",
+      "source": "harbor-transport",
+      "bidirectional": true
+    },
+    {
+      "id": "king-street-corridor",
+      "from": "king-street-metro",
+      "to": "old-town-alexandria",
+      "mode": "scene-transition",
+      "status": "schematic-preview",
+      "source": "king-street-trolley",
+      "bidirectional": true
+    },
+    {
+      "id": "wilson-bridge-regional",
+      "from": "jones-point-park",
+      "to": "national-harbor",
+      "via": [
+        "Woodrow Wilson Bridge",
+        "I-95/I-495"
+      ],
+      "mode": "road",
+      "status": "planned",
+      "source": "wilson-bridge",
+      "bidirectional": true
     }
   ]
 }
