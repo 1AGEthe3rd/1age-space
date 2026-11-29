@@ -12,5 +12,5 @@ export function transitLinks(query=''){
  {name:roseQuarter.name,description:'MAX transfers · official transit center details',url:'?rail=red&station=rose-quarter-tc',terms:'rose quarter max rail bus moda center'},
  {name:'Interstate/Rose Quarter',description:'Yellow Line station',url:'?rail=yellow&station=interstate-rose-quarter',terms:'rose quarter max yellow rail'},
  {name:'Line 6 — MLK bus',description:'Compressed passenger simulation · selected official schedule timepoints',url:'./portland/bus/',terms:'bus trimet mlk martin luther king alberta jubitz jantzen beach'}
- ].filter(r=>!q||q.split(/\\s+/).every(t=>(r.name+' '+r.terms).toLowerCase().includes(t)));
+ ].filter(r=>!q||q.split(/\s+/).every(t=>(r.name+' '+r.terms).toLowerCase().includes(t)));
 }
