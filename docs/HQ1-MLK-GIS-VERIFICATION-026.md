@@ -28,7 +28,8 @@
 - “GIS verified side” means a City address point is matched to a nearby NE MLK Boulevard centerline and its east/west side is calculated from actual geometry. It is stronger than address parity.
 - “MLK frontage candidate” additionally requires a taxlot/building-footprint correlation, agreement between address-point and building sides, and a building edge roughly parallel to the MLK centerline.
 - A frontage candidate does not prove the business entrance or door faces MLK. Corner buildings may use an entrance on the side street.
-- For openHAUS, the City data supplies the parent address point; suite #4B is not separately verified in the active address point dataset.
+- For openHAUS, the City data supplies the parent address point and a matching building footprint; suite #4B is not separately verified in the active address point dataset.
+- For Miss'ipi Chefs, the address point is on the west side of MLK, but the associated building record is roughly 342 metres from the boulevard. Do not treat that building as the MLK storefront or claim a frontage candidate.
 - For SDBA, the supplied 6607 NE MLK address was not found. Nearby same-number addresses are on other streets; do not assign a side until the official address is corrected.
 - For 2805–2817, an official address point exists for 2805 NE MLK #1, but the advertised range does not establish which suite is being offered. Keep the range unresolved.
 
