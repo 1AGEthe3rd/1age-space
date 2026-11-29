@@ -28,7 +28,9 @@ export function mountMlkCorridorDirectory(){
    const section=make('section','',results);
    make('h3','Businesses and destinations · '+rows.length,section);
    for(const item of rows){
-    const card=make('article','',section);make('h3',item.name,card);make('p',item.address,card);make('p',item.category+' · '+item.zone,card);\n    make('p',formatMlkFrontage(item),card);\n    make('p','Corner quadrant and actual doorway require parcel/building-footprint verification; address parity alone does not place an intersection corner.',card);
+    const card=make('article','',section);make('h3',item.name,card);make('p',item.address,card);make('p',item.category+' · '+item.zone,card);
+    make('p',formatMlkFrontage(item),card);
+    make('p','Corner quadrant and actual doorway require parcel/building-footprint verification; address parity alone does not place an intersection corner.',card);
     make('p','Directory candidate — confirm current operating status and details.',card);
     addLink(card,'Open map',mapUrl(item.name+' '+item.address));
     if(item.source&&!item.source.includes('google.com/maps/search'))addLink(card,'Source / website',item.source);
@@ -41,7 +43,8 @@ export function mountMlkCorridorDirectory(){
    for(const item of rows){
     const card=make('article','',section);make('h3',item.name,card);
     make('p',item.addressHint||'Address not supplied — locate and verify',card);
-    make('p',item.category+' · '+item.statusLabel,card);\n    if(item.addressHint)make('p',formatMlkFrontage(deriveMlkFrontage(item.addressHint)),card);
+    make('p',item.category+' · '+item.statusLabel,card);
+    if(item.addressHint)make('p',formatMlkFrontage(deriveMlkFrontage(item.addressHint)),card);
     if(item.notes)make('p',item.notes,card);
     if(item.addressHint&&item.mapEligible)addLink(card,'Open map',mapUrl(item.name+' '+item.addressHint));
    }
