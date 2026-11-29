@@ -1,4 +1,6 @@
 import {albertaBlocks,eastSidewalkRuns} from './portland/alberta-blocks.mjs';
+import {buildAlbertaBusStops} from './portland/bus-stops.mjs';
+import {buildAlbertaCrossingAccess} from './portland/alberta-accessibility.mjs';
 import * as THREE from '../space/shared/three.module.js';
 
 function surfaceTexture(paint) {
@@ -160,7 +162,16 @@ export function buildStreet({ box, sign, scene, material }) {
     const middle=side>0?eastSidewalkRuns():[[-26.75,68.5]];
     for (const [z,length] of [[-72.5,3],...middle,[23.5,10]]) {
       box(side*8.9,.04,z,5.8,.08,length,concrete);
-      box(side*6,.08,z,.19,.13,length,'#b0a89b');
+      // Keep the curb continuous except for the two modeled crossing openings.
+      const curbStart=z-length/2, curbEnd=z+length/2;
+      const openings=[6.4,19.6].map(c=>[Math.max(curbStart,c-1.25),Math.min(curbEnd,c+1.25)])
+        .filter(([a,b])=>b>a).sort((a,b)=>a[0]-b[0]);
+      let cursor=curbStart;
+      for(const [gapStart,gapEnd] of openings){
+        if(gapStart>cursor)box(side*6,.08,(cursor+gapStart)/2,.19,.13,gapStart-cursor,'#b0a89b');
+        cursor=Math.max(cursor,gapEnd);
+      }
+      if(curbEnd>cursor)box(side*6,.08,(cursor+curbEnd)/2,.19,.13,curbEnd-cursor,'#b0a89b');
     }
     for (let z=-72; z<7; z+=2.3) if (Math.abs(z+66)>5 && (side<0 || albertaBlocks.every(r=>Math.abs(z-r.z)>r.halfWidth))) box(side*8.9,.082,z,5.68,.006,.018,'#9f998a');
     for (const z of [6.5,19.5]) box(side*6.8,.084,z,1.36,.025,.82,'#bb8e60');
@@ -241,6 +252,8 @@ export function buildStreet({ box, sign, scene, material }) {
     alberta.rotation.y=Math.PI/2;
     sign('NE MARTIN LUTHER KING JR BLVD',scene,x,3.85,7,2.66,{background:'#326249'});
   }
+  buildAlbertaCrossingAccess({box});
+  buildAlbertaBusStops({box,sign,scene});
 }
 
 export function buildWorkroom({ box, sign, scene, material }) {

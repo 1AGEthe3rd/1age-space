@@ -1,3 +1,16 @@
+import {javanReviewViews} from './portland/javan-visuals.mjs';
+import {demoFleet} from './portland/demo-fleet.mjs';
+import {createVan} from './portland/van.mjs';
+import {plazaReviewViews} from './portland/plaza-survey.mjs';
+import {mountUrbanKingdom} from './portland/urban-kingdom-ui.mjs';
+import {buildUrbanKingdomRoom} from './portland/urban-kingdom-room.mjs';
+import {mountOpenhausInfo} from './portland/openhaus-info-ui.mjs';
+import {mountJavanCatalog} from './portland/javan-catalog-ui.mjs';
+import {mountRadio} from './portland/nlc-radio-ui.mjs';
+import {buildOpenhausRadioRoom} from './portland/openhaus-radio-room.mjs';
+import {buildJavanInterior} from './portland/javan-interior.mjs';
+import {mountMerchantPlaces} from './portland/merchant-places-ui.mjs';
+import {mountMlkCorridorDirectory} from './portland/mlk-directory-ui.mjs';
 import { buildOpenhaus } from './portland/openhaus.mjs';
 import {portlandSky} from './portland/weather.mjs';
 import {buildAlbertaBlocks} from './portland/alberta-blocks.mjs';
@@ -38,6 +51,8 @@ function renderDistrict() {
   let yaw = start.heading, pitch = 0;
   const view = search.get('view');
   const previewCameras = {
+    ...plazaReviewViews,
+    ...javanReviewViews,
     sumner: {position:[-4,2.35,-17],target:[18,2.3,-24]},
     church: {position:[-4,2.25,-79],target:[18,2.2,-89]},
     killingsworth: {position:[-2,2.6,-49],target:[4,2.5,-70]},
@@ -46,6 +61,8 @@ function renderDistrict() {
     street: { position:[-4.6,2.14,6.35], target:[-1.4,2.05,-30] },
     nnb: { position:[-.8,2.65,-30.3], target:[-12.1,2.48,-31] },
     northleftchef: { position:[-6.8,2.8,-84.5], target:[-16.5,2.0,-95.2] },
+    plaza: {position:[11.4,2.2,7.4],target:[20.0,1.5,3.5]},
+    'plaza-frontage': {position:[29.6,2.4,8.1],target:[18.0,2.0,3.25]},
     alberta: { position:[10.7,2.20,15.3], target:[25.5,2.12,13.0] },
     workroom: { position:[-.8,2.61,-9.8], target:[-12.9,2.45,-14.1] },
   };
@@ -117,7 +134,7 @@ function renderDistrict() {
 
   const builder = { box, sign, scene, material };
   if (interior) {
-    interiorDoor = buildWorkroom(builder);
+    interiorDoor = interior.destination.interior==='javan' ? buildJavanInterior(builder,blockers) : interior.destination.interior==='nlc-radio' ? buildOpenhausRadioRoom(builder,blockers) : interior.destination.interior==='urban-merch' ? buildUrbanKingdomRoom(builder,blockers) : buildWorkroom(builder);
     document.querySelector('h1').textContent = interior.name;
     document.querySelector('header a').href = returnToVenue(interior);
     document.querySelector('header a').textContent = 'Return to HQ1';
@@ -130,11 +147,12 @@ function renderDistrict() {
     const killingsworthSignal=buildKillingsworth(builder);
     signals=seconds=>{albertaSignal(seconds);killingsworthSignal(seconds);};
     if (!preview) activities=createActivities(scene,camera,clear);
+    else if(Object.hasOwn(javanReviewViews,view))for(const p of demoFleet)createVan(scene,p.x,p.z,p.heading,p.color,p);
     for (const building of [...neighboringBuildings, ...jarrettBlock, ...churchFrontages, ...neighborhood.venues]) {
       if (building.appearance.style === 'nlc') {
         doorTargets.set(building.id, buildNorthLeftChefSite(builder));
       } else if (building.appearance.style === 'openhaus') {
-        buildOpenhaus(builder, building, blockers);
+        doorTargets.set('hq1-openhaus-radio',[buildOpenhaus(builder, building, blockers)]);
       } else {
         const door = buildFacade(builder, building);
         if (building.id) doorTargets.set(building.id, [door]);
@@ -239,6 +257,13 @@ function renderDistrict() {
     addEventListener('resize', renderPreview);
     return;
   }
+  mountMerchantPlaces();
+  mountMlkCorridorDirectory();
+  if(interior?.destination.interior==='javan')mountJavanCatalog();
+  if(interior?.destination.interior==='nlc-radio')mountOpenhausInfo();
+  if(interior?.destination.interior==='urban-merch')mountUrbanKingdom();
+  const radio=mountRadio(interior?.id??neighborhood.id);
+  for(const dialog of document.querySelectorAll('.merchant-places'))dialog.addEventListener('close',()=>{keys.clear();gamepad.reset();});
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
@@ -246,9 +271,11 @@ function renderDistrict() {
     const pad=gamepad.sample(pads,document.hasFocus() && !document.hidden);
     const updateWeather=()=>{
       const {x:wx,z:wz}=camera.position;
+      radio?.tick(wx,wz);
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
+    if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}

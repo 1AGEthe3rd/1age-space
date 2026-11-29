@@ -1,0 +1,6 @@
+# HQ1 merchant discovery 001 — review draft
+Base: 731006cddfc2435cbcb1d8816d91088988788c9d
+Adds first independent Javan Imports interior concept and merchant Places search. Urban Kingdom and Soul District Business Association are indexed as planned, without fabricated coordinates or arrival links. Sources are public official websites; no images or live inventory copied. All commerce and partnership claims are disabled.
+The original lot, fleet, road, transit and existing studio venues are unchanged. New showroom uses original low-poly geometry, not surveyed interiors. Founder field footage is needed to verify real frontage, position, access, dimensions and materials; record source, date, camera direction, confidence and reuse permissions. Avoid filming while driving; avoid identifiable bystanders and plates.
+Future work: authorized inventory feed and dated availability; safe closed-course off-road challenge using generic demo vehicles; apparel design challenge; local discovery quest; HQ2 Places adapter and shared 1AGE Search API. No real street racing, prize payments, merchant endorsement or automated outreach.
+Review gate: run node --test tests/*.test.mjs and existing CI; verify desktop, iPhone, controller, entrance/exit, modal movement and screenshots before merge.

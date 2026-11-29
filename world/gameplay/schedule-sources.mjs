@@ -4,6 +4,7 @@ export const worldScheduleSources=Object.freeze({
   'us-or-portland':Object.freeze({
     timeZone:'America/Los_Angeles',
     rail:{provider:'TriMet',format:'GTFS + GTFS-Realtime',documentation:'https://developer.trimet.org/GTFS.shtml',status:'not-connected'},
+    bus:{provider:'TriMet',format:'GTFS + GTFS-Realtime',documentation:'https://developer.trimet.org/GTFS.shtml',status:'not-connected'},
     airport:{code:'PDX',reference:'https://www.flypdx.com/flights/',status:'not-connected'}
   }),
   'us-dc-washington':Object.freeze({

@@ -1,3 +1,4 @@
+import {buildStationFixtures} from './station-fixtures.mjs';
 import {buildKenton,kentonStation,kentonWalkable} from './kenton.mjs';
 // Eight adjacent TriMet Yellow Line stations. Original compressed surface alignment.
 import * as T from '../../space/shared/three.module.js';
@@ -45,6 +46,7 @@ export function createYellowLine(stationId,line='yellow') {
     box(corridor,-1.7,.005,z,.34,.02,30,'#eac867');
     box(corridor,-4.3,3.55,z,4.4,.18,13,'#4d5c61');
     sign(corridor,stops[i],-4,2.35,z-8);
+    buildStationFixtures({box,sign,group:corridor,z,name:stops[i],rose:['Rose Quarter TC','Interstate/Rose Quarter'].includes(stops[i])});
     if(stops[i]==='N Lombard TC'){
       // Transfer shelter and paved bays beside the station.
       box(corridor,-12,-.72,z,10,.20,33,'#666b68');

@@ -28,5 +28,7 @@ test('plaza approach and through passage clear all new collision boxes',()=>{
   assert.ok(clear(stops.openhaus.x,stops.openhaus.z));
   for(let x=10;x<32;x+=.2) assert.ok(clear(x,4.1));
   assert.ok(!clear(building.position.x,building.position.z));
-  assert.ok(!clear(24.4,5.78));
+  assert.ok(!clear(24.4,4.87)); // storefront bench
+  assert.ok(clear(24.4,5.78)); // reclaimed open area
+  assert.ok(clear(29.1,5.78)); // no invented second table
 });
