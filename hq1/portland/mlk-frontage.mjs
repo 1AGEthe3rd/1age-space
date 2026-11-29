@@ -8,11 +8,9 @@ export function deriveMlkFrontage(address){
  if(!/\bNE\s+(?:Martin\s+Luther\s+King\s+Jr\.?|MLK)\s+(?:Blvd|Boulevard)\b/i.test(value))return Object.freeze({frontageSide:'unknown',frontageFacing:'unknown',frontageBasis:'not-an-mlk-address',frontageConfidence:'unresolved',cornerPlacement:'unverified'});
  const first=value.match(/^\s*(\d{1,6})\b/);
  if(!first)return Object.freeze({frontageSide:'unknown',frontageFacing:'unknown',frontageBasis:'missing-street-number',frontageConfidence:'unresolved',cornerPlacement:'unverified'});
- const range=value.match(/^\s*\d{1,6}\s*[–—-]\s*(\d{1,6})\b/);
- const numbers=[Number(first[1]),...(range?[Number(range[1])]:[])];
- const parities=new Set(numbers.map(n=>n%2));
- if(parities.size!==1)return Object.freeze({frontageSide:'unknown',frontageFacing:'unknown',frontageBasis:'mixed-parity-address-range',frontageConfidence:'unresolved',cornerPlacement:'requires-parcel-and-entrance-match'});
- const even=numbers[0]%2===0;
+ const range=value.match(/^\s*\d{1,6}\s*[–—-]\s*\d{1,6}\b/);
+ if(range)return Object.freeze({frontageSide:'unknown',frontageFacing:'unknown',frontageBasis:'address-range-needs-suite-match',frontageConfidence:'unresolved',cornerPlacement:'requires-parcel-and-entrance-match'});
+ const even=Number(first[1])%2===0;
  return Object.freeze({frontageSide:even?'east':'west',frontageFacing:even?'west':'east',frontageBasis:'portland-address-parity-rule',frontageConfidence:'address-inferred-not-gis-verified',cornerPlacement:'requires-parcel-and-entrance-match'});
 }
 
