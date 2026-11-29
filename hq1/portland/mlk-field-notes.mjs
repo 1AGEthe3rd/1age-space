@@ -1277,13 +1277,13 @@ export const mlkFieldNotes=Object.freeze([
   },
   {
     "id": "field-099",
-    "name": "NorthLeftChef — target location",
+    "name": "NorthLeftChef — HQ1 reserved target",
     "submittedName": "5601 NE MLK Jr Blvd — NorthLeftChef",
-    "category": "planned food / culinary venue",
+    "category": "HQ1 in-house venture / planned food venue",
     "addressHint": "5601 NE Martin Luther King Jr Blvd, Portland, OR 97211",
-    "notes": "Founder identifies this as the desired real-world NorthLeftChef location. The physical suites are reported empty and the founder wants to secure one. NorthLeftChef is represented at this address in 1AGE World / 1AGE Space, but real-world lease or purchase is NOT secured. Treat as target property, not an existing physical tenant. Confirm suite, availability, terms, and owner authorization.",
+    "notes": "HQ1 property-control rule: headquarters spaces are reserved for 1AGE and explicitly authorized in-house ventures; outside businesses may not lease, buy, claim, or take over HQ space. Founder designates 5601 as the intended NorthLeftChef HQ1 site. The physical space is reported empty and real-world acquisition is pending. In 1AGE World / 1AGE Space this is a planned in-house destination, not proof of real-world control. Confirm suite, owner, availability, terms, permitted use, and acquisition before representing it as secured.",
     "mapEligible": true,
-    "statusLabel": "NorthLeftChef target — real-world lease / purchase pending",
+    "statusLabel": "HQ1 reserved for NorthLeftChef — real-world acquisition pending",
     "recordStatus": "user-submitted-unverified",
     "source": "user-field-inventory-2026-11-28",
     "corridorScope": "MLK-corridor-or-nearby"
