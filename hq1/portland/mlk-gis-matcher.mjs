@@ -30,6 +30,12 @@ function parseRequestedAddress(value){
  const isMlk=normalizedName.includes('MARTINLUTHERKING')||normalizedName==='MLK';
  return {number:number?.[1]??null,unit:unit?.[1]??null,prefix:clean(prefix),streetName:normalizedName,streetType,isMlk};
 }
+function streetNameMatches(actualValue,parsed){
+ const actual=clean(actualValue),requested=parsed.streetName;
+ const stripJr=value=>value.replace(/JR$/,'');
+ if(actual.includes(requested)||stripJr(actual).includes(stripJr(requested)))return true;
+ return parsed.isMlk&&(actual.includes('MARTINLUTHERKING')||actual==='MLK');
+}
 function exactAddressFeatureMatch(requested,feature){
  const p=props(feature), parsed=parseRequestedAddress(requested);
  if(!parsed.number||!parsed.streetName||!parsed.prefix)return false;
@@ -37,7 +43,7 @@ function exactAddressFeatureMatch(requested,feature){
  const prefix=clean(p.STR_PREDIR??p.PREFIX);
  const street=clean(p.STR_NAME??p.STREETNAME??p.STR_NM_FUL??p.ADD_FULL);
  const type=clean(p.STR_TYPE_C??p.FTYPE??'');
- if(number!==parsed.number||prefix!==parsed.prefix||!street.includes(parsed.streetName))return false;
+ if(number!==parsed.number||prefix!==parsed.prefix||!streetNameMatches(street,parsed))return false;
  if(parsed.streetType&&type&&type!==parsed.streetType)return false;
  const unit=String(p.UNIT_VALUE??'').trim();
  if(parsed.unit)return clean(unit)===clean(parsed.unit);
