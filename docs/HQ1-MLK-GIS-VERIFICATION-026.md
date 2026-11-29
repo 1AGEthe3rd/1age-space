@@ -14,10 +14,15 @@
 - 21 of 22 business address candidates matched.
 - 9 of 10 advertised-space address candidates matched.
 - 27 building footprints correlated to address/taxlot records.
-- 23 records met the current building-edge-parallel-to-MLK frontage-candidate test.
+- 23 directory records met the current building-edge-parallel-to-MLK frontage-candidate test.
+- The expanded run also checked 45 founder field-note addresses: 43 matched, including 42 direct MLK addresses and one side-street/intersection address. The two unmatched field-note addresses remain unresolved.
 - 4 correlated footprints did not show a parallel MLK edge; their address-point side is still known, but direct MLK-facing frontage is not confirmed.
 - 1 correlated building footprint was not near enough to MLK to support a frontage claim.
 - 2 address records remain unresolved: the SDBA directory address did not match an official MLK address point, and the 2805–2817 listing is an address range with a suite-level address point rather than a verified exact suite.
+
+## Intersection-side example
+- Providence — 420 NE Mason St matched an official side-street address point east of the MLK centerline. This establishes the address point's east side of MLK only; it does not prove the business entrance or frontage is on MLK.
+- The field-note directory now displays this as a side-street GIS match, not as a direct MLK storefront.
 
 ## Selected verified sides
 - West side: L'Atelier Yaffe, Burgerville, Harder Day Coffee, Portland Cà Phê, ZAAP, Kee's #Loaded Kitchen, Lalibela, Javan Imports, Miss'ipi Chefs, Natural Grocers, Vanport Square, Popeyes, Starbucks, Park the Carts.
