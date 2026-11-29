@@ -22,8 +22,8 @@ test('spawn, walking corridor and interaction approaches remain clear',()=>{
   for(const [a,b,c,d] of plan.blocks)assert.equal(harborClear(zone,(a+b)/2,(c+d)/2),false);
  }
 });
-test('only independent practice table marker exists, no money action',()=>{
+test('unreviewed practice table is excluded from the public HQ2 scene',()=>{
  const stations=Object.values(layout).flatMap(x=>x.stations);
- assert.equal(stations.filter(s=>s.practice).length,1);
- assert.equal(stations.find(s=>s.practice).id,'practice');
+ assert.equal(stations.some(s=>s.practice),false);
+ assert.equal(stations.some(s=>s.id==='practice'),false);
 });
