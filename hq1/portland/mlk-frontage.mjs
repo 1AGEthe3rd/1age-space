@@ -15,6 +15,15 @@ export function deriveMlkFrontage(address){
 }
 
 export function formatMlkFrontage(frontage){
+ if(frontage?.frontageConfidence==='gis-verified-mlk-address-point'){
+  let detail='verified from City address point and MLK centerline';
+  if(frontage.unitResolution==='parent-address-only-suite-unverified')detail+='; suite not verified';
+  if(frontage.footprintCandidate)detail+='; building footprint supports MLK frontage';
+  else if(frontage.buildingId)detail+='; building found but MLK-facing edge not confirmed';
+  else detail+='; building footprint not confirmed';
+  return frontage.frontageSide.toUpperCase()+' side of MLK · '+detail;
+ }
+ if(frontage?.frontageConfidence==='unresolved')return 'MLK side unresolved — official address point or exact suite not confirmed';
  if(!frontage||frontage.frontageSide==='unknown')return 'MLK side not established — verify address point and parcel';
  return frontage.frontageSide.toUpperCase()+' side of MLK · inferred from Portland address numbering; verify exact parcel and entrance';
 }
