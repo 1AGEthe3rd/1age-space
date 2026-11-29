@@ -1,7 +1,7 @@
 import {formatMlkFrontage,deriveMlkFrontage} from './mlk-frontage.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
 import {mlkFieldNotes} from './mlk-field-notes.mjs';
-import {mlkGisVerificationGeneratedAt,mlkGisVerificationSummary} from './mlk-gis-verification.mjs';
+import {mlkGisVerificationGeneratedAt,mlkGisVerificationSummary,mlkGisVerification,mlkGisUnresolved} from './mlk-gis-verification.mjs';
 
 export function mountMlkCorridorDirectory(){
  const button=document.querySelector('#mlk-directory');
