@@ -82,8 +82,8 @@ try{
     await shot('treasury-hall');
     await open('/hq2/');
     await page.getByRole('button',{name:'Places',exact:true}).click();
-    await page.getByLabel('Find a place').fill('National Harbor');
-    await page.getByRole('button',{name:/National Harbor/}).click();
+    await page.getByLabel('Find a place').fill('National Harbor Waterfront District');
+    await page.getByRole('button',{name:/National Harbor Waterfront District/}).click();
     await page.getByRole('button',{name:'Enter waterfront preview'}).click();
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('National Harbor'));
     await shot('national-harbor');
