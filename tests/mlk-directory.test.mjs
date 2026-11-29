@@ -56,7 +56,8 @@ test('GIS snapshot covers address-bearing field notes and intersection-side addr
 });
 
 test('directory records carry verified intersection corner candidates without changing side-of-MLK data',()=>{
- assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').addressQuadrant,'unknown');
+ assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').addressQuadrant,undefined);
+ assert.equal(mlkGisCorners['yaad-style'],undefined);
  assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').frontageSide,'east');
  assert.equal(mlkGisCorners['field-078'].addressQuadrant,'SE');
  assert.equal(mlkGisCorners['field-078'].buildingQuadrant,'SE');
