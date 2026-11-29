@@ -240,7 +240,7 @@ export function buildStreet({ box, sign, scene, material }) {
     const alberta=sign('NE ALBERTA ST',scene,x,3.57,7,1.74,{background:'#326249'});
     alberta.rotation.y=Math.PI/2;
     sign('NE MARTIN LUTHER KING JR BLVD',scene,x,3.85,7,2.66,{background:'#326249'});
-  }
+  }  buildAlbertaBusStops({box,sign,scene});
 }
 
 export function buildWorkroom({ box, sign, scene, material }) {
