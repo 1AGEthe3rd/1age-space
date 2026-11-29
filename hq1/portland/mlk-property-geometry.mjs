@@ -86,12 +86,20 @@ function buildingAddressMatches(requested,buildingAddress){
  const a=parsedBuildingAddress(requested),b=parsedBuildingAddress(buildingAddress);
  return Boolean(a.number&&b.number===a.number&&a.streetName&&a.streetName===b.streetName);
 }
+function taxlotKey(value){
+ const parts=String(value??'').trim().split(/[^A-Z0-9]+/i).filter(Boolean);
+ if(parts.length>=2&&/^\d+$/.test(parts[parts.length-1])){
+  const suffix=String(Number(parts[parts.length-1]));
+  return clean(parts.slice(0,-1).join(''))+suffix;
+ }
+ return clean(value);
+}
 function matchTaxlot(addressMatch,taxlots){
- const id=clean(addressMatch?.taxlotId);
+ const id=taxlotKey(addressMatch?.taxlotId);
  if(!id)return null;
  const matches=(taxlots??[]).filter(feature=>{
   const p=props(feature);
-  return clean(p.STATE_ID)===id||clean(p.PROPERTYID)===id;
+  return taxlotKey(p.STATE_ID)===id||clean(p.PROPERTYID)===clean(addressMatch?.taxlotId);
  });
  return matches.length===1?matches[0]:null;
 }
@@ -103,7 +111,7 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
  const taxlotId=addressMatch.taxlotId;
  let candidates=(buildingFootprints??[]).filter(feature=>{
   const p=props(feature);
-  return clean(p.STATE_ID)===clean(taxlotId)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
+  return taxlotKey(p.STATE_ID)===taxlotKey(taxlotId)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
  });
  const parcelMatchCount=candidates.length;
  if(!candidates.length)candidates=(buildingFootprints??[]).filter(feature=>buildingAddressMatches(record?.address,props(feature).BLDG_ADDR));
@@ -111,6 +119,20 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
  if(candidates.length>1&&requestedNumber){
   const byAddress=candidates.filter(feature=>String(props(feature).BLDG_ADDR??'').match(/^\s*(\d{1,6})/)?.[1]===requestedNumber);
   if(byAddress.length)candidates=byAddress;
+ }
+ let buildingSelectionBasis='unique-taxlot-footprint';
+ if(candidates.length>1&&Array.isArray(addressMatch.coordinates)){
+  const origin={lon:Number(addressMatch.coordinates[0]),lat:Number(addressMatch.coordinates[1])};
+  const ranked=candidates.map(feature=>{
+   const centroid=largestPolygonCentroid(feature.geometry);
+   if(!centroid)return {feature,distance:Infinity};
+   const dx=(centroid.lon-origin.lon)*111320*Math.cos(origin.lat*Math.PI/180),dy=(centroid.lat-origin.lat)*110540;
+   return {feature,distance:Math.hypot(dx,dy)};
+  }).sort((a,b)=>a.distance-b.distance);
+  if(Number.isFinite(ranked[0]?.distance)&&ranked[1]&&ranked[1].distance-ranked[0].distance>2){
+   candidates=[ranked[0].feature];
+   buildingSelectionBasis='nearest-building-centroid-to-official-address-point';
+  }
  }
  if(candidates.length!==1)return Object.freeze({
   matchStatus:candidates.length?'ambiguous-building-footprint':'building-footprint-not-found',
@@ -140,6 +162,7 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
   buildingCentroid:[Number(centroid.lon.toFixed(7)),Number(centroid.lat.toFixed(7))],
   buildingSideOfMlk:side.side,addressPointSideOfMlk:addressSide,sideConsistent,
   centerlineDistanceMeters:Number(side.distance.toFixed(2)),
+  buildingSelectionBasis,
   frontageCandidate:edge.supported&&sideConsistent,
   frontageEvidence:edge.supported?'building-footprint-edge-parallel-to-mlk-centerline':'no-parallel-mlk-edge-detected',
   parallelEdgeDistanceMeters:edge.edgeDistanceMeters,edgeAlignment:edge.alignment,
