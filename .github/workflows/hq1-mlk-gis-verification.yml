@@ -1,5 +1,14 @@
 name: Verify HQ1 MLK GIS
 on:
+  push:
+    branches:
+      - feature/hq1-alberta-bus-stops-build-019-20261128
+    paths:
+      - 'hq1/portland/mlk-*.mjs'
+      - 'hq1/portland/mlk-directory.mjs'
+      - 'scripts/verify-mlk-gis.mjs'
+      - 'tests/mlk-*.test.mjs'
+      - '.github/workflows/hq1-mlk-gis-verification.yml'
   pull_request:
     paths:
       - 'hq1/portland/mlk-*.mjs'
