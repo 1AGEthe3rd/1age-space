@@ -42,3 +42,11 @@ test('property geometry fetch requests both official footprint and taxlot layers
  assert.ok(urls.some(url=>url.href.startsWith(mlkPropertyGeometrySources.taxlots+'/query')));
  for(const url of urls)assert.equal(url.searchParams.get('geometry'),'-122.666,45.52,-122.655,45.585');
 });
+
+test('falls back to exact building address when taxlot state IDs do not join',()=>{
+ const addressOnly={...footprint,properties:{...footprint.properties,STATE_ID:'OTHER-PARCEL'}};
+ const result=matchMlkBuildingFootprint({address:'420 NE Mason St'},sideMatch,{buildingFootprints:[addressOnly],taxlots:[],centerlines:[centerline]});
+ assert.equal(result.matchStatus,'building-footprint-correlated');
+ assert.equal(result.addressFallbackUsed,true);
+ assert.equal(result.frontageCandidate,true);
+});
