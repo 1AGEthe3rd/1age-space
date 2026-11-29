@@ -17,16 +17,61 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
  box(plaza,0,-.15,30,52,.3,24,'#8c9393');
  box(plaza,0,-.12,41,54,.24,5,'#353b40');
  if(facade==='urban'){
-  // Original stylized city-block frontage; no surveyed geometry or logo reproduction.
-  box(plaza,0,6.8,0,48,13.6,43,'#b3b2ac');
-  box(plaza,0,13.9,0,49,.7,44,'#64727d');
-  box(plaza,0,10.5,21.65,48,1.1,.45,accent);
-  for(let x=-22;x<=22;x+=4){
-   box(plaza,x,8.0,21.65,3.55,3.15,.12,'#3b5669');
-   box(plaza,x,6.1,21.82,.17,6.0,.25,'#d3d0c4');
+  // Original, independently designed downtown arena frontage; not a surveyed or affiliated replica.
+  box(plaza,0,6.8,0,48,13.6,43,'#a9aaa5');
+  box(plaza,0,13.9,0,49,.7,44,'#58656a');
+  box(plaza,0,14.35,0,46,.18,42,'#c6c4b9');
+  box(plaza,0,5.0,21.58,48,.42,.55,'#626e70');
+  box(plaza,0,10.55,21.62,48,.34,.55,accent);
+  box(plaza,0,12.85,21.62,48,.22,.55,'#d2cfc4');
+  // Recessed upper and lower window bays with stone piers and visible mullions.
+  for(const y of [7.45,10.0]){
+   for(let x=-20;x<=20;x+=5.7){
+    box(plaza,x,y,21.83,4.45,2.15,.16,'#263e4b');
+    box(plaza,x,y,21.94,4.12,1.84,.08,'#718d98');
+    box(plaza,x,y,22.01,.12,2.05,.12,'#d5d1c5');
+    box(plaza,x-2.05,y,22.01,.10,2.05,.12,'#d5d1c5');
+    box(plaza,x+2.05,y,22.01,.10,2.05,.12,'#d5d1c5');
+    box(plaza,x,y-1.0,22.01,4.2,.10,.12,'#d5d1c5');
+    box(plaza,x,y+1.0,22.01,4.2,.10,.12,'#d5d1c5');
+   }
   }
-  for(const side of [-1,1])for(let z=-19;z<20;z+=4)box(plaza,side*24.1,8,z,.12,3.1,3.5,'#456075');
-  for(const x of [-18,-12,12,18])box(plaza,x,2.6,21.72,4.9,4.7,.15,'#384e60');
+  // Tall glazed entrance, framed doors, canopy and broad public steps.
+  box(plaza,0,2.65,21.88,12.4,4.8,.25,'#344d5a');
+  box(plaza,0,2.55,22.06,10.9,4.2,.12,'#79929a');
+  for(const x of [-5.1,-3.4,-1.7,0,1.7,3.4,5.1])box(plaza,x,2.5,22.16,.10,4.0,.16,'#d5d1c5');
+  box(plaza,0,4.75,22.25,13.8,.34,2.5,accent);
+  box(plaza,0,4.45,23.42,13.8,.16,.18,'#d7d2c5');
+  for(let step=0;step<4;step++)box(plaza,0,.12+step*.12,25.2-step*.78,14,.24,1.35,'#b9b9b2');
+  for(const x of [-23,-17,-11,-5,5,11,17,23]){
+   box(plaza,x,7.8,22.04,.28,10.8,.34,'#d1cec3');
+   box(plaza,x,13.55,22.02,.62,.32,.42,'#59676b');
+  }
+  for(const side of [-1,1])for(let z=-18;z<19;z+=4){
+   box(plaza,side*24.12,8,z,.16,3.1,3.5,'#526a75');
+   box(plaza,side*24.2,6.1,z,.18,.14,3.5,'#c8c5bb');
+  }
+  // A restrained, readable location sign: original text panel, no team or sponsor marks.
+  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=128;
+  const signContext=signCanvas.getContext('2d');signContext.fillStyle='#152a35';signContext.fillRect(0,0,1024,128);
+  signContext.fillStyle='#e7e3d8';signContext.font='600 46px system-ui';signContext.textAlign='center';signContext.textBaseline='middle';
+  signContext.fillText('WASHINGTON ARENA  ·  1AGE VIRTUAL REVIEW',512,64,980);
+  const signTexture=new T.CanvasTexture(signCanvas);signTexture.colorSpace=T.SRGBColorSpace;
+  const signMesh=new T.Mesh(new T.PlaneGeometry(22,2.75),new T.MeshBasicMaterial({map:signTexture,side:T.DoubleSide}));
+  signMesh.position.set(0,11.55,22.16);plaza.add(signMesh);
+  // Public forecourt details: low planters, benches, bollards and pedestrian lighting.
+  for(const x of [-18,18]){
+   box(plaza,x,.48,32,4.2,.96,2.0,'#6d7771');
+   const shrub=new T.Mesh(new T.SphereGeometry(1,12,8),mat('#536f58'));shrub.scale.set(1.7,.62,.72);shrub.position.set(x,.98,32);plaza.add(shrub);
+   box(plaza,x,1.0,37,4.0,.18,1.0,'#536168');
+   for(const z of [36.5,37.5])box(plaza,x,1.42,z,3.7,.72,.12,'#8b9696');
+  }
+  for(const x of [-13,-9,-5,5,9,13])box(plaza,x,.52,27,.20,1.04,.20,'#48565a');
+  for(const x of [-23,23]){
+   const pole=new T.Mesh(new T.CylinderGeometry(.075,.12,7,10),mat('#4c5b60'));pole.position.set(x,3.5,35);plaza.add(pole);
+   box(plaza,x,7.0,35,.72,.18,.48,'#d7d2bd');
+   box(plaza,x,6.82,35,.54,.08,.34,'#f1dfb2');
+  }
  }else{
  ellipse(plaza,1,11,24,21,5.5,'#a9afb0');
  ellipse(plaza,1,1.4,25,22,11.4,'#6b7782');
