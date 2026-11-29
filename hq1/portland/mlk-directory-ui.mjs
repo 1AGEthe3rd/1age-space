@@ -1,6 +1,7 @@
 import {formatMlkFrontage,deriveMlkFrontage} from './mlk-frontage.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
 import {mlkFieldNotes} from './mlk-field-notes.mjs';
+import {mlkGisVerificationGeneratedAt,mlkGisVerificationSummary} from './mlk-gis-verification.mjs';
 
 export function mountMlkCorridorDirectory(){
  const button=document.querySelector('#mlk-directory');
@@ -10,6 +11,7 @@ export function mountMlkCorridorDirectory(){
  const make=(tag,value,parent)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;};
  make('h2','NE MLK Corridor Directory',dialog);
  make('p','A first-pass opportunity inventory for Portland’s MLK corridor. Public listings were checked '+mlkDirectoryCheckedAt+'. Confirm details with each business or broker before relying on them.',dialog);
+ make('p','City GIS frontage snapshot ('+mlkGisVerificationGeneratedAt+'): '+mlkGisVerificationSummary.businessAddressesMatched+'/'+mlkGisVerificationSummary.businessRecordsTotal+' business addresses and '+mlkGisVerificationSummary.advertisedSpacesMatched+'/'+mlkGisVerificationSummary.advertisedSpacesTotal+' advertised-space addresses matched; '+mlkGisVerificationSummary.buildingFootprintsCorrelated+' building footprints correlated and '+mlkGisVerificationSummary.mlkFrontageCandidates+' MLK frontage candidates. Doorways and corner entrances still require visual or field confirmation.',dialog);
  const close=make('button','Close',dialog);close.type='button';close.onclick=()=>dialog.close();
  const input=make('input','',dialog);input.type='search';input.placeholder='Search business, address, service, or space size';input.setAttribute('aria-label','Search corridor businesses and available spaces');
  const filters=make('nav','',dialog);filters.className='filters';
