@@ -64,7 +64,8 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
   // Public forecourt details: low planters, benches, bollards and pedestrian lighting.
   for(const x of [-18,18]){
    box(plaza,x,.48,32,4.2,.96,2.0,'#6d7771');
-   const shrub=new T.Mesh(new T.SphereGeometry(1,12,8),mat('#536f58'));shrub.scale.set(1.7,.62,.72);shrub.position.set(x,.98,32);plaza.add(shrub);
+   box(plaza,x,.98,32,2.8,.78,1.35,'#536f58');
+   box(plaza,x-.72,1.30,32,.92,.48,.92,'#607b60');box(plaza,x+.72,1.30,32,.92,.48,.92,'#607b60');
    box(plaza,x,1.0,37,4.0,.18,1.0,'#536168');
    for(const z of [36.5,37.5])box(plaza,x,1.42,z,3.7,.72,.12,'#8b9696');
   }
