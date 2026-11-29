@@ -150,7 +150,7 @@ async function fetchLayer(url,fetchImpl){
  const features=[];let offset=0;
  for(let page=0;page<30;page++){
   const query=new URL(url+'/query');
-  const params={where:'1=1',outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'500',orderByFields:'OBJECTID',geometry:'-122.68,45.51,-122.62,45.61',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'};
+  const params={where:'1=1',outFields:'*',returnGeometry:'true',outSR:'4326',f:'geojson',resultOffset:String(offset),resultRecordCount:'500',orderByFields:'OBJECTID',geometry:'-122.666,45.52,-122.655,45.585',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'};
   for(const [key,value] of Object.entries(params))query.searchParams.set(key,value);
   const response=await fetchImpl(query);
   if(!response.ok)throw new Error('Portland GIS property request failed: '+response.status+' '+url);
