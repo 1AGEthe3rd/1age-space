@@ -331,7 +331,7 @@ function activate(target) {
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
   if(target.userData.pickup) return pickupPreview();
-  if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.rail){label('button','Enter King St–Old Town Yellow Line',body).onclick=()=>{railReturn=null;enterMetro(record('king-street-metro'));};}else if(st.target){label('p',st.description||'Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);if(st.practice){const a=link('Open free practice preview (21+)','./harbor-practice/',body);a.target='_blank';a.rel='noopener noreferrer';}details.showModal();return;}
+  if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.rail){label('button','Enter King St–Old Town Yellow Line',body).onclick=()=>{railReturn=null;enterMetro(record('king-street-metro'));};}else if(st.target){label('p',st.description||'Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);details.showModal();return;}
   if(target.userData.exhibit){const exhibit=target.userData.exhibit;$('#place-title').textContent=exhibit.title;const body=$('#place-details');body.replaceChildren();label('p',exhibit.description,body);link('Currency research and public references','./treasury-research/',body);details.showModal();return;}
   const app=target.userData.application;
   $('#place-title').textContent='1AGE '+app.name;
@@ -405,7 +405,7 @@ function showPlace(row) {
     if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
     if(row.id==='old-town-alexandria')label('button','Enter Old Town waterfront preview',body).onclick=()=>enterSuite(harborSuites.alexandria);
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
-    if(row.id==='mgm-national-harbor'){label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);link('Independent free practice table (21+ preview)','./harbor-practice/',body);}
+    if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
