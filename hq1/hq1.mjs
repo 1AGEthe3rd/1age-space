@@ -10,6 +10,7 @@ import {mountRadio} from './portland/nlc-radio-ui.mjs';
 import {buildOpenhausRadioRoom} from './portland/openhaus-radio-room.mjs';
 import {buildJavanInterior} from './portland/javan-interior.mjs';
 import {mountMerchantPlaces} from './portland/merchant-places-ui.mjs';
+import {mountMlkCorridorDirectory} from './portland/mlk-directory-ui.mjs';
 import { buildOpenhaus } from './portland/openhaus.mjs';
 import {portlandSky} from './portland/weather.mjs';
 import {buildAlbertaBlocks} from './portland/alberta-blocks.mjs';
@@ -257,6 +258,7 @@ function renderDistrict() {
     return;
   }
   mountMerchantPlaces();
+  mountMlkCorridorDirectory();
   if(interior?.destination.interior==='javan')mountJavanCatalog();
   if(interior?.destination.interior==='nlc-radio')mountOpenhausInfo();
   if(interior?.destination.interior==='urban-merch')mountUrbanKingdom();

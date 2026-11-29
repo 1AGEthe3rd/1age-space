@@ -58,3 +58,18 @@ body:has(.world-travel-counter[open]) #oneage-controller{visibility:hidden}
 #urban-merch{pointer-events:auto;min-height:36px;padding:6px 12px;border:1px solid #a1ddbb66;border-radius:24px;background:#071412e8;color:inherit;font:inherit}.urban-merch select{width:100%;min-height:40px;padding:6px;margin:4px 0;background:#20383d;color:inherit;border:1px solid #68847d;border-radius:6px;font:inherit}.urban-merch-sample{min-height:90px;display:grid;place-items:center;font-size:30px;font-weight:800;border:1px solid #68847d;border-radius:6px;margin:8px 0}
 
 .sports-provider-player{width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;border:0;display:block}.sports-media-section h2{margin-top:14px}
+
+#mlk-directory{pointer-events:auto;min-height:36px;padding:6px 12px;border:1px solid #d4b47a;border-radius:24px;background:#1c2a27ed;color:#f3e6cf;font:inherit}
+.mlk-directory{width:min(94vw,620px);max-height:84dvh;overflow:auto;color:#e2ffdc;background:#14252b;border:1px solid #9caa9d;border-radius:14px;padding:16px}
+.mlk-directory::backdrop{background:#000b}
+.mlk-directory h2{margin:0 0 6px}.mlk-directory h3{margin:7px 0 3px;font-size:16px}
+.mlk-directory p{font-size:13px;line-height:1.4;margin:4px 0;color:#c4d1ca}
+.mlk-directory article{padding:10px 0;border-top:1px solid #526b64}
+.mlk-directory a{margin:4px 5px 2px 0;font-size:12px;min-height:34px}
+.mlk-directory button,.mlk-directory input{font:inherit;color:inherit;background:#20383d;border:1px solid #68847d;border-radius:7px;min-height:40px;padding:7px}
+.mlk-directory input{width:100%;margin:9px 0}
+.mlk-directory .filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.mlk-directory .filters button[aria-pressed=true]{background:#d9bd8a;color:#17221f;border-color:#d9bd8a}
+.mlk-directory .meta{font-size:11px;color:#a9c0b5}
+.mlk-directory .status{display:inline-block;border:1px solid #829b8d;border-radius:4px;padding:2px 5px;font-size:11px}
+body:has(.mlk-directory[open]) #oneage-controller{visibility:hidden}
