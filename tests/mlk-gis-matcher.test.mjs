@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {matchMlkAddressToGis} from '../hq1/portland/mlk-gis-matcher.mjs';
+import {matchMlkAddressToGis,fetchMlkGisCollections,mlkGisSources} from '../hq1/portland/mlk-gis-matcher.mjs';
 
 const line={type:'Feature',properties:{OBJECTID:77,PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR'},geometry:{type:'LineString',coordinates:[[-122.66,45.56],[-122.66,45.57]]}};
 function address(number,lon,unit=''){
@@ -53,4 +53,35 @@ test('non-boulevard centerline features are not used for MLK frontage',()=>{
  const nonBoulevard={...line,properties:{...line.properties,FTYPE:'ST'}};
  const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3532,-122.6599)],centerlines:[nonBoulevard]});
  assert.equal(result.frontageSide,'unknown');
+});
+
+function sideStreetAddress(number,lon,streetName='Mason',streetType='ST'){
+ return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:streetName,STR_TYPE_C:streetType,UNIT_VALUE:'',TLID:'CORNER-TAXLOT'},geometry:{type:'Point',coordinates:[lon,45.565]}};
+}
+test('intersection business on a side street resolves its side of MLK without claiming MLK frontage',()=>{
+ const east=matchMlkAddressToGis({address:'420 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(420,-122.6598)],centerlines:[line]});
+ assert.equal(east.matchStatus,'gis-address-point-near-mlk-centerline');
+ assert.equal(east.frontageSide,'east');
+ assert.equal(east.frontageConfidence,'gis-verified-side-of-mlk-only');
+ assert.match(east.frontageRelation,/MLK frontage not proven/);
+ assert.match(east.cornerPlacement,/taxlot-building-footprint/);
+ const west=matchMlkAddressToGis({address:'421 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(421,-122.6602)],centerlines:[line]});
+ assert.equal(west.frontageSide,'west');
+});
+test('live collection fetch scopes address points to the corridor envelope and requests centerlines',async()=>{
+ const urls=[];
+ const mockFetch=async url=>{
+  urls.push(new URL(String(url)));
+  return {ok:true,json:async()=>({features:[],exceededTransferLimit:false})};
+ };
+ const result=await fetchMlkGisCollections(mockFetch);
+ assert.equal(result.addressPoints.length,0);
+ assert.equal(result.centerlines.length,0);
+ const addressUrl=urls.find(url=>url.href.startsWith(mlkGisSources.addressPoints+'/query'));
+ const centerlineUrl=urls.find(url=>url.href.startsWith(mlkGisSources.centerlines+'/query'));
+ assert.ok(addressUrl);
+ assert.equal(addressUrl.searchParams.get('geometry'),mlkGisSources.addressEnvelope);
+ assert.equal(addressUrl.searchParams.get('geometryType'),'esriGeometryEnvelope');
+ assert.ok(centerlineUrl);
+ assert.match(centerlineUrl.searchParams.get('where'),/MARTIN LUTHER KING/);
 });
