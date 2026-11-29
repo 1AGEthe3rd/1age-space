@@ -111,7 +111,8 @@ export function matchMlkBuildingFootprint(record,addressMatch,{buildingFootprint
  const taxlotId=addressMatch.taxlotId;
  let candidates=(buildingFootprints??[]).filter(feature=>{
   const p=props(feature);
-  return taxlotKey(p.STATE_ID)===taxlotKey(taxlotId)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
+  const target=taxlotKey(taxlotId);
+  return taxlotKey(p.STATE_ID)===target||clean(p.BLDG_ID).startsWith(target)||(taxlotProps&&clean(p.PROPKEY)===clean(taxlotProps.PROPKEY));
  });
  const parcelMatchCount=candidates.length;
  if(!candidates.length)candidates=(buildingFootprints??[]).filter(feature=>buildingAddressMatches(record?.address,props(feature).BLDG_ADDR));
