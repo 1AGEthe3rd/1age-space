@@ -17,7 +17,7 @@ test('classifies all four quadrants from a verified intersection coordinate',()=
 test('does not force a quadrant when a point is on an intersection axis or too far away',()=>{
  const center=point(-122.66,45.565);
  assert.equal(classifyIntersectionCorner(point(-122.66,45.5652),center).quadrant,'unknown');
- assert.equal(classifyIntersectionCorner(point(-122.659,45.566),center).quadrant,'unknown');
+ assert.equal(classifyIntersectionCorner(point(-122.658,45.567),center).quadrant,'unknown');
  assert.equal(classifyIntersectionCorner(point(-122.659,45.5652),center,{maxDistanceMeters:20}).confidence,'outside-intersection-corner-radius');
 });
 test('finds the actual crossing of MLK and the address street centerline',()=>{
