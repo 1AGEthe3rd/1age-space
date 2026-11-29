@@ -1,5 +1,6 @@
 import {deriveMlkFrontage} from './mlk-frontage.mjs';
 import {mlkGisVerification,mlkGisUnresolved} from './mlk-gis-verification.mjs';
+import {mlkGisCorners} from './mlk-gis-corners.mjs';
 // First-pass public directory candidates for the NE MLK Jr Blvd corridor.
 // Listings were discovered from public business and commercial-property sources on 2026-11-28.
 // A directory listing is not proof of current operating status, ownership, vacancy, or affiliation.
@@ -27,7 +28,7 @@ export const mlkBusinesses=Object.freeze([
  {id:'retro-game-bar',name:'Retro Game Bar',address:'6720 NE Martin Luther King Jr Blvd, Portland, OR 97211',category:'Video game bar / arcade',zone:'HQ1 corridor',source:'https://www.google.com/maps/search/?api=1&query=Retro+Game+Bar+6720+NE+Martin+Luther+King+Jr+Blvd+Portland+OR'},
  {id:'mlk-auto-sales',name:'MLK Auto Sales LLC',address:'7062 NE Martin Luther King Jr Blvd, Portland, OR 97211',category:'Used car dealership',zone:'HQ1 corridor',source:'https://www.mlkautosalesllc.com/'},
  {id:'park-the-carts',name:'Park the Carts',address:'7339 NE Martin Luther King Jr Blvd, Portland, OR 97211',category:'Food cart pod / food court',zone:'North corridor',source:'https://www.google.com/maps/search/?api=1&query=Park+the+Carts+7339+NE+Martin+Luther+King+Jr+Blvd+Portland+OR'}
-].map(item=>Object.freeze({...item,...deriveMlkFrontage(item.address),...(mlkGisVerification[item.id]??mlkGisUnresolved[item.id]??{}),recordStatus:item.recordStatus??'public-listing-candidate',lastChecked:item.lastChecked??mlkDirectoryCheckedAt})));
+].map(item=>Object.freeze({...item,...deriveMlkFrontage(item.address),...(mlkGisVerification[item.id]??mlkGisUnresolved[item.id]??{}),...(mlkGisCorners[item.id]??{}),recordStatus:item.recordStatus??'public-listing-candidate',lastChecked:item.lastChecked??mlkDirectoryCheckedAt})));
 
 export const mlkLeaseOpportunities=Object.freeze([
  {id:'lease-1211-1317',address:'1211 NE Martin Luther King Jr Blvd, Portland, OR 97232',area:'1,317 SF',type:'Retail',asking:'$2,750/month advertised',notes:'Former bookstore; listing page updated Oct 16, 2026.',source:'https://www.propertyshark.com/cre/commercial-property/us/or/portland/merrick-building/'},
