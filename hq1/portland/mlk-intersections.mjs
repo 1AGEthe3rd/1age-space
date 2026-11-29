@@ -42,7 +42,7 @@ function matchesCrossStreet(feature,parsed){
  if(parsed.streetType&&type&&type!==parsed.streetType)return false;
  return !isMlk(feature);
 }
-export function classifyIntersectionCorner(point,intersection,{axisToleranceMeters=2,maxDistanceMeters=150}={}){
+export function classifyIntersectionCorner(point,intersection,{axisToleranceMeters=2,maxDistanceMeters=50}={}){
  if(!point||!intersection||![point.lon,point.lat,intersection.lon,intersection.lat].every(Number.isFinite))return Object.freeze({quadrant:'unknown',confidence:'unresolved',distanceMeters:null});
  const delta=local(point,intersection),distance=Math.hypot(delta.x,delta.y);
  if(distance>maxDistanceMeters)return Object.freeze({quadrant:'unknown',confidence:'outside-intersection-corner-radius',distanceMeters:Number(distance.toFixed(2))});
@@ -51,7 +51,7 @@ export function classifyIntersectionCorner(point,intersection,{axisToleranceMete
  if(!eastWest||!northSouth)return Object.freeze({quadrant:'unknown',confidence:'address-point-near-intersection-axis',distanceMeters:Number(distance.toFixed(2)),eastWest,northSouth});
  return Object.freeze({quadrant:(northSouth==='north'?'N':'S')+(eastWest==='east'?'E':'W'),confidence:'address-point-quadrant-relative-to-city-centerline-intersection',distanceMeters:Number(distance.toFixed(2)),eastWest,northSouth});
 }
-export function findNearestMlkIntersection(point,centerlines,parsedAddress,{maxDistanceMeters=150}={}){
+export function findNearestMlkIntersection(point,centerlines,parsedAddress,{maxDistanceMeters=50}={}){
  if(!point||!Array.isArray(centerlines))return null;
  const mlkLines=centerlines.filter(isMlk),crossLines=centerlines.filter(feature=>parsedAddress?.isMlk? !isMlk(feature):matchesCrossStreet(feature,parsedAddress));
  let best=null;
