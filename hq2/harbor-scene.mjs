@@ -56,10 +56,10 @@ export function createHarborScene(zone){
    box(42,-.25,0,52,.18,94,'#527d91');
    for(let z=t+1;z<b;z+=2)box(15.6,.55,z,.09,1.1,.09,'#54646d');
    box(15.6,1,0,.09,.10,b-t-1,'#65757d');
-   sign('OLD TOWN · WATERFRONT',0,3.3,-24,10);
+   sign('OLD TOWN · WATERFRONT',-5.4,3.0,-24,5.4);
   }else{
    box(0,4,-22,11,.35,4,'#75808a');
-   sign('KING ST–OLD TOWN',0,3.3,-22.3,8);
+   sign('KING ST–OLD TOWN',-5.4,3.0,-22.3,4.8);
   }
  }else{
   for(const x of [-13.8,13.8])box(x,4,0,.35,8,38,'#b0ac9e');
@@ -72,7 +72,7 @@ export function createHarborScene(zone){
   sign('1AGE HARBOR RESORT',0,4.2,-18.45,10);
   sign('INDEPENDENT CONCEPT',0,2.6,-18.4,6);
  }
- for(const st of plan.stations)sign(st.title,st.x,1.75,st.z,2.8,st);
+ for(const st of plan.stations)sign(st.title,st.x,2.7,st.z,2.2,st);
  scene.add(new T.HemisphereLight('#f6f3e7','#7e8b91',2.2));const sun=new T.DirectionalLight('#fff1d8',2.1);sun.position.set(-10,24,15);scene.add(sun);
  return {scene,stations,spawn:plan.spawn,clear:(x,z)=>harborClear(zone,x,z),harborZone:zone};
 }
