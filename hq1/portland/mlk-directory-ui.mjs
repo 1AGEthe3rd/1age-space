@@ -25,7 +25,9 @@ export function mountMlkCorridorDirectory(){
  function frontageDetail(item){
   if(item.frontageConfidence==='gis-verified-mlk-address-point'){
    if(item.footprintCandidate)return 'City address point, taxlot and building footprint align; a building edge runs parallel to MLK. Exact doorway and corner entrance still need imagery or field confirmation.';
-   if(item.buildingId)return 'City address point and building footprint agree on this side; a parallel MLK-facing building edge was not confirmed.';
+   if(item.footprintStatus==='building-footprint-not-near-mlk')return 'A building record was found for the taxlot, but its footprint is not near MLK; no MLK-facing frontage is inferred.';
+   if(item.buildingId&&item.buildingSide===item.frontageSide)return 'City address point and building footprint agree on this side; a parallel MLK-facing building edge was not confirmed.';
+   if(item.buildingId)return 'A building record exists, but its side relative to MLK is unresolved.';
    return 'City address point and MLK centerline confirm the side; building footprint is not yet correlated.';
   }
   if(item.frontageConfidence==='unresolved')return 'No unique official address point was confirmed. No side has been assigned.';
