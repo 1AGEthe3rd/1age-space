@@ -50,3 +50,21 @@ test('falls back to exact building address when taxlot state IDs do not join',()
  assert.equal(result.addressFallbackUsed,true);
  assert.equal(result.frontageCandidate,true);
 });
+
+test('normalizes assessor taxlot IDs when one source omits leading zeros',()=>{
+ const addressMatch={...sideMatch,taxlotId:'1N1E15AA  -01500',coordinates:[-122.6598,45.565]};
+ const building={...footprint,properties:{...footprint.properties,STATE_ID:'1N1E15AA  1500'}};
+ const parcel={...taxlot,properties:{...taxlot.properties,STATE_ID:'1N1E15AA 1500'}};
+ const result=matchMlkBuildingFootprint({address:'420 NE Mason St'},addressMatch,{buildingFootprints:[building],taxlots:[parcel],centerlines:[centerline]});
+ assert.equal(result.taxlotMatched,true);
+ assert.equal(result.matchStatus,'building-footprint-correlated');
+});
+test('selects the uniquely nearest footprint when a taxlot has multiple buildings',()=>{
+ const farRing=ring.map(([lon,lat])=>[lon+0.0004,lat]);
+ const farFootprint={...footprint,properties:{...footprint.properties,OBJECTID:11,BLDG_ID:'BLDG-2'},geometry:{type:'Polygon',coordinates:[farRing]}};
+ const addressMatch={...sideMatch,coordinates:[-122.6598,45.565]};
+ const result=matchMlkBuildingFootprint({address:'420 NE Mason St'},addressMatch,{buildingFootprints:[footprint,farFootprint],taxlots:[taxlot],centerlines:[centerline]});
+ assert.equal(result.matchStatus,'building-footprint-correlated');
+ assert.equal(result.buildingId,'BLDG-1');
+ assert.equal(result.buildingSelectionBasis,'nearest-building-centroid-to-official-address-point');
+});
