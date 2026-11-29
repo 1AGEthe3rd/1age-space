@@ -5,7 +5,7 @@ import {createPassengerRoute} from '../../../world/transit/passenger.mjs';
 import {line6} from '../transit-data.mjs';
 const $=id=>document.getElementById(id),status=$('status');
 try{
- const sim=createPassengerRoute(line6.stops,3),r=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio,1.5));$('scene').append(r.domElement);
+ const sim=createPassengerRoute(line6.stops,2),r=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});r.setPixelRatio(Math.min(devicePixelRatio,1.5));$('scene').append(r.domElement);
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(67,1,.1,190);scene.background=new T.Color('#aabfc9');scene.fog=new T.Fog('#aabfc9',45,145);scene.add(new T.HemisphereLight('#edf4ff','#6a675e',2.2));const sun=new T.DirectionalLight('#fff3df',2);sun.position.set(-15,25,8);scene.add(sun);
  const city=new T.Group(),bus=new T.Group();scene.add(city,bus);const mats=new Map(),geo=new T.BoxGeometry();
  function box(g,x,y,z,w,h,d,color){if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.78}));const o=new T.Mesh(geo,mats.get(color));o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o;}
@@ -34,7 +34,14 @@ try{
  }
  for(const z of [-3.8,-1.5,1.1,3.8])for(const x of [-.67,.67])box(bus,x,1.7,z,.045,2.5,.045,'#e0bb53');
  for(const x of [-.67,.67])box(bus,x,2.69,.3,.055,.055,9.4,'#e0bb53');
- box(bus,.78,1.1,-5,.38,.65,.4,'#46565d');box(bus,.78,1.49,-5,.36,.12,.38,'#335b5f');
+ box(bus,.78,1.1,-5,.38,.65,.4,'#46565d');box(bus,.78,1.49,-5,.36,.12,.38,'#335b5f');\n // Additional passenger-space details: fare reader, priority area, stop-request controls and driver zone.
+ box(bus,1.02,1.22,-4.65,.34,.72,.30,'#46545a');box(bus,1.02,1.64,-4.65,.30,.08,.26,'#243b42');box(bus,1.02,1.69,-4.65,.22,.04,.18,'#75c5b4');
+ box(bus,.35,.405,-4.55,.82,.035,1.35,'#657f83');text(bus,'PRIORITY / MOBILITY AREA',-.10,.91,-4.55,1.25,.22);
+ for(const z of [-3.2,-1.3,.7,2.7,4.5]){box(bus,-1.20,1.72,z,.08,.18,.08,'#b94d42');box(bus,-1.20,1.82,z,.13,.06,.13,'#df6654');}
+ for(const z of [-4.0,-2.1,.0,2.1,4.0]){box(bus,-.92,1.45,z,.045,1.45,.045,'#d9b85e');box(bus,.92,1.45,z,.045,1.45,.045,'#d9b85e');}
+ box(bus,-.92,.77,-5.45,.55,.92,.78,'#39474e');box(bus,-.92,1.27,-5.45,.55,.10,.78,'#5d747b');text(bus,'DRIVER',-.92,2.03,-5.85,.72,.22);
+ box(bus,0,2.74,0,.9,.20,.09,'#243c45');text(bus,'NEXT STOP · '+line6.stops[2].name,0,2.74,-.10,1.9,.25);
+
  for(const z of [-3.9,3.7])for(const x of [-1.2,1.2]){const w=new T.Mesh(new T.CylinderGeometry(.51,.51,.27,20),new T.MeshStandardMaterial({color:'#23292c'}));w.rotation.z=Math.PI/2;w.position.set(x,.51,z);bus.add(w);}
  const door=box(bus,1.29,1.61,-4.1,.10,2.50,1.25,'#566d77');const ramp=box(bus,1.95,.19,-4.1,1.30,.08,1.1,'#888f8e');
  bus.position.x=4.3;
