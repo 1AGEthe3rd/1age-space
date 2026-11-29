@@ -34,3 +34,10 @@ test('a distant MLK centerline is not accepted as a side match',()=>{
  const far={...line,geometry:{type:'LineString',coordinates:[[-122.66,45.57],[-122.66,45.58]]}};
  assert.equal(matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3532,-122.6599)],centerlines:[far]}).frontageSide,'unknown');
 });
+
+test('east-west geometry is not mistaken for the north-south MLK frontage line',()=>{
+ const crossStreet={type:'Feature',properties:{OBJECTID:88,PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR'},geometry:{type:'LineString',coordinates:[[-122.67,45.565],[-122.65,45.565]]}};
+ const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3532,-122.6599)],centerlines:[crossStreet]});
+ assert.equal(result.frontageSide,'unknown');
+ assert.equal(result.matchStatus,'centerline-not-found-near-address-point');
+});
