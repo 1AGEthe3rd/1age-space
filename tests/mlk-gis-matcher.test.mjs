@@ -41,3 +41,16 @@ test('east-west geometry is not mistaken for the north-south MLK frontage line',
  assert.equal(result.frontageSide,'unknown');
  assert.equal(result.matchStatus,'centerline-not-found-near-address-point');
 });
+
+test('centerline address ranges must include the requested property number',()=>{
+ const ranged={...line,properties:{...line.properties,FTYPE:'BLVD',LEFTADD1:'3500',LEFTADD2:'3598',RGTADD1:'3501',RGTADD2:'3599'}};
+ const inRange=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3532,-122.6599)],centerlines:[ranged]});
+ assert.equal(inRange.frontageSide,'east');
+ const outOfRange=matchMlkAddressToGis({address:'3700 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3700,-122.6599)],centerlines:[ranged]});
+ assert.equal(outOfRange.frontageSide,'unknown');
+});
+test('non-boulevard centerline features are not used for MLK frontage',()=>{
+ const nonBoulevard={...line,properties:{...line.properties,FTYPE:'ST'}};
+ const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd'},{addressPoints:[address(3532,-122.6599)],centerlines:[nonBoulevard]});
+ assert.equal(result.frontageSide,'unknown');
+});
