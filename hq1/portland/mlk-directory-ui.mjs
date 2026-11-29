@@ -1,4 +1,5 @@
-import {formatMlkFrontage,deriveMlkFrontage} from './mlk-frontage.mjs';\nimport {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
+import {formatMlkFrontage,deriveMlkFrontage} from './mlk-frontage.mjs';
+import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryCheckedAt} from './mlk-directory.mjs';
 import {mlkFieldNotes} from './mlk-field-notes.mjs';
 
 export function mountMlkCorridorDirectory(){

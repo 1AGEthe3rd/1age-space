@@ -1,4 +1,5 @@
-import {deriveMlkFrontage} from './mlk-frontage.mjs';\n// First-pass public directory candidates for the NE MLK Jr Blvd corridor.
+import {deriveMlkFrontage} from './mlk-frontage.mjs';
+// First-pass public directory candidates for the NE MLK Jr Blvd corridor.
 // Listings were discovered from public business and commercial-property sources on 2026-11-28.
 // A directory listing is not proof of current operating status, ownership, vacancy, or affiliation.
 export const mlkDirectoryCheckedAt='2026-11-28';
