@@ -84,10 +84,12 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
   const pillar=box(plaza,24*Math.sin(a),4.8,21*Math.cos(a),.30,9.3,.45,'#d9dad7');pillar.rotation.y=a;
  }
  }
- box(plaza,0,2.6,22.1,10.2,5.2,.45,'#223d4c');
- for(const x of [-4,-2,0,2,4])box(plaza,x,2.6,22.4,.12,5.2,.14,'#d4d8d9');
- box(plaza,0,5.4,24,12,.38,4.2,accent);
- for(const x of [-6,6])box(plaza,x,2.65,24,.4,5.3,.4,'#a2a8a9');
+ if(facade!=='urban'){
+  box(plaza,0,2.6,22.1,10.2,5.2,.45,'#223d4c');
+  for(const x of [-4,-2,0,2,4])box(plaza,x,2.6,22.4,.12,5.2,.14,'#d4d8d9');
+  box(plaza,0,5.4,24,12,.38,4.2,accent);
+  for(const x of [-6,6])box(plaza,x,2.65,24,.4,5.3,.4,'#a2a8a9');
+ }
  // Separate public interior: court, clear concourse and original lower/upper tiers.
  box(hall,0,-.16,0,40,.32,37,'#333c43');
  const basketball=new T.Group(),hockey=new T.Group();hall.add(basketball,hockey);
