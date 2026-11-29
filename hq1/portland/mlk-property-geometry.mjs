@@ -16,13 +16,16 @@ function polygonRings(geometry){
 }
 function ringCentroid(ring){
  if(!Array.isArray(ring)||ring.length<4)return null;
+ const originLon=Number(ring[0][0]),originLat=Number(ring[0][1]);
  let area2=0,cx=0,cy=0;
  for(let i=0;i<ring.length-1;i++){
-  const [x1,y1]=ring[i],[x2,y2]=ring[i+1],cross=x1*y2-x2*y1;
+  const x1=Number(ring[i][0])-originLon,y1=Number(ring[i][1])-originLat;
+  const x2=Number(ring[i+1][0])-originLon,y2=Number(ring[i+1][1])-originLat;
+  const cross=x1*y2-x2*y1;
   area2+=cross;cx+=(x1+x2)*cross;cy+=(y1+y2)*cross;
  }
  if(Math.abs(area2)<1e-14)return null;
- return {lon:cx/(3*area2),lat:cy/(3*area2),area:Math.abs(area2/2)};
+ return {lon:originLon+cx/(3*area2),lat:originLat+cy/(3*area2),area:Math.abs(area2/2)};
 }
 function largestPolygonCentroid(geometry){
  const centers=polygonRings(geometry).map(ringCentroid).filter(Boolean).sort((a,b)=>b.area-a.area);
