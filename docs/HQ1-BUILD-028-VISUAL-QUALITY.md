@@ -16,6 +16,8 @@ HQ1's editable browser streetscape is implemented in `1age-space` with Three.js.
 - No venue coordinates, collision, doors, route, weather behavior, controller behavior, or property records are changed.
 
 ## Review URLs
+
+These are branch-preview/local review routes, not links to a deployed preview. The current production site does not contain Build 028; do not expect the cinematic parameter to activate there until a branch preview is explicitly published or the PR is approved and released.
 Use the existing HQ1 fixed-camera review views with the cinematic query:
 - `/hq1/?preview=1&quality=cinematic&view=plaza-mlk`
 - `/hq1/?preview=1&quality=cinematic&view=plaza-entry`
