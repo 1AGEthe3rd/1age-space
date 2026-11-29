@@ -76,7 +76,7 @@ const rows=[
  ['field-099','west',137512,'1N1E15DD  -13700',[-122.66177587047565,45.56355275662391],25001,26.23,'1N1E15DD-13700-B1','west',true,'not-applicable','building-footprint-correlated',12.95],
  ['field-101','east',133325,'1N1E14BC  -16600',[-122.66119776775939,45.57150211720838],32818,13.88,'1N1E14BC-16600-B1','east',true,'not-applicable','building-footprint-correlated',25.74]
 ];
-export const mlkGisVerificationGeneratedAt='2026-11-29T03:15:55.904Z';
+export const mlkGisVerificationGeneratedAt='2026-11-29T03:18:34.923Z';
 export const mlkGisVerificationSummary=Object.freeze({
  addressPointsMatched:30,
  addressRecordsTotal:32,
