@@ -56,7 +56,7 @@ test('non-boulevard centerline features are not used for MLK frontage',()=>{
 });
 
 function sideStreetAddress(number,lon,streetName='Mason',streetType='ST'){
- return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:streetName,STR_TYPE_C:streetType,UNIT_VALUE:'',TLID:'CORNER-TAXLOT'},geometry:{type:'Point',coordinates:[lon,45.565]}};
+ return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:streetName,STR_TYPE_C:streetType,UNIT_VALUE:'',TLID:'CORNER-TAXLOT'},geometry:{type:'Point',coordinates:[lon,45.5652]}};
 }
 test('intersection business on a side street resolves its side of MLK without claiming MLK frontage',()=>{
  const east=matchMlkAddressToGis({address:'420 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(420,-122.6598)],centerlines:[line]});
