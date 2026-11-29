@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {matchMlkAddressToGis,fetchMlkGisCollections,mlkGisSources} from '../hq1/portland/mlk-gis-matcher.mjs';
 
-const line={type:'Feature',properties:{OBJECTID:77,PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR'},geometry:{type:'LineString',coordinates:[[-122.66,45.56],[-122.66,45.57]]}};
+const line={type:'Feature',properties:{OBJECTID:77,PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'},geometry:{type:'LineString',coordinates:[[-122.66,45.56],[-122.66,45.57]]}};
+const masonLine={type:'Feature',properties:{OBJECTID:88,PREFIX:'NE',STREETNAME:'MASON',FTYPE:'ST'},geometry:{type:'LineString',coordinates:[[-122.661,45.565],[-122.659,45.565]]}};
 function address(number,lon,unit=''){
- return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:'MARTIN LUTHER KING JR',STR_TYPE_C:'BLVD',UNIT_VALUE:unit,TLID:'TAXLOT-1'},geometry:{type:'Point',coordinates:[lon,45.565]}};
+ return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:'MARTIN LUTHER KING JR',STR_TYPE_C:'BLVD',UNIT_VALUE:unit,TLID:'TAXLOT-1'},geometry:{type:'Point',coordinates:[lon,45.5652]}};
 }
 test('GIS address point east of northbound MLK centerline resolves east frontage',()=>{
  const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd, Portland, OR'},{addressPoints:[address(3532,-122.6599)],centerlines:[line]});
@@ -56,16 +57,18 @@ test('non-boulevard centerline features are not used for MLK frontage',()=>{
 });
 
 function sideStreetAddress(number,lon,streetName='Mason',streetType='ST'){
- return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:streetName,STR_TYPE_C:streetType,UNIT_VALUE:'',TLID:'CORNER-TAXLOT'},geometry:{type:'Point',coordinates:[lon,45.565]}};
+ return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:streetName,STR_TYPE_C:streetType,UNIT_VALUE:'',TLID:'CORNER-TAXLOT'},geometry:{type:'Point',coordinates:[lon,45.5652]}};
 }
 test('intersection business on a side street resolves its side of MLK without claiming MLK frontage',()=>{
- const east=matchMlkAddressToGis({address:'420 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(420,-122.6598)],centerlines:[line]});
+ const east=matchMlkAddressToGis({address:'420 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(420,-122.6598)],centerlines:[line,masonLine]});
  assert.equal(east.matchStatus,'gis-address-point-near-mlk-centerline');
  assert.equal(east.frontageSide,'east');
  assert.equal(east.frontageConfidence,'gis-verified-side-of-mlk-only');
  assert.match(east.frontageRelation,/MLK frontage not proven/);
  assert.match(east.cornerPlacement,/taxlot-building-footprint/);
- const west=matchMlkAddressToGis({address:'421 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(421,-122.6602)],centerlines:[line]});
+ assert.equal(east.cornerQuadrant,'NE');
+ assert.equal(east.intersection.crossStreetName,'MASON');
+ const west=matchMlkAddressToGis({address:'421 NE Mason St, Portland, OR 97211'},{addressPoints:[sideStreetAddress(421,-122.6602)],centerlines:[line,masonLine]});
  assert.equal(west.frontageSide,'west');
 });
 test('live collection fetch scopes address points to the corridor envelope and requests centerlines',async()=>{
@@ -83,7 +86,8 @@ test('live collection fetch scopes address points to the corridor envelope and r
  assert.equal(addressUrl.searchParams.get('geometry'),mlkGisSources.addressEnvelope);
  assert.equal(addressUrl.searchParams.get('geometryType'),'esriGeometryEnvelope');
  assert.ok(centerlineUrl);
- assert.match(centerlineUrl.searchParams.get('where'),/MARTIN LUTHER KING/);
+ assert.equal(centerlineUrl.searchParams.get('where'),'1=1');
+ assert.equal(centerlineUrl.searchParams.get('geometry'),mlkGisSources.addressEnvelope);
 });
 
 test('official street-name record without Jr still matches the requested MLK Jr address',()=>{

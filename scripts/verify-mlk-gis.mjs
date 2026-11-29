@@ -1,3 +1,4 @@
+import {classifyIntersectionCorner} from '../hq1/portland/mlk-intersections.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities} from '../hq1/portland/mlk-directory.mjs';
 import {mlkFieldNotes} from '../hq1/portland/mlk-field-notes.mjs';
 import {fetchMlkGisCollections,matchMlkAddressToGis} from '../hq1/portland/mlk-gis-matcher.mjs';
@@ -40,6 +41,10 @@ const results=records.map(record=>{
  return {
   id:record.id,name:record.name??record.id,recordType:record.recordType,address:record.address,
   addressMatch,footprintMatch,
+  addressCornerQuadrant:addressMatch.intersection?addressMatch.cornerQuadrant:'unknown',
+  buildingCorner:addressMatch.intersection&&footprintMatch.buildingCentroid
+   ?classifyIntersectionCorner({lon:footprintMatch.buildingCentroid[0],lat:footprintMatch.buildingCentroid[1]},{lon:addressMatch.intersection.coordinates[0],lat:addressMatch.intersection.coordinates[1]})
+   :{quadrant:'unknown',confidence:'no-correlated-footprint-or-intersection'},
   diagnostics:{
    sameNumberAddressPoints:addressPointDiagnostics,
    relatedFootprints:footprintDiagnostics,
