@@ -4,7 +4,7 @@ import {matchMlkAddressToGis,fetchMlkGisCollections,mlkGisSources} from '../hq1/
 
 const line={type:'Feature',properties:{OBJECTID:77,PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR'},geometry:{type:'LineString',coordinates:[[-122.66,45.56],[-122.66,45.57]]}};
 function address(number,lon,unit=''){
- return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:'MARTIN LUTHER KING JR',STR_TYPE_C:'BLVD',UNIT_VALUE:unit,TLID:'TAXLOT-1'},geometry:{type:'Point',coordinates:[lon,45.565]}};
+ return {type:'Feature',properties:{OBJECTID:number,ADD_NUM:number,STR_PREDIR:'NE',STR_NAME:'MARTIN LUTHER KING JR',STR_TYPE_C:'BLVD',UNIT_VALUE:unit,TLID:'TAXLOT-1'},geometry:{type:'Point',coordinates:[lon,45.5652]}};
 }
 test('GIS address point east of northbound MLK centerline resolves east frontage',()=>{
  const result=matchMlkAddressToGis({address:'3532 NE Martin Luther King Jr Blvd, Portland, OR'},{addressPoints:[address(3532,-122.6599)],centerlines:[line]});
