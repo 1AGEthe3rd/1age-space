@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mlkBusinesses,mlkLeaseOpportunities,mlkDirectoryStats} from '../hq1/portland/mlk-directory.mjs';
+import {mlkGisVerificationSummary} from '../hq1/portland/mlk-gis-verification.mjs';
 
 test('first-pass MLK business inventory has unique IDs and address-level records',()=>{
  assert.ok(mlkBusinesses.length>=20);
@@ -18,4 +19,18 @@ test('advertised commercial spaces remain clearly unconfirmed',()=>{
  assert.ok(mlkLeaseOpportunities.every(x=>x.source.startsWith('https://')));
  assert.equal(mlkDirectoryStats.businessCandidates,mlkBusinesses.length);
  assert.equal(mlkDirectoryStats.leaseCandidates,mlkLeaseOpportunities.length);
+});
+
+test('live GIS snapshot is applied to verified businesses and advertised spaces',()=>{
+ assert.equal(mlkGisVerificationSummary.addressPointsMatched,30);
+ assert.equal(mlkGisVerificationSummary.businessAddressesMatched,21);
+ assert.equal(mlkGisVerificationSummary.advertisedSpacesMatched,9);
+ assert.equal(mlkGisVerificationSummary.buildingFootprintsCorrelated,27);
+ assert.equal(mlkGisVerificationSummary.mlkFrontageCandidates,23);
+ assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').frontageConfidence,'gis-verified-mlk-address-point');
+ assert.equal(mlkBusinesses.find(x=>x.id==='yaad-style').frontageSide,'east');
+ assert.equal(mlkBusinesses.find(x=>x.id==='zaap').frontageSide,'west');
+ assert.equal(mlkBusinesses.find(x=>x.id==='openhaus').unitResolution,'parent-address-only-suite-unverified');
+ assert.equal(mlkBusinesses.find(x=>x.id==='sdba').frontageSide,'unknown');
+ assert.equal(mlkLeaseOpportunities.find(x=>x.id==='lease-2805').frontageSide,'unknown');
 });
