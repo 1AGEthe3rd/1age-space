@@ -13,21 +13,32 @@ function assertEnvelope(envelope) {
 }
 
 function geometryHasCoordinates(geometry) {
-  if (!geometry || typeof geometry !== "object") return false;
+  if (!geometry || typeof geometry !== "object" || !geometry.type) return false;
+  if (geometry.type === "GeometryCollection") {
+    return Array.isArray(geometry.geometries) && geometry.geometries.length > 0
+      && geometry.geometries.every(geometryHasCoordinates);
+  }
   const coords = geometry.coordinates;
   if (!Array.isArray(coords) || coords.length === 0) return false;
-  const first = geometry.type === "Point" ? coords : geometry.type === "LineString" ? coords[0] : null;
-  if (first && first.length >= 2 && Number.isFinite(first[0]) && Number.isFinite(first[1])) return true;
+  let positions = 0;
   const stack = [coords];
   while (stack.length) {
     const item = stack.pop();
-    if (!Array.isArray(item)) continue;
-    if (item.length >= 2 && Number.isFinite(item[0]) && Number.isFinite(item[1]) && !Array.isArray(item[0])) {
+    if (!Array.isArray(item)) return false;
+    if (item.length >= 2 && Number.isFinite(item[0]) && Number.isFinite(item[1])) {
       if (item[0] < -180 || item[0] > 180 || item[1] < -90 || item[1] > 90) return false;
-      return true;
+      positions += 1;
+      continue;
     }
+    if (item.length === 0) return false;
     for (const child of item) stack.push(child);
   }
+  if (positions === 0) return false;
+  if (geometry.type === "Point") return positions === 1;
+  if (geometry.type === "LineString") return positions >= 2;
+  if (geometry.type === "MultiPoint") return positions >= 1;
+  if (geometry.type === "MultiLineString" || geometry.type === "Polygon") return positions >= 2;
+  if (geometry.type === "MultiPolygon") return positions >= 3;
   return false;
 }
 
@@ -107,8 +118,8 @@ export async function fetchArcGisFeatureCollection({
       break;
     }
     offset += payload.features.length;
-    if (pages === maxPages && exceededTransferLimit) {
-      throw new Error(`${sourceId}: extraction incomplete; exceededTransferLimit remains true after maxPages=${maxPages}.`);
+    if (pages === maxPages && (exceededTransferLimit || payload.features.length === pageSize)) {
+      throw new Error(`${sourceId}: extraction incomplete; pagination may continue after maxPages=${maxPages}.`);
     }
   }
 
