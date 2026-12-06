@@ -23,11 +23,31 @@ export const PORTLAND_GIS_SOURCES = Object.freeze({
   pbot: Object.freeze({
     baseUrl: "https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer",
     layers: Object.freeze({
-      lineMarkings: Object.freeze({ id: 127, name: "Line Markings", role: "painted-road-markings" }),
-      curbRamps: Object.freeze({ id: 130, name: "Curb Ramps", role: "pedestrian-curb-ramps" }),
-      curbsShoulders: Object.freeze({ id: 136, name: "Curbs & Shoulders", role: "curb-and-shoulder-geometry" }),
-      streetSurface: Object.freeze({ id: 140, name: "Street Surface", role: "street-surface-and-curb-presence" }),
-      sidewalks: Object.freeze({ id: 145, name: "Sidewalks", role: "sidewalk-geometry" })
+      lineMarkings: Object.freeze({
+        id: 127, name: "Line Markings", role: "painted-road-markings",
+        geometryType: "esriGeometryPolyline",
+        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "ImagePath", "LineType", "LineStyle", "Spacing", "Material", "LastMaintDate", "LastMaintWO", "ReStripe", "InspectDate", "Shape_Length"]
+      }),
+      curbRamps: Object.freeze({
+        id: 130, name: "Curb Ramps", role: "pedestrian-curb-ramps",
+        geometryType: "esriGeometryPoint",
+        fields: ["OBJECTID", "NonAssetID", "Owner", "MaintResp", "ImagePath", "ADAWarnings", "InstallDate", "ProjectNumber", "InspectionGroup"]
+      }),
+      curbsShoulders: Object.freeze({
+        id: 136, name: "Curbs & Shoulders", role: "curb-and-shoulder-geometry",
+        geometryType: "esriGeometryPolyline",
+        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "ImagePath", "CurbType", "CurbStyle", "Width", "DrainTiles", "HistFeatures", "Shape_Length"]
+      }),
+      streetSurface: Object.freeze({
+        id: 140, name: "Street Surface", role: "street-surface-and-curb-presence",
+        geometryType: "esriGeometryPolyline",
+        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "SectionID", "Length", "FunctionalClass", "Streetname", "BegLocation", "EndLocation", "Direction", "RoadWidth", "PaveType", "SurfaceType", "SurfaceThickness", "PCI", "NumberOfLanes", "Curb", "PaveWidth", "CurbHeight", "InspectionYear", "Shape_Length"]
+      }),
+      sidewalks: Object.freeze({
+        id: 145, name: "Sidewalks", role: "sidewalk-geometry",
+        geometryType: "esriGeometryPolygon",
+        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "ImagePath", "SidewalkType", "Material", "HistFeatures", "DrainageStyle", "RampStyle", "WarningStyle", "Shape_Length", "Shape_Area"]
+      })
     }),
     sourceCrs: "EPSG:3857",
     outputCrs: "EPSG:4326",
