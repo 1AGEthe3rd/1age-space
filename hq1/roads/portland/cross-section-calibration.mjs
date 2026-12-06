@@ -146,7 +146,8 @@ export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 8
   return Object.freeze({
     type: "HQ1MlkRoadWidthCalibration",
     method: "midpoint perpendicular transect between nearest blockface curb (CurbType 3110) intersections",
-    halfReachMeters,\n    maxCurbOffsetMeters,
+    halfReachMeters,
+    maxCurbOffsetMeters,
     metricCrs: "EPSG:32610",
     sampleCount: samples.length,
     skippedSurfaceObjectIds: Object.freeze(skipped),
