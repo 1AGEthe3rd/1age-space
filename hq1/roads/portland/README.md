@@ -31,7 +31,7 @@ Unmatched or grade-ambiguous candidates remain unresolved. They are not promoted
 
 ## Corridor envelope
 
-Only after the report identifies exactly one verified MLK–Broadway junction and one verified MLK–Columbia junction, choose an explicit query-window buffer and rerun:
+Only after the report identifies one verified MLK–Broadway junction and one verified MLK–Columbia junction complex (which may preserve multiple source nodes), choose an explicit query-window buffer and rerun:
 
 ```sh
 HQ1_SEED_OUTPUT=/tmp/hq1-portland-seed-roads.geojson \
@@ -39,7 +39,7 @@ HQ1_CORRIDOR_BUFFER_METERS=250 \
   node hq1/roads/portland/extract-hq1-seed-roads.mjs
 ```
 
-The example 250 m is an operator-selected extraction margin, not a measured street width or a claim about the final district boundary. The resulting envelope is a query window only. Road meshes and scene placement must use source geometries projected to EPSG:32610 and later validated against street-specific PBOT design evidence.
+The example 250 m is an operator-selected extraction margin, not a measured street width or a claim about the final district boundary. The command also downloads the full centerline network intersecting that query window and preserves it separately from the seed-road file. The resulting envelope is a query window only. Road meshes and scene placement must use source geometries projected to EPSG:32610 and later validated against street-specific PBOT design evidence.
 
 ## Coordinate and placement rules
 
