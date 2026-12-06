@@ -8,6 +8,7 @@ import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
 import { calibrateHq1MlkRoadWidth } from "./cross-section-calibration.mjs";
+import { buildHq1RoadProfiles } from "./road-profiles.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -431,4 +432,43 @@ test("MLK width calibration skips transects without two curb-side intersections"
   const result = calibrateHq1MlkRoadWidth({ assetCollections: { streetSurface: surface, curbsShoulders: curbs } });
   assert.equal(result.sampleCount, 0);
   assert.deepEqual(result.skippedSurfaceObjectIds, [1011]);
+});
+
+test("road profiles convert source widths only when geometry supports feet and the record is not an outlier", () => {
+  const line = { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] };
+  const bundles = {
+    type: "HQ1RoadAssetBundles",
+    centerlineCount: 2,
+    bundles: [
+      {
+        centerlineObjectId: 1, streetName: "MARTIN LUTHER KING JR", prefix: "NE", featureType: "BLVD",
+        geometry: line,
+        crossSectionInputs: {
+          streetSurfaceRecords: [{
+            assetObjectId: 911, beginLocation: "A ST", endLocation: "B ST",
+            roadWidthRaw: 58, paveWidthRaw: 50, numberOfLanes: 4, curbPresent: "Y",
+            curbHeightRaw: 6, surfaceType: "AC/AC", pavementType: "AC/AC", geometry: line
+          }],
+          curbRecords: [], sidewalkRecords: [], curbRampRecords: [], lineMarkingRecords: []
+        }
+      },
+      {
+        centerlineObjectId: 2, streetName: "ALBERTA", prefix: "NE", featureType: "ST",
+        geometry: line,
+        crossSectionInputs: { streetSurfaceRecords: [], curbRecords: [], sidewalkRecords: [], curbRampRecords: [], lineMarkingRecords: [] }
+      }
+    ]
+  };
+  const calibration = {
+    feetHypothesis: { supportedByGeometry: true },
+    samples: [{ surfaceObjectId: 911, measuredCurbToCurbMeters: 17.7, absoluteErrorIfFeetMeters: 0.02 }],
+    outliers: [], skippedSurfaceObjectIds: []
+  };
+  const profiles = buildHq1RoadProfiles(bundles, calibration);
+  assert.equal(profiles.profileCount, 2);
+  assert.ok(Math.abs(profiles.profiles[0].roadWidthMetersInferred - 17.6784) < 1e-6);
+  assert.ok(Math.abs(profiles.profiles[0].paveWidthMetersInferred - 15.24) < 1e-6);
+  assert.equal(profiles.profiles[0].crossSectionStatus, "feet-inferred-and-individually-calibrated");
+  assert.equal(profiles.profiles[1].roadWidthMetersInferred, null);
+  assert.equal(profiles.profiles[1].crossSectionStatus, "no-road-width-source-value");
 });
