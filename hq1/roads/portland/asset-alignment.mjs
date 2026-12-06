@@ -276,9 +276,11 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
     if (!sourceCollection || !Array.isArray(sourceCollection.features)) {
       throw new Error(`Missing PBOT source collection for alignment layer ${layerKey}.`);
     }
-    const sourceAssetIds = new Set(sourceCollection.features.map(feature =>
-      String(feature.properties?.OBJECTID ?? feature.id)
-    ));
+    const sourcePropertiesById = new Map(sourceCollection.features.map(feature => [
+      String(feature.properties?.OBJECTID ?? feature.id),
+      feature.properties ?? {}
+    ]));
+    const sourceAssetIds = new Set(sourcePropertiesById.keys());
     for (const association of rows) {
       if (!sourceAssetIds.has(String(association.assetObjectId))) {
         throw new Error(`Alignment references missing ${layerKey} asset ID ${association.assetObjectId}.`);
@@ -289,7 +291,8 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
       const item = {
         assetObjectId: association.assetObjectId,
         distanceMeters: association.distanceMeters,
-        candidateMode: association.candidateMode
+        candidateMode: association.candidateMode,
+        sourceProperties: sourcePropertiesById.get(String(association.assetObjectId))
       };
       if (target) target.push(item);
       else {
@@ -308,12 +311,55 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
     const surfaceAssetIds = bundle.streetSurface.map(item => item.assetObjectId);
     return Object.freeze({
       ...bundle,
-      crossSectionInputs: surfaceAssetIds.length ? Object.freeze({
-        assetObjectIds: surfaceAssetIds,
-        status: "source-linked-units-and-lane-layout-still-require-validation"
-      }) : Object.freeze({
-        assetObjectIds: [],
-        status: "no-street-surface-record-linked"
+      crossSectionInputs: Object.freeze({
+        streetSurfaceRecords: bundle.streetSurface.map(item => ({
+          assetObjectId: item.assetObjectId,
+          alignmentDistanceMeters: item.distanceMeters,
+          streetName: item.sourceProperties?.Streetname ?? null,
+          beginLocation: item.sourceProperties?.BegLocation ?? null,
+          endLocation: item.sourceProperties?.EndLocation ?? null,
+          roadWidthRaw: item.sourceProperties?.RoadWidth ?? null,
+          paveWidthRaw: item.sourceProperties?.PaveWidth ?? null,
+          numberOfLanes: item.sourceProperties?.NumberOfLanes ?? null,
+          curbPresent: item.sourceProperties?.Curb ?? null,
+          curbHeightRaw: item.sourceProperties?.CurbHeight ?? null,
+          surfaceType: item.sourceProperties?.SurfaceType ?? null,
+          pavementType: item.sourceProperties?.PaveType ?? null,
+          widthUnitsVerified: false
+        })),
+        curbRecords: bundle.curbsShoulders.map(item => ({
+          assetObjectId: item.assetObjectId,
+          alignmentDistanceMeters: item.distanceMeters,
+          curbType: item.sourceProperties?.CurbType ?? null,
+          curbStyle: item.sourceProperties?.CurbStyle ?? null,
+          widthRaw: item.sourceProperties?.Width ?? null
+        })),
+        sidewalkRecords: bundle.sidewalks.map(item => ({
+          assetObjectId: item.assetObjectId,
+          alignmentDistanceMeters: item.distanceMeters,
+          sidewalkType: item.sourceProperties?.SidewalkType ?? null,
+          material: item.sourceProperties?.Material ?? null,
+          drainageStyle: item.sourceProperties?.DrainageStyle ?? null,
+          rampStyle: item.sourceProperties?.RampStyle ?? null,
+          warningStyle: item.sourceProperties?.WarningStyle ?? null
+        })),
+        curbRampRecords: bundle.curbRamps.map(item => ({
+          assetObjectId: item.assetObjectId,
+          alignmentDistanceMeters: item.distanceMeters,
+          adaWarnings: item.sourceProperties?.ADAWarnings ?? null,
+          installDate: item.sourceProperties?.InstallDate ?? null,
+          inspectionGroup: item.sourceProperties?.InspectionGroup ?? null
+        })),
+        lineMarkingRecords: bundle.lineMarkings.map(item => ({
+          assetObjectId: item.assetObjectId,
+          alignmentDistanceMeters: item.distanceMeters,
+          lineType: item.sourceProperties?.LineType ?? null,
+          lineStyle: item.sourceProperties?.LineStyle ?? null,
+          material: item.sourceProperties?.Material ?? null
+        })),
+        status: surfaceAssetIds.length
+          ? "source-linked-units-and-lane-layout-still-require-validation"
+          : "no-street-surface-record-linked"
       }),
       assetCounts: Object.freeze({
         streetSurface: bundle.streetSurface.length,
