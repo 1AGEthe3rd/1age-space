@@ -6,7 +6,7 @@ import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-regist
 import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope, extractHq1CorridorCenterlines } from "./corridor-discovery.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
-import { auditHq1AssetAlignment } from "./asset-alignment.mjs";
+import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -357,4 +357,32 @@ test("PBOT asset alignment flags assets beyond the review distance", () => {
   };
   const audit = auditHq1AssetAlignment(centerlines, assets, { reviewDistanceMeters: 25 });
   assert.equal(audit.associations.curbRamps[0].status, "review-distance-exceeded");
+});
+
+test("road asset bundles retain matched IDs and exclude distance outliers from cross-section inputs", () => {
+  const centerlines = seedCollection([{
+    type: "Feature", id: 901,
+    properties: { OBJECTID: 901, PREFIX: "NE", STREETNAME: "MARTIN LUTHER KING JR", FTYPE: "BLVD" },
+    geometry: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] }
+  }]);
+  const assets = {
+    streetSurface: seedCollection([
+      {
+        type: "Feature", id: 911,
+        properties: { OBJECTID: 911, Streetname: "NE MARTIN LUTHER KING JR BLVD" },
+        geometry: { type: "LineString", coordinates: [[-122.66, 45.56005], [-122.659, 45.56005]] }
+      },
+      {
+        type: "Feature", id: 912,
+        properties: { OBJECTID: 912, Streetname: "NE MARTIN LUTHER KING JR BLVD" },
+        geometry: { type: "LineString", coordinates: [[-122.66, 45.561], [-122.659, 45.561]] }
+      }
+    ])
+  };
+  const audit = auditHq1AssetAlignment(centerlines, assets);
+  const bundles = buildHq1RoadAssetBundles(centerlines, assets, audit);
+  assert.equal(bundles.summary.centerlinesWithStreetSurface, 1);
+  assert.equal(bundles.summary.reviewItemCount, 1);
+  assert.deepEqual(bundles.bundles[0].crossSectionInputs.assetObjectIds, [911]);
+  assert.equal(bundles.bundles[0].reviewItems[0].assetObjectId, 912);
 });
