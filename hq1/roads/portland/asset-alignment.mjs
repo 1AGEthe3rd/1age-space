@@ -306,8 +306,21 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
   }
 
   const bundleList = [...bundles.values()].map(bundle => {
+    const compactLinks = items => items.map(({ assetObjectId, distanceMeters, candidateMode }) => ({
+      assetObjectId, distanceMeters, candidateMode
+    }));
+    const compactReviewItems = bundle.reviewItems.map(({ sourceProperties, ...item }) => item);
     return Object.freeze({
-      ...bundle,
+      centerlineObjectId: bundle.centerlineObjectId,
+      prefix: bundle.prefix,
+      streetName: bundle.streetName,
+      featureType: bundle.featureType,
+      streetSurface: compactLinks(bundle.streetSurface),
+      curbsShoulders: compactLinks(bundle.curbsShoulders),
+      sidewalks: compactLinks(bundle.sidewalks),
+      curbRamps: compactLinks(bundle.curbRamps),
+      lineMarkings: compactLinks(bundle.lineMarkings),
+      reviewItems: compactReviewItems,
       crossSectionInputs: Object.freeze({
         streetSurfaceRecords: bundle.streetSurface.map(item => ({
           assetObjectId: item.assetObjectId,
