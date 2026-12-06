@@ -417,3 +417,18 @@ test("MLK curb transect calibration compares raw RoadWidth against a feet hypoth
   assert.ok(result.samples[0].absoluteErrorIfMeters > 30);
   assert.equal(result.feetHypothesis.supportedByGeometry, false);
 });
+
+test("MLK width calibration skips transects without two curb-side intersections", () => {
+  const surface = seedCollection([{
+    type: "Feature", id: 1011,
+    properties: { OBJECTID: 1011, Streetname: "NE MARTIN LUTHER KING JR BLVD", RoadWidth: 58 },
+    geometry: { type: "LineString", coordinates: [[-122.661, 45.56], [-122.659, 45.56]] }
+  }]);
+  const curbs = seedCollection([{
+    type: "Feature", id: 1012, properties: { OBJECTID: 1012, CurbType: 3110 },
+    geometry: { type: "LineString", coordinates: [[-122.661, 45.56 + 0.00008], [-122.659, 45.56 + 0.00008]] }
+  }]);
+  const result = calibrateHq1MlkRoadWidth({ assetCollections: { streetSurface: surface, curbsShoulders: curbs } });
+  assert.equal(result.sampleCount, 0);
+  assert.deepEqual(result.skippedSurfaceObjectIds, [1011]);
+});
