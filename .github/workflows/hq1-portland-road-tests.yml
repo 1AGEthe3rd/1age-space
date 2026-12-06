@@ -29,3 +29,39 @@ jobs:
           node-version: "22"
       - name: Run HQ1 road foundation tests
         run: node --test hq1/roads/portland/road-network.test.mjs
+
+  extract-portland-seed-roads:
+    needs: road-foundation-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Query official Portland seed-road centerlines
+        shell: bash
+        run: |
+          set +e
+          HQ1_SEED_OUTPUT="$RUNNER_TEMP/hq1-portland-seed-roads.geojson" \
+            node hq1/roads/portland/extract-hq1-seed-roads.mjs \
+            > "$RUNNER_TEMP/hq1-portland-seed-report.json" \
+            2> "$RUNNER_TEMP/hq1-portland-seed-error.log"
+          status=$?
+          echo "$status" > "$RUNNER_TEMP/hq1-portland-extraction-exit-code.txt"
+          cat "$RUNNER_TEMP/hq1-portland-seed-report.json" 2>/dev/null || true
+          cat "$RUNNER_TEMP/hq1-portland-seed-error.log" 2>/dev/null || true
+          exit "$status"
+      - name: Preserve source extraction and report as a short-lived artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq1-portland-seed-extraction
+          path: |
+            ${{ runner.temp }}/hq1-portland-seed-roads.geojson
+            ${{ runner.temp }}/hq1-portland-seed-report.json
+            ${{ runner.temp }}/hq1-portland-seed-error.log
+            ${{ runner.temp }}/hq1-portland-extraction-exit-code.txt
+          if-no-files-found: warn
+          retention-days: 7
