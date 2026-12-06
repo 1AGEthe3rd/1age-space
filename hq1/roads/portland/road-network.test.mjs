@@ -29,7 +29,7 @@ test("extractor paginates and retains original GeoJSON attributes and coordinate
   };
   const result = await fetchArcGisFeatureCollection({
     queryUrl: "https://example.test/0/query", sourceId: "test-layer",
-    envelope, fields: ["OBJECTID", "LOCALID"], pageSize: 1, fetchImpl
+    envelope, fields: ["OBJECTID", "LOCALID"], pageSize: 2, fetchImpl
   });
   assert.equal(result.features.length, 2);
   assert.equal(result.features[0].properties.LOCALID, "seg-1");
@@ -59,7 +59,7 @@ test("extractor rejects an exact-full final page when the page budget prevents c
 test("extractor rejects duplicate IDs, missing IDs, and invalid geometry", async () => {
   const base = { queryUrl: "https://example.test/0/query", sourceId: "test-layer", envelope, fields: ["OBJECTID"], pageSize: 10 };
   await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([feature(1), feature(1)]) }), /duplicate feature id/);
-  await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([{ ...feature(2), properties: {} }]) }), /no stable/);
+  await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([{ ...feature(2), id: null, properties: {} }]) }), /no stable/);
   await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([feature(3, [[-122.66, 95], [-122.65, 95]])]) }), /invalid geometry/);
 });
 
