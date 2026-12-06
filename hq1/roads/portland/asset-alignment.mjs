@@ -356,7 +356,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           lineStyle: item.sourceProperties?.LineStyle ?? null,
           material: item.sourceProperties?.Material ?? null
         })),
-        status: surfaceAssetIds.length
+        status: bundle.streetSurface.length
           ? "source-linked-units-and-lane-layout-still-require-validation"
           : "no-street-surface-record-linked"
       }),
