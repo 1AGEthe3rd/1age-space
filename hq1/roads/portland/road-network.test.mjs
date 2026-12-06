@@ -3,7 +3,7 @@ import test from "node:test";
 import { fetchArcGisFeatureCollection, validateFeatureCollection } from "./arcgis-extractor.mjs";
 import { lonLatToUtm10N, geoJsonCoordinatesToUtm10N } from "./coordinate-transform.mjs";
 import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-registry.mjs";
-import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope } from "./corridor-discovery.mjs";
+import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope, extractHq1CorridorCenterlines } from "./corridor-discovery.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -206,4 +206,21 @@ test("Columbia carriageway nodes connected by a Columbia centerline collapse int
   const bounds = deriveBufferedCorridorEnvelope(found.intersections, 100);
   assert.ok(bounds.xmin < -122.6601);
   assert.ok(bounds.xmax > -122.66);
+});
+
+test("full corridor extraction uses only the verified envelope and registered source fields", async () => {
+  let requested;
+  const result = await extractHq1CorridorCenterlines({
+    envelope: { xmin: -122.67, ymin: 45.53, xmax: -122.65, ymax: 45.59 },
+    fetchImpl: async url => {
+      requested = new URL(url);
+      return response([feature(99)]);
+    }
+  });
+  assert.equal(result.metadata.sourceId, "portland-public-street-centerlines-0-corridor");
+  assert.equal(requested.searchParams.get("geometryType"), "esriGeometryEnvelope");
+  assert.deepEqual(JSON.parse(requested.searchParams.get("geometry")), {
+    xmin: -122.67, ymin: 45.53, xmax: -122.65, ymax: 45.59
+  });
+  assert.ok(requested.searchParams.get("outFields").includes("PDX_F_NODE"));
 });
