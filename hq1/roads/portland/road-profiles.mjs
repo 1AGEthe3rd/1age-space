@@ -10,7 +10,7 @@ function sourceProfile(bundle, surfaceRecord, calibration) {
   const calibrationSample = assetId === null ? null : sampleById.get(String(assetId));
   const isOutlier = assetId !== null && outlierIds.has(String(assetId));
   const unitsSupported = calibration?.feetHypothesis?.supportedByGeometry === true;
-  const canInferFeet = unitsSupported && Number.isFinite(Number(rawRoadWidth)) && !isOutlier;
+  const canInferFeet = unitsSupported && rawRoadWidth !== null && rawRoadWidth !== undefined\n    && Number.isFinite(Number(rawRoadWidth)) && !isOutlier;
   const sourceGeometry = surfaceRecord?.geometry ?? bundle.geometry;
   const crossSectionStatus = isOutlier
     ? "manual-width-review"
