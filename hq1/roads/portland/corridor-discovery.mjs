@@ -107,6 +107,85 @@ function junctionsForPair(byNode, roadA, roadB) {
   return matches;
 }
 
+function collapseColumbiaJunctionComplexes(candidates, features) {
+  const verified = candidates.filter(item => !item.status && item.coordinate);
+  const unresolved = candidates.filter(item => item.status || !item.coordinate);
+  const parent = new Map(verified.map(item => [item.nodeId, item.nodeId]));
+  const candidateByNode = new Map(verified.map(item => [item.nodeId, item]));
+  const connectors = [];
+
+  const find = nodeId => {
+    let root = nodeId;
+    while (parent.get(root) !== root) root = parent.get(root);
+    let current = nodeId;
+    while (parent.get(current) !== root) {
+      const next = parent.get(current);
+      parent.set(current, root);
+      current = next;
+    }
+    return root;
+  };
+  const union = (a, b) => {
+    const rootA = find(a), rootB = find(b);
+    if (rootA !== rootB) parent.set(rootB, rootA);
+  };
+
+  for (const feature of features) {
+    if (classifySeedRoad(feature.properties) !== "columbia") continue;
+    const endpoints = endpointRecords(feature);
+    if (endpoints.length !== 2) continue;
+    const [from, to] = endpoints;
+    const fromId = String(from.nodeId), toId = String(to.nodeId);
+    const fromCandidate = candidateByNode.get(fromId), toCandidate = candidateByNode.get(toId);
+    if (!fromCandidate || !toCandidate || fromId === toId) continue;
+    const endpointsMatch = sameCoordinate(from.coordinate, fromCandidate.coordinate)
+      && sameCoordinate(to.coordinate, toCandidate.coordinate);
+    const levelsMatch = Number.isFinite(Number(from.zLevel)) && Number.isFinite(Number(to.zLevel))
+      && Number(from.zLevel) === Number(fromCandidate.elevationLevel)
+      && Number(to.zLevel) === Number(toCandidate.elevationLevel)
+      && Number(from.zLevel) === Number(to.zLevel);
+    if (!endpointsMatch || !levelsMatch) continue;
+    union(fromId, toId);
+    connectors.push({ fromId, toId, objectId: from.objectId });
+  }
+
+  const groups = new Map();
+  for (const item of verified) {
+    const root = find(item.nodeId);
+    const group = groups.get(root) ?? [];
+    group.push(item);
+    groups.set(root, group);
+  }
+
+  const collapsed = [];
+  for (const group of groups.values()) {
+    if (group.length === 1) {
+      collapsed.push(group[0]);
+      continue;
+    }
+    const nodeIds = group.map(item => item.nodeId).sort();
+    const nodeSet = new Set(nodeIds);
+    const connectorSegments = connectors
+      .filter(link => nodeSet.has(link.fromId) && nodeSet.has(link.toId))
+      .map(link => link.objectId);
+    collapsed.push({
+      nodeId: nodeIds.join("+"),
+      nodeIds,
+      coordinates: group.map(item => item.coordinate),
+      elevationLevel: group[0].elevationLevel,
+      roadA: "mlk",
+      roadB: "columbia",
+      status: "verified-multi-node-junction-complex",
+      sourceSegments: [...new Set([
+        ...group.flatMap(item => item.sourceSegments),
+        ...connectorSegments
+      ])],
+      connectorSegments
+    });
+  }
+  return [...collapsed, ...unresolved];
+}
+
 export function discoverHq1CorridorIntersections(collection) {
   validateFeatureCollection(collection);
   const byNode = new Map();
@@ -125,14 +204,16 @@ export function discoverHq1CorridorIntersections(collection) {
       byNode.set(String(endpoint.nodeId), rows);
     }
   }
+  const broadway = junctionsForPair(byNode, "mlk", "broadway");
+  const columbia = collapseColumbiaJunctionComplexes(
+    junctionsForPair(byNode, "mlk", "columbia"),
+    collection.features
+  );
   return Object.freeze({
     sourceId: collection.metadata?.sourceId ?? null,
     seedFeatureCount: collection.features.length,
     nodeCount: byNode.size,
-    intersections: Object.freeze([
-      ...junctionsForPair(byNode, "mlk", "broadway"),
-      ...junctionsForPair(byNode, "mlk", "columbia")
-    ]),
+    intersections: Object.freeze([...broadway, ...columbia]),
     skippedGeometryObjectIds: Object.freeze(skippedGeometry)
   });
 }
@@ -148,16 +229,20 @@ export function deriveBufferedCorridorEnvelope(intersections, bufferMeters) {
     throw new RangeError("A positive, explicitly chosen bufferMeters value is required.");
   }
   const required = new Set(["mlk|broadway", "mlk|columbia"]);
+  const coordinates = [];
   for (const item of intersections) {
-    if (!item.coordinate || !Number.isFinite(item.coordinate[0]) || !Number.isFinite(item.coordinate[1])
+    const itemCoordinates = item.coordinates ?? (item.coordinate ? [item.coordinate] : []);
+    if (!itemCoordinates.length || !itemCoordinates.every(point =>
+      Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
       || !Number.isFinite(item.elevationLevel)) {
       throw new Error("Corridor boundary requires verified, at-grade intersection coordinates.");
     }
+    coordinates.push(...itemCoordinates);
     required.delete(`${item.roadA}|${item.roadB}`);
   }
   if (required.size) throw new Error("Both MLK–Broadway and MLK–Columbia junctions are required.");
-  const lons = intersections.map(item => item.coordinate[0]);
-  const lats = intersections.map(item => item.coordinate[1]);
+  const lons = coordinates.map(point => point[0]);
+  const lats = coordinates.map(point => point[1]);
   const midLat = lats.reduce((sum, value) => sum + value, 0) / lats.length;
   const latPad = bufferMeters / 111320;
   const lonPad = bufferMeters / (111320 * Math.cos(midLat * Math.PI / 180));
