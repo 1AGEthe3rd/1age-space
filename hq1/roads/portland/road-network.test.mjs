@@ -177,3 +177,33 @@ test("corridor discovery reads source endpoints from multipart centerlines", () 
   assert.deepEqual(found.intersections[0].coordinate, [-122.66, 45.56]);
   assert.deepEqual(found.skippedGeometryObjectIds, []);
 });
+
+test("Columbia carriageway nodes connected by a Columbia centerline collapse into one junction complex", () => {
+  const data = seedCollection([
+    seedFeature({ id: 31, name: "MARTIN LUTHER KING JR", node: 310,
+      coordinates: [[-122.661, 45.56], [-122.66, 45.56]] }),
+    seedFeature({ id: 32, name: "MARTIN LUTHER KING JR", node: 320,
+      coordinates: [[-122.6601, 45.56], [-122.6591, 45.56]] }),
+    seedFeature({ id: 33, name: "COLUMBIA", node: 3000,
+      coordinates: [[-122.66, 45.56], [-122.6601, 45.56]] }),
+    seedFeature({ id: 34, name: "MARTIN LUTHER KING JR", node: 410,
+      coordinates: [[-122.662, 45.55], [-122.661, 45.55]] }),
+    seedFeature({ id: 35, name: "BROADWAY", node: 420,
+      coordinates: [[-122.661, 45.55], [-122.661, 45.551]] })
+  ]);
+  data.features[0].properties.PDX_T_NODE = 3000;
+  data.features[1].properties.PDX_T_NODE = 3001;
+  data.features[2].properties.PDX_F_NODE = 3000;
+  data.features[2].properties.PDX_T_NODE = 3001;
+  data.features[3].properties.PDX_T_NODE = 4000;
+  data.features[4].properties.PDX_F_NODE = 4000;
+  const found = discoverHq1CorridorIntersections(data);
+  assert.equal(found.intersections.length, 2);
+  const columbia = found.intersections.find(item => item.roadB === "columbia");
+  assert.equal(columbia.status, "verified-multi-node-junction-complex");
+  assert.deepEqual(columbia.nodeIds, ["3000", "3001"]);
+  assert.deepEqual(columbia.connectorSegments, [33]);
+  const bounds = deriveBufferedCorridorEnvelope(found.intersections, 100);
+  assert.ok(bounds.xmin < -122.6601);
+  assert.ok(bounds.xmax > -122.66);
+});
