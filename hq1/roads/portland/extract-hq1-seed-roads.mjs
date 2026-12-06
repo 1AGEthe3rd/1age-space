@@ -29,7 +29,7 @@ const report = {
 };
 const bufferMeters = Number(process.env.HQ1_CORRIDOR_BUFFER_METERS);
 if (Number.isFinite(bufferMeters) && bufferMeters > 0 && discovery.intersections.length === 2
-  && discovery.intersections.every(item => item.coordinate && Number.isFinite(item.elevationLevel))) {
+  && discovery.intersections.every(item => (item.coordinate || (Array.isArray(item.coordinates) && item.coordinates.length > 0))\n    && Number.isFinite(item.elevationLevel))) {
   report.corridorEnvelope = deriveBufferedCorridorEnvelope(discovery.intersections, bufferMeters);
   report.corridorBufferMeters = bufferMeters;
 }
