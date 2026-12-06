@@ -105,6 +105,9 @@ export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 8
   if (!Number.isFinite(halfReachMeters) || halfReachMeters < 25) {
     throw new RangeError("Cross-section search reach must be at least 25 metres.");
   }
+  if (!Number.isFinite(maxCurbOffsetMeters) || maxCurbOffsetMeters <= 0 || maxCurbOffsetMeters >= halfReachMeters) {
+    throw new RangeError("maxCurbOffsetMeters must be positive and less than halfReachMeters.");
+  }
   const curbSegments = curbs.features
     .filter(feature => Number(feature.properties?.CurbType) === 3110)
     .flatMap(feature => metricSegments(feature.geometry));
@@ -141,7 +144,8 @@ export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 8
     && percentile(feetErrors, 0.5) <= 1.5;
   return Object.freeze({
     type: "HQ1MlkRoadWidthCalibration",
-    method: "midpoint perpendicular transect between nearest blockface curb (CurbType 3110) intersections",\n    halfReachMeters,\n    maxCurbOffsetMeters,
+    method: "midpoint perpendicular transect between nearest blockface curb (CurbType 3110) intersections",
+    halfReachMeters,\n    maxCurbOffsetMeters,
     metricCrs: "EPSG:32610",
     sampleCount: samples.length,
     skippedSurfaceObjectIds: Object.freeze(skipped),
