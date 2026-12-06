@@ -50,6 +50,7 @@ jobs:
           HQ1_PBOT_OUTPUT_DIR="$RUNNER_TEMP/hq1-pbot-assets" \
           HQ1_ASSET_ALIGNMENT_OUTPUT="$RUNNER_TEMP/hq1-asset-alignment.json" \
           HQ1_ROAD_ASSET_BUNDLES_OUTPUT="$RUNNER_TEMP/hq1-road-asset-bundles.json" \
+          HQ1_CROSS_SECTION_CALIBRATION_OUTPUT="$RUNNER_TEMP/hq1-cross-section-calibration.json" \
           HQ1_CORRIDOR_BUFFER_METERS="250" \
             node hq1/roads/portland/extract-hq1-seed-roads.mjs \
             > "$RUNNER_TEMP/hq1-portland-seed-report.json" \
@@ -71,6 +72,7 @@ jobs:
             ${{ runner.temp }}/hq1-pbot-assets/
             ${{ runner.temp }}/hq1-asset-alignment.json
             ${{ runner.temp }}/hq1-road-asset-bundles.json
+            ${{ runner.temp }}/hq1-cross-section-calibration.json
             ${{ runner.temp }}/hq1-portland-seed-report.json
             ${{ runner.temp }}/hq1-portland-seed-error.log
             ${{ runner.temp }}/hq1-portland-extraction-exit-code.txt
