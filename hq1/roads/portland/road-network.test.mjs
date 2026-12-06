@@ -7,6 +7,7 @@ import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorri
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
+import { calibrateHq1MlkRoadWidth } from "./cross-section-calibration.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -388,4 +389,31 @@ test("road asset bundles retain matched IDs and exclude distance outliers from c
   assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].numberOfLanes, 4);
   assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].roadWidthRaw, 58);
   assert.equal(bundles.bundles[0].reviewItems[0].assetObjectId, 912);
+});
+
+test("MLK curb transect calibration compares raw RoadWidth against a feet hypothesis", () => {
+  const offset = 9 / 111320;
+  const surface = seedCollection([{
+    type: "Feature", id: 1001,
+    properties: {
+      OBJECTID: 1001, Streetname: "NE MARTIN LUTHER KING JR BLVD",
+      RoadWidth: 59, BegLocation: "A ST", EndLocation: "B ST"
+    },
+    geometry: { type: "LineString", coordinates: [[-122.661, 45.56], [-122.659, 45.56]] }
+  }]);
+  const curbs = seedCollection([
+    {
+      type: "Feature", id: 1002, properties: { OBJECTID: 1002, CurbType: 3110 },
+      geometry: { type: "LineString", coordinates: [[-122.661, 45.56 - offset], [-122.659, 45.56 - offset]] }
+    },
+    {
+      type: "Feature", id: 1003, properties: { OBJECTID: 1003, CurbType: 3110 },
+      geometry: { type: "LineString", coordinates: [[-122.661, 45.56 + offset], [-122.659, 45.56 + offset]] }
+    }
+  ]);
+  const result = calibrateHq1MlkRoadWidth({ assetCollections: { streetSurface: surface, curbsShoulders: curbs } });
+  assert.equal(result.sampleCount, 1);
+  assert.ok(result.samples[0].absoluteErrorIfFeetMeters < 0.2);
+  assert.ok(result.samples[0].absoluteErrorIfMeters > 30);
+  assert.equal(result.feetHypothesis.supportedByGeometry, false);
 });
