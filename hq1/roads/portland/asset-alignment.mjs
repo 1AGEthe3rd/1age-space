@@ -241,3 +241,108 @@ export function auditHq1AssetAlignment(centerlineCollection, assetCollections, {
     associations: Object.freeze(associations)
   });
 }
+
+export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections, alignmentAudit) {
+  if (centerlineCollection?.type !== "FeatureCollection" || !Array.isArray(centerlineCollection.features)) {
+    throw new TypeError("A centerline FeatureCollection is required.");
+  }
+  if (!alignmentAudit?.associations || typeof alignmentAudit.associations !== "object") {
+    throw new TypeError("A completed asset-alignment audit is required.");
+  }
+  const bundles = new Map();
+  for (const feature of centerlineCollection.features) {
+    const properties = feature.properties ?? {};
+    const objectId = properties.OBJECTID ?? feature.id;
+    const key = String(objectId);
+    bundles.set(key, {
+      centerlineObjectId: objectId,
+      prefix: properties.PREFIX ?? null,
+      streetName: properties.STREETNAME ?? null,
+      featureType: properties.FTYPE ?? null,
+      geometry: feature.geometry,
+      sourceProperties: properties,
+      streetSurface: [],
+      curbsShoulders: [],
+      sidewalks: [],
+      curbRamps: [],
+      lineMarkings: [],
+      reviewItems: []
+    });
+  }
+
+  for (const [layerKey, rows] of Object.entries(alignmentAudit.associations)) {
+    if (!Array.isArray(rows)) continue;
+    for (const association of rows) {
+      const bundle = bundles.get(String(association.centerlineObjectId));
+      const target = bundle && association.status === "within-review-distance"
+        ? bundle[layerKey] : null;
+      const item = {
+        assetObjectId: association.assetObjectId,
+        distanceMeters: association.distanceMeters,
+        candidateMode: association.candidateMode
+      };
+      if (target) target.push(item);
+      else {
+        const review = {
+          layer: layerKey,
+          ...item,
+          suggestedCenterlineObjectId: association.centerlineObjectId,
+          status: association.status
+        };
+        if (bundle) bundle.reviewItems.push(review);
+      }
+    }
+  }
+
+  const bundleList = [...bundles.values()].map(bundle => {
+    const surface = bundle.streetSurface[0] ?? null;
+    return Object.freeze({
+      ...bundle,
+      crossSectionInputs: surface ? Object.freeze({
+        assetObjectId: surface.assetObjectId,
+        alignmentDistanceMeters: surface.distanceMeters,
+        status: "source-linked-units-and-lane-layout-still-require-validation"
+      }) : Object.freeze({
+        assetObjectId: null,
+        alignmentDistanceMeters: null,
+        status: "no-street-surface-record-linked"
+      }),
+      assetCounts: Object.freeze({
+        streetSurface: bundle.streetSurface.length,
+        curbsShoulders: bundle.curbsShoulders.length,
+        sidewalks: bundle.sidewalks.length,
+        curbRamps: bundle.curbRamps.length,
+        lineMarkings: bundle.lineMarkings.length,
+        reviewItems: bundle.reviewItems.length
+      })
+    });
+  });
+  const reviewItems = [];
+  for (const [layerKey, rows] of Object.entries(alignmentAudit.associations)) {
+    for (const association of rows) {
+      if (association.status !== "within-review-distance") {
+        reviewItems.push({
+          layer: layerKey,
+          assetObjectId: association.assetObjectId,
+          suggestedCenterlineObjectId: association.centerlineObjectId,
+          distanceMeters: association.distanceMeters,
+          status: association.status
+        });
+      }
+    }
+  }
+  return Object.freeze({
+    type: "HQ1RoadAssetBundles",
+    centerlineCount: bundleList.length,
+    bundles: Object.freeze(bundleList),
+    reviewItems: Object.freeze(reviewItems),
+    summary: Object.freeze({
+      centerlinesWithStreetSurface: bundleList.filter(bundle => bundle.streetSurface.length > 0).length,
+      centerlinesWithSidewalks: bundleList.filter(bundle => bundle.sidewalks.length > 0).length,
+      centerlinesWithCurbs: bundleList.filter(bundle => bundle.curbsShoulders.length > 0).length,
+      centerlinesWithMarkings: bundleList.filter(bundle => bundle.lineMarkings.length > 0).length,
+      centerlinesWithCurbRamps: bundleList.filter(bundle => bundle.curbRamps.length > 0).length,
+      reviewItemCount: reviewItems.length
+    })
+  });
+}
