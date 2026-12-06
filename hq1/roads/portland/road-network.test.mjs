@@ -312,7 +312,7 @@ test("PBOT asset alignment uses metric geometry and exact street names when avai
     {
       type: "Feature", id: 702,
       properties: { OBJECTID: 702, PREFIX: "NE", STREETNAME: "ALBERTA", FTYPE: "ST" },
-      geometry: { type: "LineString", coordinates: [[-122.66001, 45.56], [-122.65901, 45.56]] }
+      geometry: { type: "LineString", coordinates: [[-122.66001, 45.56015], [-122.65901, 45.56015]] }
     }
   ]);
   const assets = {
