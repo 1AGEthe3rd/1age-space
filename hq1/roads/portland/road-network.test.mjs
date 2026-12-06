@@ -47,6 +47,14 @@ test("extractor refuses silent truncation at the page limit", async () => {
   }), /extraction incomplete/);
 });
 
+test("extractor rejects an exact-full final page when the page budget prevents checking for more", async () => {
+  await assert.rejects(() => fetchArcGisFeatureCollection({
+    queryUrl: "https://example.test/0/query", sourceId: "test-layer",
+    envelope, fields: ["OBJECTID"], pageSize: 1, maxPages: 1,
+    fetchImpl: async () => response([feature(9)], false)
+  }), /pagination may continue/);
+});
+
 test("extractor rejects duplicate IDs, missing IDs, and invalid geometry", async () => {
   const base = { queryUrl: "https://example.test/0/query", sourceId: "test-layer", envelope, fields: ["OBJECTID"], pageSize: 10 };
   await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([feature(1), feature(1)]) }), /duplicate feature id/);
