@@ -383,6 +383,8 @@ test("road asset bundles retain matched IDs and exclude distance outliers from c
   const bundles = buildHq1RoadAssetBundles(centerlines, assets, audit);
   assert.equal(bundles.summary.centerlinesWithStreetSurface, 1);
   assert.equal(bundles.summary.reviewItemCount, 1);
-  assert.deepEqual(bundles.bundles[0].crossSectionInputs.assetObjectIds, [911]);
+  assert.deepEqual(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords.map(record => record.assetObjectId), [911]);
+  assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].widthUnitsVerified, false);
+  assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].numberOfLanes, null);
   assert.equal(bundles.bundles[0].reviewItems[0].assetObjectId, 912);
 });
