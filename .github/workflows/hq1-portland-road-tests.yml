@@ -45,6 +45,8 @@ jobs:
         run: |
           set +e
           HQ1_SEED_OUTPUT="$RUNNER_TEMP/hq1-portland-seed-roads.geojson" \
+          HQ1_CORRIDOR_OUTPUT="$RUNNER_TEMP/hq1-portland-corridor-centerlines.geojson" \
+          HQ1_CORRIDOR_BUFFER_METERS="250" \
             node hq1/roads/portland/extract-hq1-seed-roads.mjs \
             > "$RUNNER_TEMP/hq1-portland-seed-report.json" \
             2> "$RUNNER_TEMP/hq1-portland-seed-error.log"
@@ -60,6 +62,7 @@ jobs:
           name: hq1-portland-seed-extraction
           path: |
             ${{ runner.temp }}/hq1-portland-seed-roads.geojson
+            ${{ runner.temp }}/hq1-portland-corridor-centerlines.geojson
             ${{ runner.temp }}/hq1-portland-seed-report.json
             ${{ runner.temp }}/hq1-portland-seed-error.log
             ${{ runner.temp }}/hq1-portland-extraction-exit-code.txt
