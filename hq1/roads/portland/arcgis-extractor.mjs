@@ -59,7 +59,8 @@ function validateFeature(feature, sourceId, index) {
 export async function fetchArcGisFeatureCollection({
   queryUrl,
   sourceId,
-  envelope,
+  envelope = null,
+  where = "1=1",
   fields,
   fetchImpl = globalThis.fetch,
   pageSize = DEFAULT_PAGE_SIZE,
@@ -69,7 +70,9 @@ export async function fetchArcGisFeatureCollection({
   if (!queryUrl || !sourceId || !Array.isArray(fields) || fields.length === 0) {
     throw new TypeError("queryUrl, sourceId, and an explicit non-empty fields array are required.");
   }
-  assertEnvelope(envelope);
+  if (envelope) assertEnvelope(envelope);
+  if (typeof where !== "string" || !where.trim()) throw new TypeError("A non-empty ArcGIS where clause is required.");
+  if (!envelope && where.trim() === "1=1") throw new TypeError("A verified envelope or a selective seed-road where clause is required.");
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > DEFAULT_PAGE_SIZE) {
     throw new RangeError(`pageSize must be between 1 and ${DEFAULT_PAGE_SIZE}.`);
   }
@@ -84,18 +87,20 @@ export async function fetchArcGisFeatureCollection({
   while (pages < maxPages) {
     const params = new URLSearchParams({
       f: "geojson",
-      where: "1=1",
+      where,
       outFields: fields.join(","),
       returnGeometry: "true",
       outSR: "4326",
-      geometryType: "esriGeometryEnvelope",
-      inSR: "4326",
-      spatialRel: "esriSpatialRelIntersects",
-      geometry: JSON.stringify(envelope),
       orderByFields: "OBJECTID ASC",
       resultOffset: String(offset),
       resultRecordCount: String(pageSize)
     });
+    if (envelope) {
+      params.set("geometryType", "esriGeometryEnvelope");
+      params.set("inSR", "4326");
+      params.set("spatialRel", "esriSpatialRelIntersects");
+      params.set("geometry", JSON.stringify(envelope));
+    }
     const response = await fetchImpl(`${queryUrl}?${params}`);
     if (!response?.ok) throw new Error(`${sourceId}: GIS request failed with HTTP ${response?.status ?? "unknown"}.`);
     const payload = await response.json();
@@ -130,7 +135,8 @@ export async function fetchArcGisFeatureCollection({
       sourceId,
       queryUrl,
       outputCrs: "EPSG:4326",
-      envelope: Object.freeze({ ...envelope }),
+      envelope: envelope ? Object.freeze({ ...envelope }) : null,
+      where,
       fields: Object.freeze([...fields]),
       pageSize,
       pagesFetched: pages,
