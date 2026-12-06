@@ -5,6 +5,7 @@
 // Optional: HQ1_ROAD_GRAPH_OUTPUT=/path/to/road-graph.json
 // Optional: HQ1_ASSET_ALIGNMENT_OUTPUT=/path/to/asset-alignment.json
 // Optional: HQ1_ROAD_ASSET_BUNDLES_OUTPUT=/path/to/road-asset-bundles.json
+// Optional: HQ1_CROSS_SECTION_CALIBRATION_OUTPUT=/path/to/cross-section-calibration.json
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -17,6 +18,7 @@ import { validateFeatureCollection } from "./arcgis-extractor.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
+import { calibrateHq1MlkRoadWidth } from "./cross-section-calibration.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
@@ -79,6 +81,20 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
     await writeFile(roadAssetBundlesOutputPath, JSON.stringify(roadAssetBundles, null, 2) + "\n", "utf8");
   }
   report.roadAssetBundlesOutputPath = roadAssetBundlesOutputPath ?? null;
+  const crossSectionCalibration = calibrateHq1MlkRoadWidth({ assetCollections: pbotCollections });
+  report.crossSectionCalibration = {
+    method: crossSectionCalibration.method,
+    sampleCount: crossSectionCalibration.sampleCount,
+    feetHypothesis: crossSectionCalibration.feetHypothesis,
+    rawMeterHypothesisMedianAbsoluteErrorMeters: crossSectionCalibration.rawMeterHypothesisMedianAbsoluteErrorMeters,
+    outlierSurfaceObjectIds: crossSectionCalibration.outliers.map(sample => sample.surfaceObjectId),
+    interpretation: crossSectionCalibration.interpretation
+  };
+  const calibrationOutputPath = process.env.HQ1_CROSS_SECTION_CALIBRATION_OUTPUT;
+  if (calibrationOutputPath) {
+    await writeFile(calibrationOutputPath, JSON.stringify(crossSectionCalibration, null, 2) + "\n", "utf8");
+  }
+  report.crossSectionCalibrationOutputPath = calibrationOutputPath ?? null;
   const pbotOutputDir = process.env.HQ1_PBOT_OUTPUT_DIR;
   if (pbotOutputDir) {
     await mkdir(pbotOutputDir, { recursive: true });
