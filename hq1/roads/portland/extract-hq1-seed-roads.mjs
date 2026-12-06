@@ -4,6 +4,7 @@
 // Optional: HQ1_CORRIDOR_OUTPUT=/path/to/corridor-centerlines.geojson
 // Optional: HQ1_ROAD_GRAPH_OUTPUT=/path/to/road-graph.json
 // Optional: HQ1_ASSET_ALIGNMENT_OUTPUT=/path/to/asset-alignment.json
+// Optional: HQ1_ROAD_ASSET_BUNDLES_OUTPUT=/path/to/road-asset-bundles.json
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -15,7 +16,7 @@ import {
 import { validateFeatureCollection } from "./arcgis-extractor.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
-import { auditHq1AssetAlignment } from "./asset-alignment.mjs";
+import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
@@ -71,6 +72,13 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
     await writeFile(alignmentOutputPath, JSON.stringify(alignment, null, 2) + "\n", "utf8");
   }
   report.assetAlignmentOutputPath = alignmentOutputPath ?? null;
+  const roadAssetBundles = buildHq1RoadAssetBundles(corridor, pbotCollections, alignment);
+  report.roadAssetBundles = roadAssetBundles.summary;
+  const roadAssetBundlesOutputPath = process.env.HQ1_ROAD_ASSET_BUNDLES_OUTPUT;
+  if (roadAssetBundlesOutputPath) {
+    await writeFile(roadAssetBundlesOutputPath, JSON.stringify(roadAssetBundles, null, 2) + "\n", "utf8");
+  }
+  report.roadAssetBundlesOutputPath = roadAssetBundlesOutputPath ?? null;
   const pbotOutputDir = process.env.HQ1_PBOT_OUTPUT_DIR;
   if (pbotOutputDir) {
     await mkdir(pbotOutputDir, { recursive: true });
