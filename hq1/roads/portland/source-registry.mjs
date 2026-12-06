@@ -62,7 +62,7 @@ export const PORTLAND_ROAD_DATA_POLICY = Object.freeze({
   sourceGeometryCrs: "EPSG:4326",
   renderMetricCrs: "EPSG:32610",
   coordinateOrder: "longitude-latitude",
-  corridorExtentStatus: "not-yet-derived-from-verified-corridor-geometry",
+  corridorExtentStatus: "verified-junction-derived-query-window; final-district-boundary-unset",
   existingHq1LocalCoordinatesAreGeographicAnchors: false,
   requireSourceIds: true,
   requireCompletenessCheck: true
