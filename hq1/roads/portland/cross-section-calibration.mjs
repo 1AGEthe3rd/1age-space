@@ -54,7 +54,7 @@ function segmentIntersection(a, b) {
   return [p[0] + t * r[0], p[1] + t * r[1]];
 }
 
-function sampleCrossSection(surfaceFeature, curbSegments, halfReachMeters) {
+function sampleCrossSection(surfaceFeature, curbSegments, halfReachMeters, maxCurbOffsetMeters) {
   const segments = metricSegments(surfaceFeature.geometry);
   const totalLength = lengthOfSegments(segments);
   if (totalLength < 10) return null;
@@ -96,7 +96,7 @@ function percentile(values, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
 }
 
-export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 80 } = {}) {
+export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 80, maxCurbOffsetMeters = 40 } = {}) {
   const surface = assetCollections?.streetSurface;
   const curbs = assetCollections?.curbsShoulders;
   if (!surface?.features || !curbs?.features) {
@@ -114,7 +114,7 @@ export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 8
     const properties = feature.properties ?? {};
     const streetName = String(properties.Streetname ?? "").toUpperCase();
     if (!streetName.includes("MARTIN LUTHER KING")) continue;
-    const measurement = sampleCrossSection(feature, curbSegments, halfReachMeters);
+    const measurement = sampleCrossSection(feature, curbSegments, halfReachMeters, maxCurbOffsetMeters);
     if (!measurement || !Number.isFinite(Number(properties.RoadWidth))) {
       skipped.push(properties.OBJECTID ?? feature.id ?? null);
       continue;
@@ -141,7 +141,7 @@ export function calibrateHq1MlkRoadWidth({ assetCollections, halfReachMeters = 8
     && percentile(feetErrors, 0.5) <= 1.5;
   return Object.freeze({
     type: "HQ1MlkRoadWidthCalibration",
-    method: "midpoint perpendicular transect between nearest blockface curb (CurbType 3110) intersections",
+    method: "midpoint perpendicular transect between nearest blockface curb (CurbType 3110) intersections",\n    halfReachMeters,\n    maxCurbOffsetMeters,
     metricCrs: "EPSG:32610",
     sampleCount: samples.length,
     skippedSurfaceObjectIds: Object.freeze(skipped),
