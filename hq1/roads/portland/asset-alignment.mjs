@@ -272,7 +272,17 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
 
   for (const [layerKey, rows] of Object.entries(alignmentAudit.associations)) {
     if (!Array.isArray(rows)) continue;
+    const sourceCollection = assetCollections?.[layerKey];
+    if (!sourceCollection || !Array.isArray(sourceCollection.features)) {
+      throw new Error(`Missing PBOT source collection for alignment layer ${layerKey}.`);
+    }
+    const sourceAssetIds = new Set(sourceCollection.features.map(feature =>
+      String(feature.properties?.OBJECTID ?? feature.id)
+    ));
     for (const association of rows) {
+      if (!sourceAssetIds.has(String(association.assetObjectId))) {
+        throw new Error(`Alignment references missing ${layerKey} asset ID ${association.assetObjectId}.`);
+      }
       const bundle = bundles.get(String(association.centerlineObjectId));
       const target = bundle && association.status === "within-review-distance"
         ? bundle[layerKey] : null;
@@ -295,16 +305,14 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
   }
 
   const bundleList = [...bundles.values()].map(bundle => {
-    const surface = bundle.streetSurface[0] ?? null;
+    const surfaceAssetIds = bundle.streetSurface.map(item => item.assetObjectId);
     return Object.freeze({
       ...bundle,
-      crossSectionInputs: surface ? Object.freeze({
-        assetObjectId: surface.assetObjectId,
-        alignmentDistanceMeters: surface.distanceMeters,
+      crossSectionInputs: surfaceAssetIds.length ? Object.freeze({
+        assetObjectIds: surfaceAssetIds,
         status: "source-linked-units-and-lane-layout-still-require-validation"
       }) : Object.freeze({
-        assetObjectId: null,
-        alignmentDistanceMeters: null,
+        assetObjectIds: [],
         status: "no-street-surface-record-linked"
       }),
       assetCounts: Object.freeze({
