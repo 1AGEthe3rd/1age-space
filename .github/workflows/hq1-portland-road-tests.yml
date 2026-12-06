@@ -40,13 +40,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Query official Portland seed-road centerlines
+      - name: Query official Portland centerlines and PBOT assets
         shell: bash
         run: |
           set +e
           HQ1_SEED_OUTPUT="$RUNNER_TEMP/hq1-portland-seed-roads.geojson" \
           HQ1_CORRIDOR_OUTPUT="$RUNNER_TEMP/hq1-portland-corridor-centerlines.geojson" \
           HQ1_ROAD_GRAPH_OUTPUT="$RUNNER_TEMP/hq1-portland-road-graph.json" \
+          HQ1_PBOT_OUTPUT_DIR="$RUNNER_TEMP/hq1-pbot-assets" \
           HQ1_CORRIDOR_BUFFER_METERS="250" \
             node hq1/roads/portland/extract-hq1-seed-roads.mjs \
             > "$RUNNER_TEMP/hq1-portland-seed-report.json" \
@@ -65,6 +66,7 @@ jobs:
             ${{ runner.temp }}/hq1-portland-seed-roads.geojson
             ${{ runner.temp }}/hq1-portland-corridor-centerlines.geojson
             ${{ runner.temp }}/hq1-portland-road-graph.json
+            ${{ runner.temp }}/hq1-pbot-assets/
             ${{ runner.temp }}/hq1-portland-seed-report.json
             ${{ runner.temp }}/hq1-portland-seed-error.log
             ${{ runner.temp }}/hq1-portland-extraction-exit-code.txt
