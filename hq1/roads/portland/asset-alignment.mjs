@@ -208,8 +208,8 @@ export function auditHq1AssetAlignment(centerlineCollection, assetCollections, {
       }
       layerAssociations.push({
         assetObjectId: properties.OBJECTID ?? feature.id ?? null,
-        centerlineObjectId: best?.objectId ?? null,
-        centerlineStreetName: best?.streetName ?? null,
+        nearestCenterlineObjectId: best?.objectId ?? null,
+        nearestCenterlineStreetName: best?.streetName ?? null,
         distanceMeters: Number.isFinite(bestDistance) ? bestDistance : null,
         candidateMode: exactNameCandidates.length ? "exact-street-name" : "nearest-spatial",
         status: bestDistance <= reviewDistanceMeters ? "within-review-distance" : "review-distance-exceeded"
@@ -218,7 +218,7 @@ export function auditHq1AssetAlignment(centerlineCollection, assetCollections, {
     const distances = layerAssociations.map(item => item.distanceMeters).filter(Number.isFinite);
     summaries[layerKey] = Object.freeze({
       featureCount: layerAssociations.length,
-      matchedCount: layerAssociations.filter(item => item.centerlineObjectId !== null).length,
+      nearestCandidateCount: layerAssociations.filter(item => item.nearestCenterlineObjectId !== null).length,
       within10Meters: distances.filter(value => value <= 10).length,
       within25Meters: distances.filter(value => value <= reviewDistanceMeters).length,
       reviewDistanceExceeded: distances.filter(value => value > reviewDistanceMeters).length,
@@ -285,7 +285,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
       if (!sourceAssetIds.has(String(association.assetObjectId))) {
         throw new Error(`Alignment references missing ${layerKey} asset ID ${association.assetObjectId}.`);
       }
-      const bundle = bundles.get(String(association.centerlineObjectId));
+      const bundle = bundles.get(String(association.nearestCenterlineObjectId));
       const target = bundle && association.status === "within-review-distance"
         ? bundle[layerKey] : null;
       const item = {
@@ -299,7 +299,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
         const review = {
           layer: layerKey,
           ...item,
-          suggestedCenterlineObjectId: association.centerlineObjectId,
+          suggestedCenterlineObjectId: association.nearestCenterlineObjectId,
           status: association.status
         };
         if (bundle) bundle.reviewItems.push(review);
@@ -377,7 +377,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
         reviewItems.push({
           layer: layerKey,
           assetObjectId: association.assetObjectId,
-          suggestedCenterlineObjectId: association.centerlineObjectId,
+          suggestedCenterlineObjectId: association.nearestCenterlineObjectId,
           distanceMeters: association.distanceMeters,
           status: association.status
         });
