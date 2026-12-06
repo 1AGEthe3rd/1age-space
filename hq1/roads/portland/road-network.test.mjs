@@ -4,6 +4,7 @@ import { fetchArcGisFeatureCollection, validateFeatureCollection } from "./arcgi
 import { lonLatToUtm10N, geoJsonCoordinatesToUtm10N } from "./coordinate-transform.mjs";
 import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-registry.mjs";
 import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope, extractHq1CorridorCenterlines } from "./corridor-discovery.mjs";
+import { buildPortlandRoadGraph } from "./road-graph.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -223,4 +224,30 @@ test("full corridor extraction uses only the verified envelope and registered so
     xmin: -122.67, ymin: 45.53, xmax: -122.65, ymax: 45.59
   });
   assert.ok(requested.searchParams.get("outFields").includes("PDX_F_NODE"));
+});
+
+test("road graph separates a shared source node by elevation level", () => {
+  const first = feature(501);
+  first.properties = {
+    OBJECTID: 501, LOCALID: 501, STREETNAME: "MLK", PREFIX: "NE", FTYPE: "BLVD",
+    PDX_F_NODE: 100, PDX_T_NODE: 101, F_ZLEV: 2, T_ZLEV: 1,
+    DIRECTION: 2, STRUC_TYPE: 21, Shape_Length: 50
+  };
+  const second = feature(502);
+  second.properties = {
+    OBJECTID: 502, LOCALID: 502, STREETNAME: "UP", PREFIX: "NE", FTYPE: "RR",
+    PDX_F_NODE: 100, PDX_T_NODE: 102, F_ZLEV: 1, T_ZLEV: 1,
+    DIRECTION: 3, STRUC_TYPE: 10, Shape_Length: 70
+  };
+  const graph = buildPortlandRoadGraph(seedCollection([first, second]));
+  assert.equal(graph.summary.edgeCount, 2);
+  assert.equal(graph.summary.nodeCount, 4);
+  assert.equal(graph.summary.componentCount, 2);
+  assert.equal(graph.summary.gradeTransitionEdgeCount, 1);
+  assert.equal(graph.summary.railwayCandidateEdgeCount, 1);
+  assert.deepEqual(graph.summary.sourceNodeIdsAtMultipleElevations, [
+    { sourceNodeId: "100", elevationLevels: ["2", "1"] }
+  ]);
+  assert.equal(graph.edges.find(edge => edge.id === "501").direction, "from-to-only");
+  assert.equal(graph.edges.find(edge => edge.id === "502").direction, "to-from-only");
 });
