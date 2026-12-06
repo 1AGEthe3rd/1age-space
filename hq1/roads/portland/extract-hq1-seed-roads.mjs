@@ -6,6 +6,7 @@
 // Optional: HQ1_ASSET_ALIGNMENT_OUTPUT=/path/to/asset-alignment.json
 // Optional: HQ1_ROAD_ASSET_BUNDLES_OUTPUT=/path/to/road-asset-bundles.json
 // Optional: HQ1_CROSS_SECTION_CALIBRATION_OUTPUT=/path/to/cross-section-calibration.json
+// Optional: HQ1_ROAD_PROFILES_OUTPUT=/path/to/road-profiles.json
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
@@ -19,6 +20,7 @@ import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 import { auditHq1AssetAlignment, buildHq1RoadAssetBundles } from "./asset-alignment.mjs";
 import { calibrateHq1MlkRoadWidth } from "./cross-section-calibration.mjs";
+import { buildHq1RoadProfiles } from "./road-profiles.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
@@ -96,6 +98,13 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
     await writeFile(calibrationOutputPath, JSON.stringify(crossSectionCalibration, null, 2) + "\n", "utf8");
   }
   report.crossSectionCalibrationOutputPath = calibrationOutputPath ?? null;
+  const roadProfiles = buildHq1RoadProfiles(roadAssetBundles, crossSectionCalibration);
+  report.roadProfiles = roadProfiles.summary;
+  const roadProfilesOutputPath = process.env.HQ1_ROAD_PROFILES_OUTPUT;
+  if (roadProfilesOutputPath) {
+    await writeFile(roadProfilesOutputPath, JSON.stringify(roadProfiles, null, 2) + "\n", "utf8");
+  }
+  report.roadProfilesOutputPath = roadProfilesOutputPath ?? null;
   const pbotOutputDir = process.env.HQ1_PBOT_OUTPUT_DIR;
   if (pbotOutputDir) {
     await mkdir(pbotOutputDir, { recursive: true });
