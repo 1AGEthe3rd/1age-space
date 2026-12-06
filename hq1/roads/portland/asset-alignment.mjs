@@ -276,11 +276,11 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
     if (!sourceCollection || !Array.isArray(sourceCollection.features)) {
       throw new Error(`Missing PBOT source collection for alignment layer ${layerKey}.`);
     }
-    const sourcePropertiesById = new Map(sourceCollection.features.map(feature => [
+    const sourceAssetsById = new Map(sourceCollection.features.map(feature => [
       String(feature.properties?.OBJECTID ?? feature.id),
-      feature.properties ?? {}
+      { properties: feature.properties ?? {}, geometry: feature.geometry }
     ]));
-    const sourceAssetIds = new Set(sourcePropertiesById.keys());
+    const sourceAssetIds = new Set(sourceAssetsById.keys());
     for (const association of rows) {
       if (!sourceAssetIds.has(String(association.assetObjectId))) {
         throw new Error(`Alignment references missing ${layerKey} asset ID ${association.assetObjectId}.`);
@@ -292,7 +292,8 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
         assetObjectId: association.assetObjectId,
         distanceMeters: association.distanceMeters,
         candidateMode: association.candidateMode,
-        sourceProperties: sourcePropertiesById.get(String(association.assetObjectId))
+        sourceProperties: sourceAssetsById.get(String(association.assetObjectId)).properties,
+        sourceGeometry: sourceAssetsById.get(String(association.assetObjectId)).geometry
       };
       if (target) target.push(item);
       else {
@@ -324,6 +325,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           curbHeightRaw: item.sourceProperties?.CurbHeight ?? null,
           surfaceType: item.sourceProperties?.SurfaceType ?? null,
           pavementType: item.sourceProperties?.PaveType ?? null,
+          geometry: item.sourceGeometry,
           widthUnitsVerified: false
         })),
         curbRecords: bundle.curbsShoulders.map(item => ({
@@ -331,7 +333,8 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           alignmentDistanceMeters: item.distanceMeters,
           curbType: item.sourceProperties?.CurbType ?? null,
           curbStyle: item.sourceProperties?.CurbStyle ?? null,
-          widthRaw: item.sourceProperties?.Width ?? null
+          widthRaw: item.sourceProperties?.Width ?? null,
+          geometry: item.sourceGeometry
         })),
         sidewalkRecords: bundle.sidewalks.map(item => ({
           assetObjectId: item.assetObjectId,
@@ -340,21 +343,24 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           material: item.sourceProperties?.Material ?? null,
           drainageStyle: item.sourceProperties?.DrainageStyle ?? null,
           rampStyle: item.sourceProperties?.RampStyle ?? null,
-          warningStyle: item.sourceProperties?.WarningStyle ?? null
+          warningStyle: item.sourceProperties?.WarningStyle ?? null,
+          geometry: item.sourceGeometry
         })),
         curbRampRecords: bundle.curbRamps.map(item => ({
           assetObjectId: item.assetObjectId,
           alignmentDistanceMeters: item.distanceMeters,
           adaWarnings: item.sourceProperties?.ADAWarnings ?? null,
           installDate: item.sourceProperties?.InstallDate ?? null,
-          inspectionGroup: item.sourceProperties?.InspectionGroup ?? null
+          inspectionGroup: item.sourceProperties?.InspectionGroup ?? null,
+          geometry: item.sourceGeometry
         })),
         lineMarkingRecords: bundle.lineMarkings.map(item => ({
           assetObjectId: item.assetObjectId,
           alignmentDistanceMeters: item.distanceMeters,
           lineType: item.sourceProperties?.LineType ?? null,
           lineStyle: item.sourceProperties?.LineStyle ?? null,
-          material: item.sourceProperties?.Material ?? null
+          material: item.sourceProperties?.Material ?? null,
+          geometry: item.sourceGeometry
         })),
         status: bundle.streetSurface.length
           ? "source-linked-units-and-lane-layout-still-require-validation"
