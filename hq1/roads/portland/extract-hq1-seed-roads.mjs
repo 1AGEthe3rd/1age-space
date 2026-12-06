@@ -3,7 +3,8 @@
 // Optional: HQ1_CORRIDOR_BUFFER_METERS=250 (query margin only, not a final district boundary)
 // Optional: HQ1_CORRIDOR_OUTPUT=/path/to/corridor-centerlines.geojson
 // Optional: HQ1_ROAD_GRAPH_OUTPUT=/path/to/road-graph.json
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import {
   extractHq1SeedRoads,
   discoverHq1CorridorIntersections,
@@ -12,6 +13,7 @@ import {
 } from "./corridor-discovery.mjs";
 import { validateFeatureCollection } from "./arcgis-extractor.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
+import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
@@ -58,6 +60,18 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
   }
   report.roadGraph = graph.summary;
   report.roadGraphOutputPath = graphOutputPath ?? null;
+  const pbotCollections = await extractHq1PbotAssets({ envelope: report.corridorEnvelope });
+  report.pbotAssets = summarizeHq1PbotAssets(pbotCollections);
+  const pbotOutputDir = process.env.HQ1_PBOT_OUTPUT_DIR;
+  if (pbotOutputDir) {
+    await mkdir(pbotOutputDir, { recursive: true });
+    report.pbotAssetOutputPaths = {};
+    for (const [key, assetCollection] of Object.entries(pbotCollections)) {
+      const outputPath = join(pbotOutputDir, `${key}.geojson`);
+      await writeFile(outputPath, JSON.stringify(assetCollection, null, 2) + "\n", "utf8");
+      report.pbotAssetOutputPaths[key] = outputPath;
+    }
+  }
   report.corridorNetwork = {
     sourceId: corridor.metadata.sourceId,
     pagesFetched: corridor.metadata.pagesFetched,
