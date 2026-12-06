@@ -369,7 +369,7 @@ test("road asset bundles retain matched IDs and exclude distance outliers from c
     streetSurface: seedCollection([
       {
         type: "Feature", id: 911,
-        properties: { OBJECTID: 911, Streetname: "NE MARTIN LUTHER KING JR BLVD" },
+        properties: { OBJECTID: 911, Streetname: "NE MARTIN LUTHER KING JR BLVD", RoadWidth: 58, NumberOfLanes: 4 },
         geometry: { type: "LineString", coordinates: [[-122.66, 45.56005], [-122.659, 45.56005]] }
       },
       {
@@ -385,6 +385,7 @@ test("road asset bundles retain matched IDs and exclude distance outliers from c
   assert.equal(bundles.summary.reviewItemCount, 1);
   assert.deepEqual(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords.map(record => record.assetObjectId), [911]);
   assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].widthUnitsVerified, false);
-  assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].numberOfLanes, null);
+  assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].numberOfLanes, 4);
+  assert.equal(bundles.bundles[0].crossSectionInputs.streetSurfaceRecords[0].roadWidthRaw, 58);
   assert.equal(bundles.bundles[0].reviewItems[0].assetObjectId, 912);
 });
