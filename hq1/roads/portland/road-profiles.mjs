@@ -12,7 +12,6 @@ function sourceProfile(bundle, surfaceRecord, calibration) {
   const unitsSupported = calibration?.feetHypothesis?.supportedByGeometry === true;
   const canInferFeet = unitsSupported && rawRoadWidth !== null && rawRoadWidth !== undefined
     && Number.isFinite(Number(rawRoadWidth)) && !isOutlier;
-  const sourceGeometry = surfaceRecord?.geometry ?? bundle.geometry;
   const crossSectionStatus = isOutlier
     ? "manual-width-review"
     : canInferFeet
@@ -28,9 +27,7 @@ function sourceProfile(bundle, surfaceRecord, calibration) {
     streetName: bundle.streetName,
     prefix: bundle.prefix,
     featureType: bundle.featureType,
-    centerlineGeometry: bundle.geometry,
     streetSurfaceAssetId: assetId,
-    streetSurfaceGeometry: sourceGeometry,
     beginLocation: surfaceRecord?.beginLocation ?? null,
     endLocation: surfaceRecord?.endLocation ?? null,
     roadWidthRaw: rawRoadWidth,
