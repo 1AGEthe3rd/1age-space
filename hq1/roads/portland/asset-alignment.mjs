@@ -308,7 +308,6 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
   }
 
   const bundleList = [...bundles.values()].map(bundle => {
-    const surfaceAssetIds = bundle.streetSurface.map(item => item.assetObjectId);
     return Object.freeze({
       ...bundle,
       crossSectionInputs: Object.freeze({
