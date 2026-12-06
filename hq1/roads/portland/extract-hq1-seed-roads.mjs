@@ -2,6 +2,7 @@
 // Optional: HQ1_SEED_OUTPUT=/path/to/seed-roads.geojson
 // Optional: HQ1_CORRIDOR_BUFFER_METERS=250 (query margin only, not a final district boundary)
 // Optional: HQ1_CORRIDOR_OUTPUT=/path/to/corridor-centerlines.geojson
+// Optional: HQ1_ROAD_GRAPH_OUTPUT=/path/to/road-graph.json
 import { writeFile } from "node:fs/promises";
 import {
   extractHq1SeedRoads,
@@ -50,6 +51,13 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
   if (corridorOutputPath) {
     await writeFile(corridorOutputPath, JSON.stringify(corridor, null, 2) + "\n", "utf8");
   }
+  const graph = buildPortlandRoadGraph(corridor);
+  const graphOutputPath = process.env.HQ1_ROAD_GRAPH_OUTPUT;
+  if (graphOutputPath) {
+    await writeFile(graphOutputPath, JSON.stringify(graph, null, 2) + "\n", "utf8");
+  }
+  report.roadGraph = graph.summary;
+  report.roadGraphOutputPath = graphOutputPath ?? null;
   report.corridorNetwork = {
     sourceId: corridor.metadata.sourceId,
     pagesFetched: corridor.metadata.pagesFetched,
