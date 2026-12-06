@@ -335,7 +335,7 @@ test("PBOT asset alignment uses metric geometry and exact street names when avai
   };
   const audit = auditHq1AssetAlignment(centerlines, assets);
   const surface = audit.associations.streetSurface[0];
-  assert.equal(surface.centerlineObjectId, 701);
+  assert.equal(surface.nearestCenterlineObjectId, 701);
   assert.equal(surface.candidateMode, "exact-street-name");
   assert.ok(surface.distanceMeters > 5 && surface.distanceMeters < 6);
   assert.equal(audit.associations.curbRamps[0].candidateMode, "nearest-spatial");
