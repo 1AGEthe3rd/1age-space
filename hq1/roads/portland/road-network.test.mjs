@@ -157,3 +157,23 @@ test("corridor envelope requires both verified junctions and an explicit buffer"
   assert.throws(() => deriveBufferedCorridorEnvelope(junctions, 0), /positive/);
   assert.throws(() => deriveBufferedCorridorEnvelope(junctions.slice(0, 1), 250), /Exactly two/);
 });
+
+test("corridor discovery reads source endpoints from multipart centerlines", () => {
+  const mlk = seedFeature({ id: 21, name: "MARTIN LUTHER KING JR", node: 210,
+    coordinates: [[-122.66, 45.56], [-122.659, 45.56]] });
+  const broadway = seedFeature({ id: 22, name: "BROADWAY", node: 220,
+    coordinates: [[-122.66, 45.56], [-122.66, 45.561]] });
+  mlk.properties.PDX_F_NODE = 1200;
+  broadway.properties.PDX_F_NODE = 1200;
+  broadway.geometry = {
+    type: "MultiLineString",
+    coordinates: [
+      [[-122.66, 45.56], [-122.66, 45.5605]],
+      [[-122.66, 45.5606], [-122.66, 45.561]]
+    ]
+  };
+  const found = discoverHq1CorridorIntersections(seedCollection([mlk, broadway]));
+  assert.equal(found.intersections[0].nodeId, "1200");
+  assert.deepEqual(found.intersections[0].coordinate, [-122.66, 45.56]);
+  assert.deepEqual(found.skippedGeometryObjectIds, []);
+});
