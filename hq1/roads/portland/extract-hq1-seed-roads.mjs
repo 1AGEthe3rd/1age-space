@@ -1,16 +1,22 @@
 // Run with: node hq1/roads/portland/extract-hq1-seed-roads.mjs
 // Optional: HQ1_SEED_OUTPUT=/path/to/seed-roads.geojson
-// Optional: HQ1_CORRIDOR_BUFFER_METERS=250 (only used after both junctions validate)
+// Optional: HQ1_CORRIDOR_BUFFER_METERS=250 (query margin only, not a final district boundary)
+// Optional: HQ1_CORRIDOR_OUTPUT=/path/to/corridor-centerlines.geojson
 import { writeFile } from "node:fs/promises";
-import { extractHq1SeedRoads, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope } from "./corridor-discovery.mjs";
+import {
+  extractHq1SeedRoads,
+  discoverHq1CorridorIntersections,
+  deriveBufferedCorridorEnvelope,
+  extractHq1CorridorCenterlines
+} from "./corridor-discovery.mjs";
 import { validateFeatureCollection } from "./arcgis-extractor.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
 const discovery = discoverHq1CorridorIntersections(collection);
-const outputPath = process.env.HQ1_SEED_OUTPUT;
-if (outputPath) {
-  await writeFile(outputPath, JSON.stringify(collection, null, 2) + "\n", "utf8");
+const seedOutputPath = process.env.HQ1_SEED_OUTPUT;
+if (seedOutputPath) {
+  await writeFile(seedOutputPath, JSON.stringify(collection, null, 2) + "\n", "utf8");
 }
 
 const report = {
@@ -22,17 +28,35 @@ const report = {
   validation,
   discovery,
   corridorEnvelope: null,
+  corridorNetwork: null,
   notes: [
-    "No corridor envelope is emitted unless both at-grade junctions are uniquely identified.",
-    "A buffer is a query-window parameter, not a measured road width or street cross-section."
+    "The envelope is a source-derived query window around verified at-grade junctions.",
+    "The buffer is an extraction margin only; it is not a measured road width or final district boundary.",
+    "No business, venue, lot, parking, or street-cross-section placement is inferred from this extraction."
   ]
 };
 const bufferMeters = Number(process.env.HQ1_CORRIDOR_BUFFER_METERS);
-if (Number.isFinite(bufferMeters) && bufferMeters > 0 && discovery.intersections.length === 2
-  && discovery.intersections.every(item => (item.coordinate || (Array.isArray(item.coordinates) && item.coordinates.length > 0))
-    && Number.isFinite(item.elevationLevel))) {
+const verifiedJunctions = discovery.intersections.length === 2
+  && discovery.intersections.every(item =>
+    (item.coordinate || (Array.isArray(item.coordinates) && item.coordinates.length > 0))
+    && Number.isFinite(item.elevationLevel));
+if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
   report.corridorEnvelope = deriveBufferedCorridorEnvelope(discovery.intersections, bufferMeters);
   report.corridorBufferMeters = bufferMeters;
+  const corridor = await extractHq1CorridorCenterlines({ envelope: report.corridorEnvelope });
+  const corridorValidation = validateFeatureCollection(corridor);
+  const corridorOutputPath = process.env.HQ1_CORRIDOR_OUTPUT;
+  if (corridorOutputPath) {
+    await writeFile(corridorOutputPath, JSON.stringify(corridor, null, 2) + "\n", "utf8");
+  }
+  report.corridorNetwork = {
+    sourceId: corridor.metadata.sourceId,
+    pagesFetched: corridor.metadata.pagesFetched,
+    complete: corridor.metadata.complete,
+    validation: corridorValidation,
+    envelope: corridor.metadata.envelope,
+    outputPath: corridorOutputPath ?? null
+  };
 }
-if (outputPath) report.seedGeoJsonPath = outputPath;
+if (seedOutputPath) report.seedGeoJsonPath = seedOutputPath;
 console.log(JSON.stringify(report, null, 2));
