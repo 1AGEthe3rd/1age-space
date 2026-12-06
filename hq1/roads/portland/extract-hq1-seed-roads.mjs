@@ -10,6 +10,7 @@ import {
   extractHq1CorridorCenterlines
 } from "./corridor-discovery.mjs";
 import { validateFeatureCollection } from "./arcgis-extractor.mjs";
+import { buildPortlandRoadGraph } from "./road-graph.mjs";
 
 const collection = await extractHq1SeedRoads();
 const validation = validateFeatureCollection(collection);
