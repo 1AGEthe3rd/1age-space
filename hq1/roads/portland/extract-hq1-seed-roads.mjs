@@ -88,6 +88,7 @@ if (Number.isFinite(bufferMeters) && bufferMeters > 0 && verifiedJunctions) {
     feetHypothesis: crossSectionCalibration.feetHypothesis,
     rawMeterHypothesisMedianAbsoluteErrorMeters: crossSectionCalibration.rawMeterHypothesisMedianAbsoluteErrorMeters,
     outlierSurfaceObjectIds: crossSectionCalibration.outliers.map(sample => sample.surfaceObjectId),
+    skippedSurfaceObjectIds: crossSectionCalibration.skippedSurfaceObjectIds,
     interpretation: crossSectionCalibration.interpretation
   };
   const calibrationOutputPath = process.env.HQ1_CROSS_SECTION_CALIBRATION_OUTPUT;
