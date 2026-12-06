@@ -10,7 +10,8 @@ function sourceProfile(bundle, surfaceRecord, calibration) {
   const calibrationSample = assetId === null ? null : sampleById.get(String(assetId));
   const isOutlier = assetId !== null && outlierIds.has(String(assetId));
   const unitsSupported = calibration?.feetHypothesis?.supportedByGeometry === true;
-  const canInferFeet = unitsSupported && rawRoadWidth !== null && rawRoadWidth !== undefined\n    && Number.isFinite(Number(rawRoadWidth)) && !isOutlier;
+  const canInferFeet = unitsSupported && rawRoadWidth !== null && rawRoadWidth !== undefined
+    && Number.isFinite(Number(rawRoadWidth)) && !isOutlier;
   const sourceGeometry = surfaceRecord?.geometry ?? bundle.geometry;
   const crossSectionStatus = isOutlier
     ? "manual-width-review"
@@ -35,7 +36,7 @@ function sourceProfile(bundle, surfaceRecord, calibration) {
     roadWidthRaw: rawRoadWidth,
     paveWidthRaw: rawPaveWidth,
     roadWidthMetersInferred: canInferFeet ? Number(rawRoadWidth) * FEET_TO_METERS : null,
-    paveWidthMetersInferred: canInferFeet && Number.isFinite(Number(rawPaveWidth))
+    paveWidthMetersInferred: canInferFeet && rawPaveWidth !== null && rawPaveWidth !== undefined && Number.isFinite(Number(rawPaveWidth))
       ? Number(rawPaveWidth) * FEET_TO_METERS : null,
     widthUnitEvidence: unitsSupported ? "feet-strongly-supported-by-curb-geometry; not documented in layer metadata" : "unverified",
     widthUnitsVerifiedByMetadata: false,
