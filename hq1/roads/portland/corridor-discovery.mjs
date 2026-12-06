@@ -29,9 +29,23 @@ export function classifySeedRoad(properties = {}) {
 }
 
 function endpointRecords(feature) {
-  if (feature.geometry?.type !== "LineString") return [];
-  const coordinates = feature.geometry.coordinates;
-  if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
+  const geometry = feature.geometry;
+  let startCoordinate;
+  let endCoordinate;
+  if (geometry?.type === "LineString") {
+    const coordinates = geometry.coordinates;
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return [];
+    startCoordinate = coordinates[0];
+    endCoordinate = coordinates.at(-1);
+  } else if (geometry?.type === "MultiLineString") {
+    const parts = geometry.coordinates;
+    if (!Array.isArray(parts) || !parts.length
+      || parts.some(part => !Array.isArray(part) || part.length < 2)) return [];
+    startCoordinate = parts[0][0];
+    endCoordinate = parts.at(-1).at(-1);
+  } else {
+    return [];
+  }
   const p = feature.properties ?? {};
   const base = {
     objectId: p.OBJECTID ?? feature.id,
@@ -44,8 +58,8 @@ function endpointRecords(feature) {
     updateDate: p.UPD_DATE ?? null
   };
   return [
-    { ...base, nodeId: p.PDX_F_NODE, zLevel: p.F_ZLEV, coordinate: coordinates[0], endpoint: "from" },
-    { ...base, nodeId: p.PDX_T_NODE, zLevel: p.T_ZLEV, coordinate: coordinates.at(-1), endpoint: "to" }
+    { ...base, nodeId: p.PDX_F_NODE, zLevel: p.F_ZLEV, coordinate: startCoordinate, endpoint: "from" },
+    { ...base, nodeId: p.PDX_T_NODE, zLevel: p.T_ZLEV, coordinate: endCoordinate, endpoint: "to" }
   ].filter(row => row.nodeId !== null && row.nodeId !== undefined && row.nodeId !== "");
 }
 
