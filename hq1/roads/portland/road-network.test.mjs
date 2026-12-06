@@ -448,6 +448,10 @@ test("road profiles convert source widths only when geometry supports feet and t
             assetObjectId: 911, beginLocation: "A ST", endLocation: "B ST",
             roadWidthRaw: 58, paveWidthRaw: 50, numberOfLanes: 4, curbPresent: "Y",
             curbHeightRaw: 6, surfaceType: "AC/AC", pavementType: "AC/AC", geometry: line
+          }, {
+            assetObjectId: 912, beginLocation: "B ST", endLocation: "C ST",
+            roadWidthRaw: 48, paveWidthRaw: 46, numberOfLanes: 4, curbPresent: "Y",
+            curbHeightRaw: 6, surfaceType: "AC/AC", pavementType: "AC/AC", geometry: line
           }],
           curbRecords: [], sidewalkRecords: [], curbRampRecords: [], lineMarkingRecords: []
         }
@@ -462,13 +466,15 @@ test("road profiles convert source widths only when geometry supports feet and t
   const calibration = {
     feetHypothesis: { supportedByGeometry: true },
     samples: [{ surfaceObjectId: 911, measuredCurbToCurbMeters: 17.7, absoluteErrorIfFeetMeters: 0.02 }],
-    outliers: [], skippedSurfaceObjectIds: []
+    outliers: [{ surfaceObjectId: 912 }], skippedSurfaceObjectIds: []
   };
   const profiles = buildHq1RoadProfiles(bundles, calibration);
-  assert.equal(profiles.profileCount, 2);
+  assert.equal(profiles.profileCount, 3);
   assert.ok(Math.abs(profiles.profiles[0].roadWidthMetersInferred - 17.6784) < 1e-6);
   assert.ok(Math.abs(profiles.profiles[0].paveWidthMetersInferred - 15.24) < 1e-6);
   assert.equal(profiles.profiles[0].crossSectionStatus, "feet-inferred-and-individually-calibrated");
   assert.equal(profiles.profiles[1].roadWidthMetersInferred, null);
-  assert.equal(profiles.profiles[1].crossSectionStatus, "no-road-width-source-value");
+  assert.equal(profiles.profiles[1].crossSectionStatus, "manual-width-review");
+  assert.equal(profiles.profiles[2].roadWidthMetersInferred, null);
+  assert.equal(profiles.profiles[2].crossSectionStatus, "no-road-width-source-value");
 });
