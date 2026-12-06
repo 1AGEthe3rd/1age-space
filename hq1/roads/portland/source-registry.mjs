@@ -41,7 +41,7 @@ export const PORTLAND_GIS_SOURCES = Object.freeze({
       streetSurface: Object.freeze({
         id: 140, name: "Street Surface", role: "street-surface-and-curb-presence",
         geometryType: "esriGeometryPolyline",
-        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "SectionID", "Length", "FunctionalClass", "Streetname", "BegLocation", "EndLocation", "Direction", "RoadWidth", "PaveType", "SurfaceType", "SurfaceThickness", "PCI", "NumberOfLanes", "Curb", "PaveWidth", "CurbHeight", "InspectionYear", "Shape_Length"]
+        fields: ["OBJECTID", "AssetID", "Owner", "MaintResp", "LocationID", "ImagePath", "SectionID", "Length", "TownshipRange", "FunctionalClass", "JurisdictionFlag", "Warranty", "WarrantyEndDate", "Streetname", "BegLocation", "EndLocation", "Direction", "RoadWidth", "SqYards", "Equiv28ft", "Equiv12ft", "SealType", "PaveType", "SurfaceType", "SurfaceThickness", "BaseType", "BaseThickness", "LastInspectionDate", "InspectedBy", "PCI", "NumberOfLanes", "Curb", "CoreTaken", "BaseRepaired", "MaintenanceDate", "MaintenanceSealType", "RehabDate", "RehabType", "RehabThickness", "PaveWidth", "CurbHeight", "InspectionYear", "Shape_Length", "Comments"]
       }),
       sidewalks: Object.freeze({
         id: 145, name: "Sidewalks", role: "sidewalk-geometry",
