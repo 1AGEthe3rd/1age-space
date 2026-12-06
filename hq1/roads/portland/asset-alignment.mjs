@@ -259,8 +259,6 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
       prefix: properties.PREFIX ?? null,
       streetName: properties.STREETNAME ?? null,
       featureType: properties.FTYPE ?? null,
-      geometry: feature.geometry,
-      sourceProperties: properties,
       streetSurface: [],
       curbsShoulders: [],
       sidewalks: [],
@@ -278,7 +276,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
     }
     const sourceAssetsById = new Map(sourceCollection.features.map(feature => [
       String(feature.properties?.OBJECTID ?? feature.id),
-      { properties: feature.properties ?? {}, geometry: feature.geometry }
+      feature.properties ?? {}
     ]));
     const sourceAssetIds = new Set(sourceAssetsById.keys());
     for (const association of rows) {
@@ -292,8 +290,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
         assetObjectId: association.assetObjectId,
         distanceMeters: association.distanceMeters,
         candidateMode: association.candidateMode,
-        sourceProperties: sourceAssetsById.get(String(association.assetObjectId)).properties,
-        sourceGeometry: sourceAssetsById.get(String(association.assetObjectId)).geometry
+        sourceProperties: sourceAssetsById.get(String(association.assetObjectId))
       };
       if (target) target.push(item);
       else {
@@ -325,7 +322,6 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           curbHeightRaw: item.sourceProperties?.CurbHeight ?? null,
           surfaceType: item.sourceProperties?.SurfaceType ?? null,
           pavementType: item.sourceProperties?.PaveType ?? null,
-          geometry: item.sourceGeometry,
           widthUnitsVerified: false
         })),
         curbRecords: bundle.curbsShoulders.map(item => ({
@@ -333,8 +329,7 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           alignmentDistanceMeters: item.distanceMeters,
           curbType: item.sourceProperties?.CurbType ?? null,
           curbStyle: item.sourceProperties?.CurbStyle ?? null,
-          widthRaw: item.sourceProperties?.Width ?? null,
-          geometry: item.sourceGeometry
+          widthRaw: item.sourceProperties?.Width ?? null
         })),
         sidewalkRecords: bundle.sidewalks.map(item => ({
           assetObjectId: item.assetObjectId,
@@ -343,24 +338,21 @@ export function buildHq1RoadAssetBundles(centerlineCollection, assetCollections,
           material: item.sourceProperties?.Material ?? null,
           drainageStyle: item.sourceProperties?.DrainageStyle ?? null,
           rampStyle: item.sourceProperties?.RampStyle ?? null,
-          warningStyle: item.sourceProperties?.WarningStyle ?? null,
-          geometry: item.sourceGeometry
+          warningStyle: item.sourceProperties?.WarningStyle ?? null
         })),
         curbRampRecords: bundle.curbRamps.map(item => ({
           assetObjectId: item.assetObjectId,
           alignmentDistanceMeters: item.distanceMeters,
           adaWarnings: item.sourceProperties?.ADAWarnings ?? null,
           installDate: item.sourceProperties?.InstallDate ?? null,
-          inspectionGroup: item.sourceProperties?.InspectionGroup ?? null,
-          geometry: item.sourceGeometry
+          inspectionGroup: item.sourceProperties?.InspectionGroup ?? null
         })),
         lineMarkingRecords: bundle.lineMarkings.map(item => ({
           assetObjectId: item.assetObjectId,
           alignmentDistanceMeters: item.distanceMeters,
           lineType: item.sourceProperties?.LineType ?? null,
           lineStyle: item.sourceProperties?.LineStyle ?? null,
-          material: item.sourceProperties?.Material ?? null,
-          geometry: item.sourceGeometry
+          material: item.sourceProperties?.Material ?? null
         })),
         status: bundle.streetSurface.length
           ? "source-linked-units-and-lane-layout-still-require-validation"
