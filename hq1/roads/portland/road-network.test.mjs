@@ -6,6 +6,7 @@ import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-regist
 import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope, extractHq1CorridorCenterlines } from "./corridor-discovery.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
 import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
+import { auditHq1AssetAlignment } from "./asset-alignment.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -299,4 +300,61 @@ test("PBOT extractor rejects a source layer returning the wrong geometry family"
       }]);
     }
   }), /geometry outside its registered type/);
+});
+
+test("PBOT asset alignment uses metric geometry and exact street names when available", () => {
+  const centerlines = seedCollection([
+    {
+      type: "Feature", id: 701,
+      properties: { OBJECTID: 701, PREFIX: "NE", STREETNAME: "MARTIN LUTHER KING JR", FTYPE: "BLVD" },
+      geometry: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] }
+    },
+    {
+      type: "Feature", id: 702,
+      properties: { OBJECTID: 702, PREFIX: "NE", STREETNAME: "ALBERTA", FTYPE: "ST" },
+      geometry: { type: "LineString", coordinates: [[-122.66001, 45.56], [-122.65901, 45.56]] }
+    }
+  ]);
+  const assets = {
+    streetSurface: seedCollection([{
+      type: "Feature", id: 801,
+      properties: { OBJECTID: 801, Streetname: "NE MARTIN LUTHER KING JR BLVD" },
+      geometry: { type: "LineString", coordinates: [[-122.66, 45.56005], [-122.659, 45.56005]] }
+    }]),
+    curbRamps: seedCollection([{
+      type: "Feature", id: 802, properties: { OBJECTID: 802 },
+      geometry: { type: "Point", coordinates: [-122.66, 45.56005] }
+    }]),
+    sidewalks: seedCollection([{
+      type: "Feature", id: 803, properties: { OBJECTID: 803 },
+      geometry: { type: "Polygon", coordinates: [[
+        [-122.66, 45.56005], [-122.659, 45.56005],
+        [-122.659, 45.5601], [-122.66, 45.5601], [-122.66, 45.56005]
+      ]] }
+    }])
+  };
+  const audit = auditHq1AssetAlignment(centerlines, assets);
+  const surface = audit.associations.streetSurface[0];
+  assert.equal(surface.centerlineObjectId, 701);
+  assert.equal(surface.candidateMode, "exact-street-name");
+  assert.ok(surface.distanceMeters > 5 && surface.distanceMeters < 6);
+  assert.equal(audit.associations.curbRamps[0].candidateMode, "nearest-spatial");
+  assert.ok(audit.associations.curbRamps[0].distanceMeters > 5);
+  assert.ok(audit.summaries.sidewalks.maxDistanceMeters > 5);
+});
+
+test("PBOT asset alignment flags assets beyond the review distance", () => {
+  const centerlines = seedCollection([{
+    type: "Feature", id: 711,
+    properties: { OBJECTID: 711, PREFIX: "NE", STREETNAME: "MLK", FTYPE: "BLVD" },
+    geometry: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] }
+  }]);
+  const assets = {
+    curbRamps: seedCollection([{
+      type: "Feature", id: 812, properties: { OBJECTID: 812 },
+      geometry: { type: "Point", coordinates: [-122.66, 45.561] }
+    }])
+  };
+  const audit = auditHq1AssetAlignment(centerlines, assets, { reviewDistanceMeters: 25 });
+  assert.equal(audit.associations.curbRamps[0].status, "review-distance-exceeded");
 });
