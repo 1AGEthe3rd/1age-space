@@ -49,7 +49,7 @@ function endpointRecords(feature) {
   ].filter(row => row.nodeId !== null && row.nodeId !== undefined && row.nodeId !== "");
 }
 
-function sameCoordinate(a, b, toleranceDegrees = 0.00002) {
+function sameCoordinate(a, b, toleranceDegrees = 0.0000001) {
   return Math.abs(a[0] - b[0]) <= toleranceDegrees && Math.abs(a[1] - b[1]) <= toleranceDegrees;
 }
 
