@@ -3,6 +3,7 @@ import test from "node:test";
 import { fetchArcGisFeatureCollection, validateFeatureCollection } from "./arcgis-extractor.mjs";
 import { lonLatToUtm10N, geoJsonCoordinatesToUtm10N } from "./coordinate-transform.mjs";
 import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-registry.mjs";
+import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope } from "./corridor-discovery.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -93,4 +94,66 @@ test("UTM Zone 10N projection places Portland coordinates in plausible metric co
 
 test("feature collection validator rejects incomplete snapshots", () => {
   assert.throws(() => validateFeatureCollection({ type: "FeatureCollection", features: [], metadata: { complete: false } }), /incomplete/);
+});
+
+const seedFeature = ({ id, name, node, coordinates, fLevel = 0, tLevel = 0, prefix = "NE" }) => ({
+  type: "Feature",
+  id,
+  properties: {
+    OBJECTID: id, LOCALID: id + 100, PREFIX: prefix, STREETNAME: name,
+    PDX_F_NODE: node, PDX_T_NODE: node + 1, F_ZLEV: fLevel, T_ZLEV: tLevel
+  },
+  geometry: { type: "LineString", coordinates }
+});
+const seedCollection = features => ({
+  type: "FeatureCollection", features,
+  metadata: { sourceId: "portland-seed-test", complete: true }
+});
+
+test("seed road classifier tolerates official street-name variants", () => {
+  assert.equal(classifySeedRoad({ STREETNAME: "MARTIN LUTHER KING JR" }), "mlk");
+  assert.equal(classifySeedRoad({ STREETNAME: "BROADWAY" }), "broadway");
+  assert.equal(classifySeedRoad({ STREETNAME: "COLUMBIA" }), "columbia");
+  assert.equal(classifySeedRoad({ STREETNAME: "ALBERTA" }), null);
+});
+
+test("corridor discovery accepts only shared, coincident, same-level source nodes", () => {
+  const data = seedCollection([
+    seedFeature({ id: 1, name: "MARTIN LUTHER KING JR", node: 10, coordinates: [[-122.66,45.56],[-122.659,45.56]] }),
+    seedFeature({ id: 2, name: "BROADWAY", node: 20, coordinates: [[-122.66,45.56],[-122.66,45.561]] }),
+    seedFeature({ id: 3, name: "MARTIN LUTHER KING JR", node: 30, coordinates: [[-122.66,45.57],[-122.659,45.57]] }),
+    seedFeature({ id: 4, name: "COLUMBIA", node: 40, coordinates: [[-122.66,45.57],[-122.66,45.571]] })
+  ]);
+  // Reuse the junction node at the matching endpoint of each road segment.
+  data.features[0].properties.PDX_F_NODE = 500;
+  data.features[1].properties.PDX_F_NODE = 500;
+  data.features[2].properties.PDX_F_NODE = 600;
+  data.features[3].properties.PDX_F_NODE = 600;
+  const found = discoverHq1CorridorIntersections(data);
+  assert.equal(found.intersections.length, 2);
+  assert.deepEqual(found.intersections.map(x => x.roadB).sort(), ["broadway", "columbia"]);
+  assert.deepEqual(found.intersections.map(x => x.coordinate), [[-122.66,45.56],[-122.66,45.57]]);
+});
+
+test("corridor discovery does not accept a grade-separated shared node", () => {
+  const data = seedCollection([
+    seedFeature({ id: 11, name: "MARTIN LUTHER KING JR", node: 70, coordinates: [[-122.66,45.56],[-122.659,45.56]], fLevel: 1 }),
+    seedFeature({ id: 12, name: "BROADWAY", node: 80, coordinates: [[-122.66,45.56],[-122.66,45.561]], fLevel: 0 })
+  ]);
+  data.features[0].properties.PDX_F_NODE = 900;
+  data.features[1].properties.PDX_F_NODE = 900;
+  const found = discoverHq1CorridorIntersections(data);
+  assert.equal(found.intersections[0].status, "unresolved-grade-or-coordinate");
+});
+
+test("corridor envelope requires both verified junctions and an explicit buffer", () => {
+  const junctions = [
+    { roadA: "mlk", roadB: "broadway", coordinate: [-122.66,45.56], elevationLevel: 0 },
+    { roadA: "mlk", roadB: "columbia", coordinate: [-122.66,45.57], elevationLevel: 0 }
+  ];
+  const bounds = deriveBufferedCorridorEnvelope(junctions, 250);
+  assert.ok(bounds.xmin < -122.66 && bounds.xmax > -122.66);
+  assert.ok(bounds.ymin < 45.56 && bounds.ymax > 45.57);
+  assert.throws(() => deriveBufferedCorridorEnvelope(junctions, 0), /positive/);
+  assert.throws(() => deriveBufferedCorridorEnvelope(junctions.slice(0, 1), 250), /Exactly two/);
 });
