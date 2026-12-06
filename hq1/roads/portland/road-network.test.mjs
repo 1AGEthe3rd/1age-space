@@ -5,6 +5,7 @@ import { lonLatToUtm10N, geoJsonCoordinatesToUtm10N } from "./coordinate-transfo
 import { PORTLAND_GIS_SOURCES, PORTLAND_ROAD_DATA_POLICY } from "./source-registry.mjs";
 import { classifySeedRoad, discoverHq1CorridorIntersections, deriveBufferedCorridorEnvelope, extractHq1CorridorCenterlines } from "./corridor-discovery.mjs";
 import { buildPortlandRoadGraph } from "./road-graph.mjs";
+import { extractHq1PbotAssets, summarizeHq1PbotAssets } from "./pbot-extractor.mjs";
 
 const envelope = { xmin: -122.67, ymin: 45.51, xmax: -122.65, ymax: 45.59 };
 const feature = (id, coordinates = [[-122.66, 45.56], [-122.659, 45.561]]) => ({
@@ -250,4 +251,52 @@ test("road graph separates a shared source node by elevation level", () => {
   ]);
   assert.equal(graph.edges.find(edge => edge.id === "501").direction, "from-to-only");
   assert.equal(graph.edges.find(edge => edge.id === "502").direction, "to-from-only");
+});
+
+test("PBOT asset extraction retains each registered geometry type and schema", async () => {
+  const geometryByLayer = {
+    127: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] },
+    130: { type: "Point", coordinates: [-122.66, 45.56] },
+    136: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] },
+    140: { type: "LineString", coordinates: [[-122.66, 45.56], [-122.659, 45.56]] },
+    145: { type: "Polygon", coordinates: [[[-122.66, 45.56], [-122.659, 45.56], [-122.659, 45.561], [-122.66, 45.56]]] }
+  };
+  const requests = [];
+  const collections = await extractHq1PbotAssets({
+    envelope,
+    fetchImpl: async url => {
+      const parsed = new URL(url);
+      requests.push(parsed);
+      const layerId = Number(parsed.pathname.split("/").at(-2));
+      return response([{
+        type: "Feature", id: layerId,
+        properties: { OBJECTID: layerId },
+        geometry: geometryByLayer[layerId]
+      }]);
+    }
+  });
+  assert.equal(Object.keys(collections).length, 5);
+  assert.equal(collections.curbRamps.features[0].geometry.type, "Point");
+  assert.equal(collections.sidewalks.features[0].geometry.type, "Polygon");
+  assert.equal(collections.lineMarkings.features[0].geometry.type, "LineString");
+  assert.ok(requests.every(request => request.searchParams.get("geometryType") === "esriGeometryEnvelope"));
+  assert.ok(requests.find(request => request.pathname.endsWith("/130/query")).searchParams.get("outFields").includes("ADAWarnings"));
+  assert.ok(requests.find(request => request.pathname.endsWith("/140/query")).searchParams.get("outFields").includes("NumberOfLanes"));
+  const summary = summarizeHq1PbotAssets(collections);
+  assert.equal(summary.curbRamps.featureCount, 1);
+  assert.equal(summary.sidewalks.geometryType, "esriGeometryPolygon");
+});
+
+test("PBOT extractor rejects a source layer returning the wrong geometry family", async () => {
+  await assert.rejects(() => extractHq1PbotAssets({
+    envelope,
+    fetchImpl: async url => {
+      const layerId = Number(new URL(url).pathname.split("/").at(-2));
+      return response([{
+        type: "Feature", id: layerId,
+        properties: { OBJECTID: layerId },
+        geometry: { type: "Polygon", coordinates: [[[-122.66, 45.56], [-122.659, 45.56], [-122.659, 45.561], [-122.66, 45.56]]] }
+      }]);
+    }
+  }), /geometry outside its registered type/);
 });
