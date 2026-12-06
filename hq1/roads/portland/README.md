@@ -39,9 +39,9 @@ HQ1_CORRIDOR_BUFFER_METERS=250 \
   node hq1/roads/portland/extract-hq1-seed-roads.mjs
 ```
 
-The example 250 m is an operator-selected extraction margin, not a measured street width or a claim about the final district boundary. The command also downloads the full centerline network intersecting that query window and preserves it separately from the seed-road file. The resulting envelope is a query window only. Road meshes and scene placement must use source geometries projected to EPSG:32610 and later validated against street-specific PBOT design evidence.
+The example 250 m is an operator-selected extraction margin, not a measured street width or a claim about the final district boundary. The command also downloads the full centerline network intersecting that query window and preserves it separately from the seed-road file. It builds an elevation-aware endpoint graph and reports connected components, terminal nodes, grade-transition edges, source-node IDs appearing at multiple elevation levels, and coordinate conflicts. The resulting envelope is a query window only. Road meshes and scene placement must use source geometries projected to EPSG:32610 and later validated against street-specific PBOT design evidence.
 
-## Coordinate and placement rules
+## Graph rules\n\n- Graph node identity is the source node ID plus endpoint elevation level. This prevents a railroad or overpass from being connected to a street merely because the source node ID is shared.\n- Source direction codes are retained and interpreted as: 1 bidirectional, 2 from-node to to-node, 3 to-node to from-node. This remains a partial centerline attribute, not a complete legal-routing model.\n- Railroad-feature candidates remain in the source graph but are labeled separately from street centerlines.\n- Disconnected components and terminal nodes are reported, not silently discarded.\n\n## Coordinate and placement rules
 
 - Source geometry: EPSG:4326 (longitude, latitude).
 - Metric rendering projection: EPSG:32610 (UTM Zone 10N, metres).
