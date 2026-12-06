@@ -68,7 +68,7 @@ function junctionsForPair(byNode, roadA, roadB) {
       pairs.push({ left, right, levelsKnown, sameLevel, coincident });
     }
     const accepted = pairs.filter(pair => pair.levelsKnown && pair.sameLevel && pair.coincident);
-    const unresolved = pairs.filter(pair => !pair.levelsKnown || !pair.coincident);
+    const unresolved = pairs.filter(pair => !pair.levelsKnown || !pair.sameLevel || !pair.coincident);
     if (accepted.length) {
       matches.push({
         nodeId: String(nodeId),
