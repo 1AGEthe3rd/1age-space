@@ -81,6 +81,7 @@ function sampleCrossSection(surfaceFeature, curbSegments, halfReachMeters, maxCu
   if (!negative.length || !positive.length) return null;
   const left = Math.max(...negative);
   const right = Math.min(...positive);
+  if (Math.abs(left) > maxCurbOffsetMeters || Math.abs(right) > maxCurbOffsetMeters) return null;
   return {
     measuredCurbToCurbMeters: right - left,
     negativeOffsetMeters: left,
