@@ -62,6 +62,19 @@ test("extractor rejects duplicate IDs, missing IDs, and invalid geometry", async
   await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, fetchImpl: async () => response([feature(3, [[-122.66, 95], [-122.65, 95]])]) }), /invalid geometry/);
 });
 
+test("extractor supports selective named-road seed queries without inventing a corridor envelope", async () => {
+  let requested;
+  const result = await fetchArcGisFeatureCollection({
+    queryUrl: "https://example.test/0/query", sourceId: "seed-roads",
+    where: "PREFIX='NE' AND STREETNAME IN ('BROADWAY','MARTIN LUTHER KING JR','COLUMBIA')",
+    fields: ["OBJECTID", "STREETNAME", "PDX_F_NODE", "PDX_T_NODE"],
+    fetchImpl: async url => { requested = new URL(url); return response([feature(11)]); }
+  });
+  assert.equal(requested.searchParams.get("where"), "PREFIX='NE' AND STREETNAME IN ('BROADWAY','MARTIN LUTHER KING JR','COLUMBIA')");
+  assert.equal(requested.searchParams.has("geometry"), false);
+  assert.equal(result.metadata.envelope, null);
+});
+
 test("extractor requires a verified finite EPSG:4326 envelope and explicit fields", async () => {
   const base = { queryUrl: "https://example.test/0/query", sourceId: "test-layer", fields: ["OBJECTID"], fetchImpl: async () => response([]) };
   await assert.rejects(() => fetchArcGisFeatureCollection({ ...base, envelope: null }), /envelope/);
