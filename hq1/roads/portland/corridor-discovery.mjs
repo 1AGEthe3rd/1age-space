@@ -265,3 +265,17 @@ export async function extractHq1SeedRoads({ fetchImpl = globalThis.fetch, pageSi
     pageSize
   });
 }
+
+export async function extractHq1CorridorCenterlines({ envelope, fetchImpl = globalThis.fetch, pageSize = 2000 } = {}) {
+  const source = PORTLAND_GIS_SOURCES.centerlines;
+  if (!envelope) throw new TypeError("A verified corridor query envelope is required.");
+  return fetchArcGisFeatureCollection({
+    queryUrl: source.queryUrl,
+    sourceId: `${source.id}-corridor`,
+    envelope,
+    where: "1=1",
+    fields: source.fields,
+    fetchImpl,
+    pageSize
+  });
+}
