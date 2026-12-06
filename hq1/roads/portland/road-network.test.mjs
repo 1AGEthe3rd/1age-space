@@ -183,7 +183,7 @@ test("Columbia carriageway nodes connected by a Columbia centerline collapse int
     seedFeature({ id: 31, name: "MARTIN LUTHER KING JR", node: 310,
       coordinates: [[-122.661, 45.56], [-122.66, 45.56]] }),
     seedFeature({ id: 32, name: "MARTIN LUTHER KING JR", node: 320,
-      coordinates: [[-122.6601, 45.56], [-122.6591, 45.56]] }),
+      coordinates: [[-122.6611, 45.56], [-122.6601, 45.56]] }),
     seedFeature({ id: 33, name: "COLUMBIA", node: 3000,
       coordinates: [[-122.66, 45.56], [-122.6601, 45.56]] }),
     seedFeature({ id: 34, name: "MARTIN LUTHER KING JR", node: 410,
