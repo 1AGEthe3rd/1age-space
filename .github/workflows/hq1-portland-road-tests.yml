@@ -1,0 +1,31 @@
+name: HQ1 Portland road foundation tests
+
+on:
+  push:
+    branches:
+      - feature/hq1-portland-road-network-001-20261205
+    paths:
+      - "hq1/roads/portland/**"
+      - ".github/workflows/hq1-portland-road-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "hq1/roads/portland/**"
+      - ".github/workflows/hq1-portland-road-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  road-foundation-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run HQ1 road foundation tests
+        run: node --test hq1/roads/portland/road-network.test.mjs
