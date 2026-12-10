@@ -16,6 +16,7 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
   const motion=matchMedia('(prefers-reduced-motion: reduce)'),transition=createSceneTransition();
   const overlay=document.createElement('div');
   overlay.setAttribute('aria-hidden','true');
+  overlay.dataset.hq1VehicleTransition='';
   overlay.style.cssText='position:fixed;inset:0;background:#10191e;opacity:0;pointer-events:none;z-index:1000';
   overlay.hidden=true;document.body.append(overlay);
   const neutral={look:{x:0,y:0}};
@@ -47,7 +48,7 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
       if(Math.abs(car.speed)>.15||!exitPoint())return;
       swap(()=>{
         const p=exitPoint();if(!p||Math.abs(car.speed)>.15)return;
-        driving=false;car.speed=0;car.reverse=false;car.signal=0;selected.setCockpit(false);
+        driving=false;selected.stop?.();car.speed=0;car.reverse=false;car.signal=0;selected.setCockpit(false);
         audio.silence();camera.position.set(p.x,1.75,p.z);camera.rotation.set(0,car.heading,0,'YXZ');
         lastExitYaw=car.heading;ui.reset();resetLook();
       });
@@ -56,7 +57,7 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
       if(!target)return;
       swap(()=>{
         if(nearestAccessibleVehicle(fleet,camera.position.x,camera.position.z,clear)!==target)return;
-        selected=target;car=target.car;driving=true;car.speed=0;view=0;resetLook();ui.reset();
+        selected=target;car=target.car;driving=true;selected.stop?.();car.speed=0;view=0;resetLook();ui.reset();
         // Set the new view before the reveal, never after it.
         placeCamera(0,neutral,true);
       });
@@ -76,11 +77,14 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
   }
   for(const event of ['blur','orientationchange','gamepaddisconnected','pagehide'])addEventListener(event,reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
-  motion.addEventListener?.('change',reset);
+  motion.addEventListener?.('change',()=>{
+    if(motion.matches&&transition.active){transition.cancel();overlay.hidden=true;overlay.style.opacity='0';releaseGate=true;}
+    resetLook();
+  });
   addEventListener('pagehide',event=>{if(!event.persisted)audio.dispose();});
   function placeCamera(dt,controls,accelerating=false){
     // The shared city camera uses the same local -Z forward convention as HQ1.
-    driveCamera(camera,car,view,look,controls,dt,{clear:view===3?clear:null,reducedMotion:motion.matches,accelerating});
+    driveCamera(camera,car,view,look,controls,dt,{clear:(view===0||view===3)?(x,z)=>clear(x,z)&&vehicleWalkable(fleet.filter(v=>v!==selected),x,z):null,reducedMotion:motion.matches,accelerating});
   }
   function updateUI(){ui.render(driving,near,car,views[view],audio.enabled,selected.profile?.reference);}
   return {
