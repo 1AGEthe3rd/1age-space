@@ -1,3 +1,4 @@
+import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
 import {mountPortlandTraffic} from './portland/street-traffic.mjs';
 import {createAnimalWildlife} from './portland/animal-wildlife.mjs';
 import {javanReviewViews} from './portland/javan-visuals.mjs';
@@ -41,9 +42,12 @@ const roomBounds = { minX:-4.76, maxX:4.76, minZ:-6.77, maxZ:6.68 };
 if (preview) document.body.classList.add('project-preview');
 
 function renderDistrict() {
+  const cinematic=!preview&&search.get('cinema')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const walkCinema=cinematic?createWalkCinema():null;
   const visualProfile = preview && search.get('quality') === 'cinematic' ? 'cinematic' : 'balanced';
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: visualProfile === 'cinematic' ? 'high-performance' : 'low-power' });
   host.append(renderer.domElement);
+  if(cinematic&&interior){walkCinema.enter();renderer.domElement.animate?.([{opacity:.15},{opacity:1}],{duration:550,easing:'ease-out'});}
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
@@ -148,7 +152,7 @@ function renderDistrict() {
     const albertaSignal=buildShowrooms(builder,blockers);
     const killingsworthSignal=buildKillingsworth(builder);
     signals=seconds=>{albertaSignal(seconds);killingsworthSignal(seconds);};
-    if (!preview) activities=createActivities(scene,camera,clear);
+    if (!preview) activities=createActivities(scene,camera,clear,{cinematic});
     else if(Object.hasOwn(javanReviewViews,view))for(const p of demoFleet)createVan(scene,p.x,p.z,p.heading,p.color,p);
     for (const building of [...neighboringBuildings, ...jarrettBlock, ...churchFrontages, ...neighborhood.venues]) {
       if (building.appearance.style === 'nlc') {
@@ -222,6 +226,7 @@ function renderDistrict() {
   });
   canvas.addEventListener('pointermove', event => {
     if (touch?.id !== event.pointerId) return;
+    walkCinema?.manualLook();
     touch.distance += Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
     yaw -= (event.clientX - touch.x) * .004;
     pitch -= (event.clientY - touch.y) * .004;
@@ -299,7 +304,9 @@ function renderDistrict() {
     if (clear(camera.position.x,nextZ)&&(activities?.clearWalk(camera.position.x,nextZ)??true)) camera.position.z = nextZ;
     yaw -= controls.look.x * dt * 1.65;
     pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3, -.75,.75);
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    // Current playable HQ1 is flat: no invented stair/floor elevation.
+    const assist=walkCinema?.tick(dt,{moving:Math.hypot(x,z)>.01,manualLook:!!touch||Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05});
+    camera.rotation.set(pitch+(assist?.pitchOffset??0),yaw,0,'YXZ');
     const nearby = interior
       ? (Math.hypot(camera.position.x,camera.position.z-6.45) < 2.2 ? { venue:interior } : null)
       : approachAt(camera.position.x,camera.position.z);
