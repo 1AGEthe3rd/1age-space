@@ -16,6 +16,7 @@ import {makeTile,segmentDistance,updateWater,cityRoadMaterials} from './streets.
 import {intersectionSigns,nearestIntersection} from './signs.mjs';
 import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from './downtown-preview.mjs';
 import {friendshipArch,friendshipArchBlocks,createFriendshipArch} from './friendship-archway.mjs';
+import {arenaExterior,arenaExteriorBlocks,arenaExteriorTile,createArenaExterior} from './arena-exterior.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -71,7 +72,9 @@ function loadTile(key) {
   if (tiles.has(key)||performance.now()<(failures.get(key)||0)) return;
   const local=downtownTile(key);
   const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
-    const tile=makeTile(data,designs,true);
+    const isArena=key===arenaExterior.tile;
+    const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
+    if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
     if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
     tiles.set(key,tile);
