@@ -1,0 +1,33 @@
+name: HQ1 street traffic and terrain retry
+on:
+  pull_request:
+    branches:
+      - feature/hq1-terrain-006-transportation-001-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  traffic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-street-traffic.test.mjs tests/hq1-terrain-transportation.test.mjs
+      - run: node --check hq1/hq1.mjs
+  terrain-retry:
+    needs: traffic
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-terrain.mjs "$RUNNER_TEMP/hq1-terrain-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-terrain-review
+          path: ${{ runner.temp }}/hq1-terrain-review.json
+          retention-days: 30
