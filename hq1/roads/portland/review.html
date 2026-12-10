@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HQ1 Road Network 002 — geographic review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11191d;color:#edf5f6;font:14px system-ui,sans-serif}header{padding:14px 16px;background:#17262b}h1{font-size:19px;margin:0 0 6px}p{margin:5px 0;color:#b8ccd0}#stage{height:62vh;min-height:260px;touch-action:none}canvas{display:block;width:100%;height:100%}button,input{font:inherit}button{background:#24393f;color:white;border:1px solid #537279;padding:8px 12px;border-radius:5px;margin:2px}label{display:inline-block;margin:4px 8px 4px 0}#controls{padding:10px 16px}#status{white-space:pre-wrap}button:focus-visible,input:focus-visible{outline:2px solid #5eead4}
+</style></head><body><header><h1>HQ1 / PORTLAND · ROAD NETWORK 002</h1><p>Geographic review only — flat datum, not drivable. Load the generated preview JSON; no sample geography is fabricated.</p><label>Preview file <input id="file" type="file" accept=".json,application/json"></label><p id="status" role="status">No data loaded.</p></header>
+<div id="stage" aria-label="3D geographic preview"></div>
+<div id="controls"><button id="fit">Fit</button><button id="top">Overhead</button><button id="tilt">Oblique</button><button id="zin">Zoom in</button><button id="zout">Zoom out</button><button id="left">Rotate left</button><button id="right">Rotate right</button><br>
+<label><input type="checkbox" data-layer="roads" checked>Road strips</label>
+<label><input type="checkbox" data-layer="streetSurface" checked>Surface lines</label>
+<label><input type="checkbox" data-layer="curbsShoulders" checked>Curbs</label>
+<label><input type="checkbox" data-layer="lineMarkings" checked>Markings</label>
+<label><input type="checkbox" data-layer="sidewalks" checked>Sidewalk outlines</label>
+<label><input type="checkbox" data-layer="ramps" checked>Ramps</label>
+<p>Drag to pan. Scroll or use buttons to zoom. Road strips extrapolate individually reviewed midpoint widths; they do not establish surveyed pavement, intersection joins, or traffic rules.</p></div>
+<script type="module">
+import * as THREE from '../../../space/shared/three.module.js';
+const $=id=>document.getElementById(id),stage=$('stage'),status=$('status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x172328);
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});}catch(e){status.textContent='WebGL unavailable: '+e.message;throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));stage.append(renderer.domElement);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100000);
+const root=new THREE.Group();scene.add(root);
+const groups=Object.fromEntries(['roads','streetSurface','curbsShoulders','lineMarkings','sidewalks','ramps'].map(k=>[k,new THREE.Group()]));
+Object.values(groups).forEach(g=>root.add(g));
+let target=new THREE.Vector3(),distance=100,theta=.45,phi=.72,baseDistance=100;
+const colors={streetSurface:0x7796a0,curbsShoulders:0x60b5f5,lineMarkings:0xf6df83,sidewalks:0x58d2ab};
+const material=new THREE.MeshBasicMaterial({color:0x47565e,side:THREE.FrontSide});
+function refresh(){camera.position.set(target.x+distance*Math.sin(phi)*Math.sin(theta),target.y+distance*Math.cos(phi),target.z+distance*Math.sin(phi)*Math.cos(theta));camera.lookAt(target);renderer.render(scene,camera);}
+function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();refresh();}
+new ResizeObserver(resize).observe(stage);
+function clear(){for(const g of Object.values(groups)){while(g.children.length){const o=g.children[0];g.remove(o);o.geometry.dispose();if(o.material!==material)o.material.dispose();}}}
+function lineBatch(key,paths,y){const coords=[];for(const path of paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];coords.push(a[0],y,a[1],b[0],y,b[1]);}if(!coords.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));groups[key].add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:colors[key]})));}
+function fit(){const b=new THREE.Box3().setFromObject(root);if(b.isEmpty()){target.set(0,0,0);distance=100;}else{b.getCenter(target);const size=b.getSize(new THREE.Vector3());distance=Math.max(20,Math.max(size.x,size.z)*1.15/Math.min(1,camera.aspect));}baseDistance=distance;refresh();}
+function load(d){if(d?.type!=='HQ1StreetscapePreview'||d.version!==1||d.reviewOnly!==true||d.drivable!==false)throw Error('Expected Road Network 002 preview JSON.');
+clear();const vertices=[],indices=[];
+for(const r of d.roads)for(const s of r.strips){const offset=vertices.length/3;vertices.push(...s.positions);indices.push(...s.indices.map(i=>i+offset));}
+if(vertices.length){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);groups.roads.add(new THREE.Mesh(geo,material));}
+for(const key of ['streetSurface','curbsShoulders','lineMarkings'])lineBatch(key,d.referenceLines.filter(r=>r.layer===key).flatMap(r=>r.paths),key==='streetSurface'?.05:.10);
+lineBatch('sidewalks',d.sidewalkRings.flatMap(r=>r.polygons.flat()),.12);
+const points=d.ramps.flatMap(r=>[r.point[0],.2,r.point[1]]);if(points.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));groups.ramps.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xf9a8d4,size:4,sizeAttenuation:false})));}
+status.textContent=d.summary.roadMeshCount+' source-linked road strips groups · '+d.summary.unresolvedCount+' unresolved street-surface records · '+d.summary.sidewalkCount+' sidewalk references';
+fit();}
+$('file').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>100*1024*1024)throw Error('File exceeds 100 MB review limit');load(JSON.parse(await f.text()));}catch(err){clear();refresh();status.textContent='Unable to load: '+err.message;}});
+$('fit').onclick=fit;$('top').onclick=()=>{phi=.001;refresh()};$('tilt').onclick=()=>{phi=.72;refresh()};
+function zoom(f){distance=Math.max(2,Math.min(80000,distance*f));refresh();}
+$('zin').onclick=()=>zoom(.7);$('zout').onclick=()=>zoom(1/.7);$('left').onclick=()=>{theta-=.25;refresh()};$('right').onclick=()=>{theta+=.25;refresh()};
+document.querySelectorAll('[data-layer]').forEach(el=>el.onchange=()=>{groups[el.dataset.layer].visible=el.checked;refresh()});
+const c=renderer.domElement;let drag=null;
+c.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId);});
+c.addEventListener('pointermove',e=>{if(!drag)return;const s=distance/Math.max(1,stage.clientHeight),dx=(e.clientX-drag[0])*s,dz=(e.clientY-drag[1])*s;target.x-=dx*Math.cos(theta)+dz*Math.sin(theta);target.z+=dx*Math.sin(theta)-dz*Math.cos(theta);drag=[e.clientX,e.clientY];refresh()});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(name,()=>drag=null);
+c.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-1,Math.min(1,e.deltaY*.001))))},{passive:false});
+resize();
+</script></body></html>
