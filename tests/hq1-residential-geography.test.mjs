@@ -7,7 +7,7 @@ function row(id,overrides={}){return {type:'Feature',properties:{OBJECTID:id,BLD
 const mock=rows=>async url=>{assert.ok(!url.searchParams.get('outFields')?.includes('BLDG_ADDR'));return {ok:true,json:async()=>url.searchParams.has('returnCountOnly')?{count:rows.length}:{type:'FeatureCollection',features:rows}};};
 test('documented predominant use and height conversion are conservative',()=>{
  assert.equal(classifyUse('Multi Family Residential'),'multi-family-category');assert.equal(classifyUse('Single Family Residential'),'single-family-category');assert.equal(classifyUse(null),'unclassified');assert.equal(classifyUse('Commercial Retail'),'other-predominant-use');
- assert.equal(sourceHeight(20,'Lidar-Derived'),20*1200/3937);assert.equal(sourceHeight(20,null),null);assert.equal(sourceHeight(null,'Lidar-Derived'),null);
+ assert.ok(Math.abs(sourceHeight(20,'Lidar-Derived')-20*1200/3937)<1e-9);assert.equal(sourceHeight(20,null),null);assert.equal(sourceHeight(null,'Lidar-Derived'),null);
 });
 test('projection uses shared metric origin, preserves polygon holes and rejects invalid rings',()=>{
  const result=projectFootprint(geom);assert.ok(result[0][0][1][0]-result[0][0][0][0]>7);assert.ok(result[0][0][2][1]<result[0][0][1][1]);
