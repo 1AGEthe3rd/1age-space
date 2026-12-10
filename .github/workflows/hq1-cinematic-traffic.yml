@@ -1,0 +1,33 @@
+name: HQ1 cinematic traffic and signal inventory
+on:
+  pull_request:
+    branches:
+      - feature/hq1-transportation-005-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-cinematic-traffic.test.mjs tests/hq1-street-traffic.test.mjs
+      - run: node --check hq1/hq1.mjs && node --check hq1/portland/activities.mjs && node --check hq1/portland/signal-review-view.mjs
+  signal-inventory:
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-signals.mjs "$RUNNER_TEMP/hq1-signal-inventory.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-signal-inventory
+          path: ${{ runner.temp }}/hq1-signal-inventory.json
+          retention-days: 30

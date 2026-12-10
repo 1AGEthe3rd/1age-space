@@ -1,4 +1,5 @@
 // Reusable bounded straight-lane preview; not a traffic graph or tracked real motorists.
+import {followingStep} from './intersection-control.mjs';
 import {trafficModel,createVehicleFactory} from './vehicle-models.mjs';
 const validPoint=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 export function planStreetFleet(lanes,{maxCount=12,spacing=22,speed=7}={}){
@@ -15,15 +16,25 @@ export function planStreetFleet(lanes,{maxCount=12,spacing=22,speed=7}={}){
  const fleet=[];
  for(let slot=0;slot<Math.max(...plans.map(p=>p.count));slot++)for(const p of plans){
   if(slot>=p.count||fleet.length>=maxCount)continue;
-  fleet.push({lane:p,model:trafficModel(fleet.length),offset:(slot+.5)*p.length/p.count,speed,visible:false});
+  fleet.push({lane:p,model:trafficModel(fleet.length),offset:(slot+.5)*p.length/p.count,speed:0,targetSpeed:speed,visible:false});
  }
  return fleet;
 }
 export function stepStreetFleet(fleet,dt,mode='off',density=1){
  const step=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),fraction=Number.isFinite(density)?Math.max(0,Math.min(1,density)):0;
  const active=mode==='preview'?Math.ceil(fleet.length*fraction):0;
+ // Snapshot all agents, including hidden ones, so density changes do not create overlapping cars.
+ const old=fleet.map(a=>({offset:a.offset,length:a.model.length,lane:a.lane.id}));
  for(const [i,a] of fleet.entries()){
-  if(mode==='preview')a.offset=(a.offset+step*a.speed)%a.lane.length;
+  if(mode==='preview'){
+   const front=old.filter((q,j)=>j!==i&&q.lane===a.lane.id).map(q=>{
+    const arc=(q.offset-old[i].offset+a.lane.length)%a.lane.length;
+    return Math.max(0,arc-(a.model.length+q.length)/2-2);
+   });
+   const available=Math.min(Infinity,...front);
+   const move=followingStep({speed:a.speed,targetSpeed:a.targetSpeed,frontClearance:available,dt:step});
+   a.speed=move.speed;a.offset=(a.offset+move.distance)%a.lane.length;
+  }else a.speed=0;
   const t=a.offset/a.lane.length;
   a.point=[a.lane.from[0]+(a.lane.to[0]-a.lane.from[0])*t,a.lane.from[1]+(a.lane.to[1]-a.lane.from[1])*t];
   // Hide near endpoints before wrapping, so no visible jump across the street.
