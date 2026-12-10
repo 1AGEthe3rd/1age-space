@@ -1,3 +1,4 @@
+import {unavailableBoard} from '../../world/gameplay/oregon-traffic.mjs';
 import {weatherRegions} from '../../world/gameplay/weather-regions.mjs';
 import {vehicleModels} from '../../world/gameplay/vehicle-models.mjs';
 import {trafficProfile} from '../../world/gameplay/ambient-traffic.mjs';
@@ -14,5 +15,5 @@ export function portlandTrafficProfile(mode){
  if(mode==='live')return {kind:'unavailable',count:0,speed:0};
  return trafficProfile(mode==='preview'?'preview':'off');
 }
-export function portlandBoardLines(){return ['PORTLAND AREA','LIVE DATA UNAVAILABLE','CHECK TRIPCHECK / 511'];}
+export function portlandBoardLines(){return [...unavailableBoard];}
 export function discoverVehicle(modelId){const model=vehicleModels.find(v=>v.id===modelId);return model?{model,inventoryStatus:'not-linked',offers:[],autosUrl:portlandTransport.autosUrl}:null;}
