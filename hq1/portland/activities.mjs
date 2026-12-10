@@ -3,7 +3,7 @@ import {createVan} from './van.mjs';
 import {playCabinet} from './arcade.mjs';
 import {createDrivePad} from './drive-pad.mjs';
 import {demoFleet,nearestAccessibleVehicle,vehicleWalkable} from './demo-fleet.mjs';
-import {drivingInput,driveToggle,driveCamera,constrainChase,controllerDriveCodes} from '../../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,constrainChase,dragDriveLook,controllerDriveCodes} from '../../world/gameplay/driving-session.mjs';
 import {createDriveAudio} from './drive-audio.mjs';
 
 export function createActivities(scene,camera,clear,{cinematic=false}={}) {
@@ -57,6 +57,7 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
     camera.lookAt(car.x,1.05,car.z);
   }
   return {
+    manualCameraLook(dx,dy){if(!cinematic||!driving)return false;dragDriveLook(look,dx,dy);return true;},
     interact(){if(driving||near){activate();return true;}return false;},
     toggle,
     isCockpit(){return driving&&view===2;},
