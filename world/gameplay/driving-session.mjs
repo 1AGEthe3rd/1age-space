@@ -1,4 +1,5 @@
 import {nextWiperMode} from './windshield-model.mjs';
+import {cityCinematicTarget,smoothValue} from './cinematic-camera.mjs';
 const clamp=(v,min=-1,max=1)=>Math.max(min,Math.min(max,v));
 export function drivingInput(keys,controls,pedals,pad,wet=false){
   return {steer:clamp(controls.move.x+(pedals.right||0)-(pedals.left||0)+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))),
@@ -38,17 +39,21 @@ export function constrainChase(car,target,clear){
  }
  return {...target,x:car.x+dx*limit,z:car.z+dz*limit};
 }
-export function driveCamera(camera,car,view,look,controls,dt,{clear=null}={}){
-  look.yaw=clamp(look.yaw-controls.look.x*dt*1.65,view===0?-Math.PI:-1.25,view===0?Math.PI:1.25);
+export function driveCamera(camera,car,view,look,controls,dt,{clear=null,reducedMotion=false,accelerating=false}={}){
+  const exterior=view===0||view===3;
+  look.yaw=clamp(look.yaw-controls.look.x*dt*1.65,exterior?-Math.PI:-1.25,exterior?Math.PI:1.25);
   look.pitch=clamp(look.pitch-controls.look.y*dt*1.1,-.45,.45);
   if(Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05)look.manual=1.5;
   look.manual=Math.max(0,(look.manual||0)-dt);
-  if(view===0&&!look.manual){look.yaw*=Math.exp(-2.2*dt);look.pitch*=Math.exp(-2.2*dt);}
+  if(exterior&&!look.manual){look.yaw*=Math.exp(-2.2*dt);look.pitch*=Math.exp(-2.2*dt);}
   const h=car.heading+look.yaw;
-  if(view===0){
+  if(exterior){
     const distance=6.3+Math.min(1.4,Math.abs(car.speed||0)*.1);
-    const target={x:car.x+Math.sin(h)*distance,y:3.5+look.pitch*3,z:car.z+Math.cos(h)*distance};
-    const previous=look.chase;
+    const cinema=view===3&&!reducedMotion;
+    const stopped=cinema&&!accelerating&&!look.manual&&Math.abs(car.speed||0)<.25;
+    look.stopBlend=cinema&&!look.manual?smoothValue(look.stopBlend||0,stopped?1:0,dt,stopped?2.4:12):0;
+    const target=cinema?cityCinematicTarget(car,look,look.stopBlend):{x:car.x+Math.sin(h)*distance,y:3.5+look.pitch*3,z:car.z+Math.cos(h)*distance};
+    const previous=cinema&&look.manual?null:look.chase;
     const a=1-Math.exp(-9*Math.max(0,dt));
     const next=previous&&Math.hypot(previous.x-target.x,previous.z-target.z)<15?{x:previous.x+(target.x-previous.x)*a,y:previous.y+(target.y-previous.y)*a,z:previous.z+(target.z-previous.z)*a}:target;
     const safe=constrainChase(car,next,clear);look.chase=safe;camera.position.set(safe.x,safe.y,safe.z);
