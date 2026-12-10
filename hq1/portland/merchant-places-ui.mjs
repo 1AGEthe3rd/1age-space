@@ -1,6 +1,6 @@
 import {searchResidentialTypes} from './residential-block.mjs';
 import {validateHomesCatalog,discoverHomes} from '../../homes/catalog.mjs';
-import {growingPlaces} from './growing-places.mjs';
+import {growingPlaces,merchantConceptId} from './growing-places.mjs';
 import {transitLinks} from './transit-data.mjs';
 import {mlkAutoSales,mlkVehicleReferences} from '../../world/mlk-auto-sales.mjs';
 import {mountSportsSection} from '../../world/media/sports-ui.mjs';
@@ -29,6 +29,8 @@ export function mountMerchantPlaces(){
       if(p.arrival)link('Go to exterior',p.arrival,item);
       if(p.interior)link(p.access==='directory-demo'?'Open concept showroom':'Enter virtual demo',p.interior,item);
       if(p.access==='directory-demo')make('p','Exterior not reconstructed; exit returns to HQ1 start.',item);
+      const conceptId=merchantConceptId(p.id);
+      if(conceptId){make('p','Concept shell available — geographic placement pending.',item);link('Explore 3D concept','portland/place-concept.html?id='+encodeURIComponent(conceptId),item);}
       link('Official website',p.website,item);
       if(p.id===mlkAutoSales.id){
         make('p',mlkAutoSales.phone+' · '+mlkAutoSales.hours,item);

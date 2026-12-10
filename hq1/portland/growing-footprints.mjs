@@ -1,7 +1,7 @@
 import {mlkBusinesses} from './mlk-directory.mjs';
 import {mlkPropertyGeometrySources} from './mlk-property-geometry.mjs';
 
-export const footprintVenueIds=Object.freeze(['natural-grocers','vanport-square','zaap','yaad-style','lalibela']);
+export const footprintVenueIds=Object.freeze(['natural-grocers','vanport-square','zaap','yaad-style','lalibela','popeyes','starbucks','retro-game-bar','mlk-auto-sales']);
 // Food-cart sites and unmatched/remote footprints are deliberately excluded.
 // A municipal footprint is generalized building geometry, not a tenant boundary.
 export function footprintTargets(){
