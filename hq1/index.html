@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#091016">
   <title>Portland HQ1 · 1AGE World</title>
   <link rel="stylesheet" href="./hq1.css">
+  <script type="importmap">{"imports":{"three":"../space/shared/three.module.js"}}</script>
   <script type="module" src="./hq1.mjs"></script>
 </head>
 <body>
+  <div id="venue-transition" role="status" hidden>Entering NNB…</div>
   <main id="district" aria-label="Portland HQ1, virtual Soul District"></main>
   <header>
     <div><span>1AGE WORLD</span><h1>Portland HQ1</h1><small id="weather" aria-label="Local weather"></small></div>
@@ -18,6 +20,7 @@
     <button id="mlk-directory" type="button" hidden>MLK Directory</button>
     <a id="rail-link" href="?rail=yellow">MAX Yellow Line</a>
   </header>
+  <button id="besuto-run" type="button">Run</button>
   <footer>
     <p id="guidance" style="display:none" aria-live="polite"></p>
     <a id="venue-entry" hidden></a>
