@@ -319,7 +319,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
   $('#current-street').hidden=false;
-  $('#current-street').textContent=suite.address+' · Virtual concept';
+  $('#current-street').textContent=suite.address+' · '+(indoor.trafficLabel||'Virtual concept');
   $('h1').textContent=suite.title;
   $('#map-button').hidden=true;
   $('#exit-suite').hidden=false;
@@ -637,7 +637,7 @@ function frame(now) {
   if(downtownLighting){downtownLighting.group.visible=!indoor&&inDowntown(camera.position.x,camera.position.z);downtownLighting.update(daylight.intensity);}
   wildlife?.update(dt,camera.position,{active:!indoor&&inMall(camera.position.x,camera.position.z),raining:weatherTick.isRaining(),daylight:daylight.intensity,clear:(x,z)=>surface(x,z)!==null,water:(x,z)=>poolContains(x,z,.5)&&tiles.has(tileId(x,z))});
   skyMesh.position.copy(camera.position);
-  indoor?.trafficTick?.();
+  indoor?.trafficTick?.(dt);
   updateWater(now/1000);
   renderer.render(indoor?.scene||scene,camera);
 }

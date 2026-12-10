@@ -775,7 +775,7 @@
       "name": "Woodrow Wilson Bridge",
       "kind": "bridge",
       "source": "wilson-bridge",
-      "statusNote": "Independent walkable trail preview. Highway exit signs and live-traffic-ready board included; data connection, shoreline, surveyed placement and driving pending.",
+      "statusNote": "Independent walkable trail preview. Highway exit signs, live-traffic-ready board and optional simulated ambient vehicles. Live feed, geographic shoreline, driving and regional road connections pending. Ambient vehicles are not real users.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia"
     },

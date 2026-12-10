@@ -1,5 +1,6 @@
 import {projectCoordinates} from './geographic-anchors.mjs';
 import {createHighwaySigns} from './highway-signs.mjs';
+import {createAmbientTraffic} from '../world/gameplay/ambient-traffic.mjs';
 export const bridgeSuite=Object.freeze({parent:'woodrow-wilson-bridge',title:'Woodrow Wilson Bridge · Trail preview',address:'Potomac River · Virginia / Maryland',type:'wilson-bridge'});
 const west=projectCoordinates(38+47/60+35/3600,-(77+2/60+22/3600)),east=projectCoordinates(38+47/60+36/3600,-(77+1/60+32/3600));
 export const bridge=Object.freeze({west,east,trailLength:1770,pathWidth:3.66,spawn:875});
@@ -17,5 +18,9 @@ export function createWilsonBridge(T){
  for(const span of [0,1]){const x=15.5+span*28;box(x,-.6,0,25,1.2,L,concrete);box(x,.005,0,24,.01,L,road);for(const side of [-1,1])box(x+side*12.25,.5,0,.5,1,L,concrete);for(let i=1;i<6;i++)box(x+(i-3)*3.5,.017,0,.1,.012,L,stripe);for(let z=-W/2+45;z<W/2;z+=85)box(x,-11,z,18,21,2.6,concrete);}
  // No deployed feed endpoint yet: explicit unavailable state until server configuration is reviewed.
  const signs=createHighwaySigns(T,scene);
- return {scene,stations:[],spawn:bridge.spawn,clear:bridgeClear,weatherExterior:{scene,sun,ambient},trafficTick:signs.tick};
+ const lanes=[0,1].flatMap(span=>Array.from({length:6},(_,i)=>({x:15.5+span*28+(i-2.5)*3.5,direction:span===0?-1:1})));
+ const requested=new URLSearchParams(typeof location==='undefined'?'':location.search).get('traffic');
+ const mode=['off','live','preview'].includes(requested)?requested:'preview';
+ const vehicles=createAmbientTraffic(T,scene,{length:L-16,lanes,mode});
+ return {scene,stations:[],spawn:bridge.spawn,clear:bridgeClear,weatherExterior:{scene,sun,ambient},trafficLabel:mode==='preview'?'Ambient cars · simulated light traffic':mode==='off'?'Ambient cars off':'Live traffic visualization unavailable',trafficTick(dt){signs.tick();vehicles.tick(dt);}};
 }
