@@ -1,3 +1,4 @@
+import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
 import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
 import {mountPortlandTraffic} from './portland/street-traffic.mjs';
 import {createAnimalWildlife} from './portland/animal-wildlife.mjs';
@@ -47,7 +48,7 @@ function renderDistrict() {
   const visualProfile = preview && search.get('quality') === 'cinematic' ? 'cinematic' : 'balanced';
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: visualProfile === 'cinematic' ? 'high-performance' : 'low-power' });
   host.append(renderer.domElement);
-  if(cinematic&&interior){walkCinema.enter();renderer.domElement.animate?.([{opacity:.15},{opacity:1}],{duration:550,easing:'ease-out'});}
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
@@ -194,6 +195,28 @@ function renderDistrict() {
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
   let current, currentDoor, last = 0;
   const gamepad = new PadReader();
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const overlay=document.createElement('div');overlay.dataset.hq1VenueTransition='';
+  overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
+  overlay.style.cssText='position:fixed;inset:0;background:#10191e;z-index:1100;pointer-events:none;opacity:0';
+  document.body.append(overlay);
+  const neutral=()=>({move:{x:0,y:0},look:{x:0,y:0}});
+  function resetEntranceInput(){keys.clear();gamepad.reset();touch=null;controls=neutral();walkCinema?.reset();}
+  const venueTransition=createVenueTransition({enabled:()=>cinematic,reducedMotion:()=>motion.matches,
+    navigate:url=>location.assign(url),reset:resetEntranceInput,
+    cover:opacity=>{overlay.hidden=opacity<=0;overlay.style.opacity=String(opacity);overlay.style.pointerEvents=opacity>0?'auto':'none';}});
+  const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
+  function localDestination(url){return localVenueDestination(url,location.href,localPrefs);}
+  function navigateVenue(url){return venueTransition.begin(localDestination(url));}
+  if(cinematic&&(interior||search.has('return')))venueTransition.reveal();
+  // BFCache restoration must not leave the previous page covered or controls locked.
+  addEventListener('pageshow',event=>{if(event.persisted)venueTransition.cancel();});
+  addEventListener('pagehide',resetEntranceInput);
+  motion.addEventListener?.('change',()=>{if(motion.matches)venueTransition.cancel();});
+  function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
+    if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
+  entry.addEventListener('click',followLink);
+  if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
     try {
       return navigator.getGamepads?.() ?? [];
@@ -202,20 +225,14 @@ function renderDistrict() {
     }
   }
   function destination(venue) {
-    if (interior) {
-      const back=returnToVenue(interior);
-      if(!cinematic)return back;
-      const url=new URL(back,location.href);if(url.origin===location.origin)url.searchParams.set('cinema','1');
-      return url.href;
-    }
-    const url = new URL(venueUrl(venue,currentDoor?.id));
-    if(cinematic&&venue.destination.interior)url.searchParams.set('cinema','1');
-    return venue.destination.interior ? url.search : url.href;
+    if(interior)return localDestination(returnToVenue(interior));
+    const url=new URL(venueUrl(venue,currentDoor?.id));
+    return venue.destination.interior?localDestination(url.search):url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if (activities?.interact()) return; if (current) location.assign(destination(current)); }
+  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
-    if (event.target.closest?.('#oneage-controller')) return;
+    if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
     if (document.querySelector('dialog[open]')) return;
     keys.add(event.code);
     if (!event.repeat) activities?.toggle(event.code);
@@ -226,7 +243,7 @@ function renderDistrict() {
   addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
-    if (preview || touch || event.button !== 0) return;
+    if (preview || venueTransition.active || touch || event.button !== 0) return;
     touch = { id:event.pointerId, x:event.clientX, y:event.clientY, distance:0 };
     canvas.setPointerCapture(event.pointerId);
   });
@@ -285,6 +302,7 @@ function renderDistrict() {
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
+    if(venueTransition.active){venueTransition.tick(dt);renderer.render(scene,camera);return;}
     const pads=readGamepads();
     const pad=gamepad.sample(pads,document.hasFocus() && !document.hidden);
     const updateWeather=()=>{
