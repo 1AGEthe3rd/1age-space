@@ -25,3 +25,13 @@ test('wildlife is bounded, animated and disposable; outdoor default has no groun
  assert.ok(groups.slice(4).every(g=>Math.hypot(g.position.x-3,g.position.z-5)<=3.001&&g.position.y===0));
  const old=groups[4].position.clone();animals.tick(3);assert.notDeepEqual(groups[4].position.toArray(),old.toArray());animals.dispose();
 });
+
+test('regional wildlife is habitat-filtered, identified, and never falls back to Portland for unknown regions',()=>{
+ const scene=new THREE.Scene();
+ const birds=createAnimalWildlife(scene,{region:'us-or-portland'});birds.tick(1);
+ assert.ok(scene.children[0].children.every(g=>g.userData.speciesId==='american-crow'));birds.dispose();
+ const local=createAnimalWildlife(scene,{region:'us-or-portland',ground:true});local.tick(1);
+ assert.deepEqual(scene.children[0].children.map(g=>g.userData.speciesId),['american-crow','american-robin','black-capped-chickadee','dark-eyed-junco','eastern-fox-squirrel','eastern-gray-squirrel']);local.dispose();
+ const unknown=createAnimalWildlife(scene,{region:'unresearched-city',ground:true});unknown.tick(1);
+ assert.equal(scene.children[0].children.length,0);unknown.dispose();
+});
