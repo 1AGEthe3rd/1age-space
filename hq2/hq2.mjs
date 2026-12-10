@@ -20,6 +20,7 @@ import {friendshipArch,friendshipArchBlocks,createFriendshipArch} from './friend
 import {arenaExterior,arenaExteriorBlocks,arenaExteriorTile,createArenaExterior} from './arena-exterior.mjs';
 import {downtownJunctions,downtownDesigns,downtownStreetName,createDowntownLighting} from './downtown-streetscape.mjs';
 import {mallBounds,mallTiles,mallTile,inMall,mallTreeBlocks} from './national-mall.mjs';
+import {monument,monumentBlocks,createWashingtonMonument} from './washington-monument.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -79,7 +80,8 @@ function loadTile(key) {
     const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
     if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
-    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks);
+    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks,monumentBlocks);
+    if(key===monument.tile)tile.group.add(createWashingtonMonument(THREE));
     if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
     tiles.set(key,tile);
     scene.add(tile.group);
@@ -462,7 +464,7 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
-  pitch=row.kind==='intersection' ? .28 : -.015;
+  pitch=row.id==='washington-monument' ? .42 : row.kind==='intersection' ? .28 : -.015;
   camera.rotation.set(pitch,yaw,0,'YXZ');
   const url=new URL(location.href);
   if(row.id==='hq2-gateway') url.searchParams.delete('destination');

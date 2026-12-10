@@ -21,5 +21,5 @@ test('public Mall arrival and paths stay walkable, with monument records not pre
  assert.equal(region.protectedZones.find(z=>z.id===row.protectionZoneId).claimEligible,false);
  for(const [l,t,r,b] of mallPaths){for(let i=0;i<=20;i++){const x=l+(r-l)*i/20,z=t+(b-t)*i/20;assert.ok(inMall(x,z));assert.ok(!mallTreeBlocks(x,z));}}
  for(const p of mallTrees)assert.ok(mallTreeBlocks(...p));
- for(const id of ['washington-monument','lincoln-memorial','jefferson-memorial'])assert.equal(region.destinations.find(r=>r.id===id).arrival,undefined);
+ for(const id of ['lincoln-memorial','jefferson-memorial'])assert.equal(region.destinations.find(r=>r.id===id).arrival,undefined);
 });

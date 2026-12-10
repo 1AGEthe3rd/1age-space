@@ -5,6 +5,7 @@ import {makeTile,segmentDistance} from '../hq2/streets.mjs';
 import {searchProperties} from '../space/catalog.mjs';
 import {downtownTiles,downtownTile} from '../hq2/downtown-preview.mjs';
 import {mallTiles,mallTile,mallTreeBlocks} from '../hq2/national-mall.mjs';
+import {monumentBlocks} from '../hq2/washington-monument.mjs';
 
 const load=path=>JSON.parse(readFileSync(new URL(path,import.meta.url)));
 const baseGeo=load('../hq2/geography/index.json');
@@ -21,7 +22,7 @@ test('every active arrival is on land or a pedestrian deck and outside the build
   for(const {id,arrival:[x,z]} of arrived) {
     assert(geo.tiles.includes(`${Math.floor(x/geo.tileSize)}_${Math.floor(z/geo.tileSize)}`),id);
     assert(!tiles.some(t=>t.blockers.some(isInside=>isInside(x,z))),id+' in building');
-    assert(!mallTreeBlocks(x,z),id+' in Mall tree');
+    assert(!mallTreeBlocks(x,z)&&!monumentBlocks(x,z),id+' in Mall tree or monument');
     if(tiles.some(t=>t.water.some(isWet=>isWet(x,z)))) {
       assert(tiles.some(t=>t.decks.some(([a,b,width,,type])=>
         ['footway','cycleway','path'].includes(type)&&segmentDistance(x,z,a,b)<width)),id+' in water');
