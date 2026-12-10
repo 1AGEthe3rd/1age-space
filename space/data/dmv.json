@@ -71,6 +71,7 @@
   "sources": {
     "metro": "https://www.wmata.com/content/dam/wmata-com/maps/Rail%20Station%20Vicinity%20Maps/Anacostia_vicinity-map.pdf",
     "park": "https://www.nps.gov/anac/index.htm",
+    "national-mall": "https://www.nps.gov/nama/learn/management/turf-management-guide-chapter-1-section-1.htm",
     "bridge": "https://www.nps.gov/places/11th-street-bridge.htm",
     "riverwalk": "https://home.nps.gov/anac/planyourvisit/anacostia-riverwalk-trail.htm",
     "gateway": "https://www.mlkgatewaydc.com/",
@@ -194,7 +195,11 @@
       "district": "Downtown Washington",
       "cityId": "us-dc-washington",
       "kind": "landmark",
-      "protectionZoneId": "dc-federal-landmarks"
+      "protectionZoneId": "dc-federal-landmarks",
+      "source": "national-mall",
+      "arrival": [-3000, -2441],
+      "lookAt": [-3600, -2400],
+      "statusNote": "Walkable schematic central Mall landscape. Public lawn and pathway concept; monuments and continuous street connections remain pending."
     },
     {
       "id": "washington-monument",

@@ -19,6 +19,7 @@ import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from
 import {friendshipArch,friendshipArchBlocks,createFriendshipArch} from './friendship-archway.mjs';
 import {arenaExterior,arenaExteriorBlocks,arenaExteriorTile,createArenaExterior} from './arena-exterior.mjs';
 import {downtownJunctions,downtownDesigns,downtownStreetName,createDowntownLighting} from './downtown-streetscape.mjs';
+import {mallBounds,mallTiles,mallTile,inMall,mallTreeBlocks} from './national-mall.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -72,12 +73,13 @@ function tileKeys(x,z) {
 function loadTile(key) {
   if (requested.has(key)) return requested.get(key);
   if (tiles.has(key)||performance.now()<(failures.get(key)||0)) return;
-  const local=downtownTile(key);
+  const local=downtownTile(key)||mallTile(key);
   const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
     const isArena=key===arenaExterior.tile;
     const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
     if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
+    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks);
     if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
     tiles.set(key,tile);
     scene.add(tile.group);
@@ -456,7 +458,7 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
     position=candidates.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>surface(a,b)!==null);
     if(!position) {status.textContent='This arrival is temporarily unavailable.';return;}
   }
-  $('h1').textContent=inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
+  $('h1').textContent=inMall(...position)?'National Mall · Preview':inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
@@ -586,7 +588,7 @@ function frame(now) {
       nearby.hidden=!current;
       if(current) nearby.textContent=doorSuites.has(current)?'Enter '+doorSuites.get(current).title:record(current)?.name||'Place details';
       const corner=nearestIntersection(intersections,camera.position.x,camera.position.z);
-      const name=inDowntown(camera.position.x,camera.position.z)?downtownStreetName(camera.position.x,camera.position.z)+' · Preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
+      const name=inMall(camera.position.x,camera.position.z)?'National Mall · Landscape preview':inDowntown(camera.position.x,camera.position.z)?downtownStreetName(camera.position.x,camera.position.z)+' · Preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
       const street=$('#current-street');
       if(street.textContent!==name) street.textContent=name;
       street.hidden=!name;
@@ -670,7 +672,7 @@ async function start() {
     json('geography/index.json'),json('designs.json'),json('../space/data/dmv.json'),json('../space/data/catalog.json'),
     json('geography/intersections.json'),
   ]);
-  geography={...geo,tiles:[...geo.tiles,...downtownTiles],districtBounds:[...geo.districtBounds,downtownBounds]};
+  geography={...geo,tiles:[...geo.tiles,...downtownTiles,...mallTiles],districtBounds:[...geo.districtBounds,downtownBounds,mallBounds]};
   designs={...style,...downtownDesigns};
   intersections=streetData;
   destinations=new Map(region.destinations.map(row=>[row.id,{...row,sourceUrl:region.sources[row.source]}]));
