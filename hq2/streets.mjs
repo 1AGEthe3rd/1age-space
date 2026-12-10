@@ -1,5 +1,6 @@
 import * as THREE from '../space/shared/three.module.js';
 import {gableRoof} from './residential-rendering.mjs';
+import {createSignalFixtures} from '../world/gameplay/traffic-signals.mjs';
 
 const wallTones = ['#ad735b', '#947365', '#ba8d6d', '#c1ac8b', '#9e6752', '#aa8b74', '#ccbca3'];
 const pavement = ['motorway','trunk','primary','secondary','tertiary','residential','unclassified','living_street','service'];
@@ -294,12 +295,8 @@ export function makeTile(data,designs,detailed) {
       foliage.push([x+.7,3.6+size*.47,z-.5,size*.56,size*.71,size*.53,'#667a46']);
     } else if (kind==='bus_stop') {
       fixtures.push([x,1.4,z,.09,2.8,.09,'#555f64'],[x,2.65,z,.34,.39,.10,'#386789']);
-    } else {
+    } else if(kind!=='traffic_signals') {
       fixtures.push([x,2.14,z,.13,4.3,.13,'#5a605a'],[x,4.08,z,.29,.64,.29,'#4f5141']);
-      if(kind==='traffic_signals') {
-        fixtures.push([x,4.25,z,.31,.83,.31,'#594b30']);
-        fixtures.push([x,4.49,z,.26,.15,.33,'#b44535'],[x,4.25,z,.26,.15,.33,'#9d813e'],[x,4.01,z,.26,.15,.33,'#3f6651']);
-      }
     }
   }
   const waterMesh=river.mesh(materials.water,group);
@@ -316,7 +313,8 @@ export function makeTile(data,designs,detailed) {
   }
   instances(group,box,fixtures);
   instances(group,crown,foliage);
-  return {group,trim,blockers,water,decks,driveSegments};
+  const signals=createSignalFixtures(THREE,data.osm.props,data.osm.roads);group.add(signals.group);
+  return {group,trim,blockers,water,decks,driveSegments,signals};
 }
 
 export function updateWater(seconds) {

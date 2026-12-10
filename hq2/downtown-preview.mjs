@@ -48,6 +48,6 @@ export function downtownTile(key){
  }
  for(const walk of downtownCrosswalks)clipped('crosswalk',...walk);
  for(const [id,left,top,right,bottom] of buildings)if(tileKey((left+right)/2,(top+bottom)/2)===key)tile.dc.buildings.push([id,rect(left,top,right,bottom)]);
- for(const x of [seventh-10,sixth+10])for(const z of [hStreet+10,fStreet-10])if(tileKey(x,z)===key)tile.osm.props.push(['traffic_signals',x,z]);
+ // Estimated signal fixtures intentionally omitted; import actual mapped signal nodes before adding them.
  return tile;
 }

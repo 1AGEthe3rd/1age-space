@@ -1,0 +1,25 @@
+name: HQ2 public street signal geography review
+on:
+  push:
+    branches: [build/hq2-growing-world-001-20261210]
+    paths: ['scripts/traffic_signal_review.py','.github/workflows/hq2-traffic-signal-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/traffic_signal_review.py --output signal-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq2-public-street-signals-review
+          path: signal-review/
+          retention-days: 7

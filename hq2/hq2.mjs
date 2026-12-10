@@ -1,3 +1,4 @@
+import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {weatherRegions,weatherPreview,withWeatherPreview} from '../world/gameplay/weather-regions.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
@@ -36,6 +37,8 @@ const tiles = new Map();
 const requested = new Map();
 const keys = new Set();
 const scene = new THREE.Scene();
+const reducedCinema=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('cinema')==='off';
+const walkCinema=createWalkCinema({reducedMotion:reducedCinema});
 const camera = new THREE.PerspectiveCamera(innerWidth<600 ? 70 : 64,innerWidth/innerHeight,.075,660);
 const status = $('#scene-status'), places = $('#places'), details = $('#place'), nearby = $('#nearby');
 const low = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory<=4);
@@ -319,6 +322,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
   if(!rooms.has(suite)) rooms.set(suite,suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
+  walkCinema.enter();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
   $('#current-street').hidden=false;
@@ -335,6 +339,7 @@ function exitSuite() {
   if(railReturn){const row=railReturn;railReturn=null;enterMetro(row);return;}
   indoor=null; current=null; nearby.hidden=true;
   camera.position.copy(streetPose.position);
+  walkCinema.enter();
   ({yaw,pitch,moving}=streetPose);
   $('#map-button').hidden=false;
   $('#exit-suite').hidden=true;
@@ -496,6 +501,7 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
   }
   $('h1').textContent=inMall(...position)?'National Mall · Preview':inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
+  walkCinema.reset();
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
   pitch=row.id==='washington-monument' ? .42 : row.kind==='intersection' ? .28 : -.015;
@@ -595,7 +601,8 @@ function frame(now) {
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
   if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
   const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active)??false;
-  if(driving){nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
+  let cinemaFrame={pitchOffset:0,entryOpacity:0};
+  if(driving){walkCinema.reset();nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
   else if(moving&&!places.open&&!details.open) {
     const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x;
     const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y;
@@ -608,7 +615,10 @@ function frame(now) {
     if(surface(camera.position.x,pz)!==null&&(indoor||!driver||driver.clearWalk(camera.position.x,pz))) camera.position.z=pz;
     const floor=surface(camera.position.x,camera.position.z)||0;
     camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.68+floor,Math.min(1,12*dt));
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    const movingForward=z<-.15,lookDistance=1.2;
+    const ahead=movingForward?surface(camera.position.x-Math.sin(yaw)*lookDistance,camera.position.z-Math.cos(yaw)*lookDistance):null;
+    cinemaFrame=walkCinema.tick(dt,{moving:movingForward,currentFloor:floor,aheadFloor:ahead,distance:lookDistance,manualLook:Math.abs(input.look.x)+Math.abs(input.look.y)>.05||Boolean(pointer)});
+    camera.rotation.set(THREE.MathUtils.clamp(pitch+cinemaFrame.pitchOffset,-1.15,1.15),yaw,0,'YXZ');
     if(!indoor){refreshTiles(camera.position.x,camera.position.z);prepareDrive();}
     if(metro&&indoor===metro) {
       metro.tick(Math.min(.25,railDt));updateMetro();
@@ -632,6 +642,9 @@ function frame(now) {
       lastNearby=now;
     }
   }
+  if(!indoor)for(const tile of tiles.values())if(tile.group.visible)tile.signals?.update(now/1000);
+  const veil=$('#cinema-veil');if(veil)veil.style.opacity=String(cinemaFrame.entryOpacity);
+  const signalNote=$('#signal-note');if(signalNote)signalNote.hidden=Boolean(indoor)||![...tiles.values()].some(tile=>tile.group.visible&&tile.signals?.heads.some(p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<90));
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
   weatherTick(dt,camera,Boolean(indoor&&!indoor.weatherExterior),driver?.cockpit??false,indoor?.weatherExterior||null);
   if(!indoor){
@@ -679,7 +692,7 @@ function bind(canvas) {
     if(pointer?.id!==event.pointerId) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
     if(driver?.driving)driver.dragLook(dx,dy);
-    else {yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
+    else {walkCinema.manualLook();yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
     pointer={...pointer,x:event.clientX,y:event.clientY,distance:pointer.distance+Math.hypot(dx,dy)};
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(name,event=>{
