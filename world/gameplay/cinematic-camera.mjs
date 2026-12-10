@@ -25,3 +25,47 @@ export function cinematicDriveTarget(p,speed,stoppedBlend=0){
  const dx=Math.sin(p.heading),dz=Math.cos(p.heading),b=clamp(stoppedBlend,0,1),back=9-2*b,side=4*b;
  return {x:p.x-dx*back+dz*side,y:4.2-.8*b,z:p.z-dz*back-dx*side,lookX:p.x+dx*(12-7*b),lookY:1,lookZ:p.z+dz*(12-7*b)};
 }
+
+// The city vehicle points along local -Z (unlike the lane-review vehicle).
+// Offset only the render camera; caller must constrain against geometry.
+export function cityCinematicTarget(car,look,blend){
+ const h=car.heading+(look.yaw||0),b=clamp(blend,0,1);
+ const back=6.3+Math.min(1.4,Math.abs(car.speed||0)*.1)-.6*b;
+ const side=3.2*b;
+ return {x:car.x+Math.sin(h)*back+Math.cos(h)*side,
+ y:3.5+(look.pitch||0)*3-.4*b,z:car.z+Math.cos(h)*back-Math.sin(h)*side};
+}
+// Frame-clock transition: swap independent scenes while fully covered.
+// No interpolating coordinates across disconnected geographic spaces.
+export function createSceneTransition({reducedMotion=false,fadeOut=.18,fadeIn=.28}={}){
+ let phase='idle',elapsed=0,swap=null,opacity=0;
+ function cancel(){phase='idle';elapsed=opacity=0;swap=null;}
+ return {
+  start(fn){
+   if(phase!=='idle'||typeof fn!=='function')return false;
+   if(reducedMotion){fn();return true;}
+   swap=fn;phase='out';elapsed=opacity=0;return true;
+  },
+  reveal(){
+   if(reducedMotion||phase!=='idle')return false;
+   phase='in';elapsed=0;opacity=1;return true;
+  },
+  cancel,
+  tick(dt){
+   const step=clamp(Number(dt)||0,0,.1);if(phase==='idle')return 0;
+   elapsed+=step;
+   if(phase==='out'){
+    opacity=clamp(elapsed/fadeOut,0,1);
+    if(elapsed>=fadeOut){
+     const fn=swap;swap=null;phase='in';elapsed=0;opacity=1;
+     fn();
+    }
+   }else{
+    opacity=1-clamp(elapsed/fadeIn,0,1);
+    if(elapsed>=fadeIn)cancel();
+   }
+   return opacity;
+  },
+  get active(){return phase!=='idle';},get opacity(){return opacity;}
+ };
+}

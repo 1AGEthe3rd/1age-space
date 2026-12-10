@@ -108,5 +108,13 @@ try{
     await page.getByRole('button',{name:'Walk cinematic staircase'}).click();
     await page.getByRole('heading',{name:'1AGE Staircase Lab'}).waitFor();
     await page.waitForTimeout(700);await shot('staircase-lab');
+    await page.locator('#district canvas').focus();
+    await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return Number(d?.stairFloor)>=.48&&Number(d?.cinemaPitch)>.02;},{},{timeout:20000});}finally{await page.keyboard.up('w');}
+    await shot('staircase-ascending');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await shot('staircase-return');
   });
 }finally{await browser.close();}

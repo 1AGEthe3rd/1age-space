@@ -1,5 +1,5 @@
 import {trafficLabSuite,stairLabSuite,createTrafficLab,createStairLab} from './traffic-cinema-lab.mjs';
-import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
+import {createWalkCinema,createSceneTransition} from '../world/gameplay/cinematic-camera.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {weatherRegions,weatherPreview,withWeatherPreview} from '../world/gameplay/weather-regions.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
@@ -40,6 +40,7 @@ const keys = new Set();
 const scene = new THREE.Scene();
 const reducedCinema=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('cinema')==='off';
 const walkCinema=createWalkCinema({reducedMotion:reducedCinema});
+const sceneTransition=createSceneTransition({reducedMotion:reducedCinema});
 const camera = new THREE.PerspectiveCamera(innerWidth<600 ? 70 : 64,innerWidth/innerHeight,.075,660);
 const status = $('#scene-status'), places = $('#places'), details = $('#place'), nearby = $('#nearby');
 const low = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory<=4);
@@ -177,7 +178,7 @@ function rainSplash(cx,cz){
 function prepareDrive(){
   if(!drivePreview||driver||indoor||!shouldPrepareVehicle(camera.position,gatewayDemo)||!fitsRoad(gatewayDemo.x,gatewayDemo.z,gatewayDemo.heading))return;
   const focus=()=>renderer.domElement.focus({preventScroll:true});
-  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,walkClear:flatRoad,fitsRoad,onEnter:()=>{keys.clear();focus();},onExit:h=>{yaw=h;pitch=0;keys.clear();focus();}});
+  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,walkClear:flatRoad,fitsRoad,reducedMotion:reducedCinema,onEnter:()=>{keys.clear();sceneTransition.reveal();focus();},onExit:h=>{yaw=h;pitch=0;keys.clear();sceneTransition.reveal();focus();}});
 }
 function intersectionRecord(corner) {
   return {
@@ -315,7 +316,12 @@ function boardMetro() {
   renderer.domElement.focus();updateMetro();
 }
 function enterSuite(suite,{fromMetro=false}={}) {
+  if(sceneTransition.active||indoor&&!(fromMetro&&indoor===metro))return;
   if(suite.type==='dispensary'&&!adultConfirmed) return requestDispensaryEntry(suite);
+  details.close();keys.clear();
+  sceneTransition.start(()=>enterSuiteNow(suite,{fromMetro}));
+}
+function enterSuiteNow(suite,{fromMetro=false}={}) {
   driver?.suspend();
   details.close();
   if(indoor&&!(fromMetro&&indoor===metro))return;
@@ -323,7 +329,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
   if(!rooms.has(suite)) rooms.set(suite,suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
-  walkCinema.enter();
+  walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
   $('#current-street').hidden=false;
@@ -335,12 +341,16 @@ function enterSuite(suite,{fromMetro=false}={}) {
   renderer.domElement.focus();
 }
 function exitSuite() {
-  if(!indoor) return;
+  if(!indoor||sceneTransition.active) return;
   if(indoor===metro) return leaveMetro();
+  keys.clear();sceneTransition.start(exitSuiteNow);
+}
+function exitSuiteNow() {
+  if(!indoor)return;
   if(railReturn){const row=railReturn;railReturn=null;enterMetro(row);return;}
   indoor=null; current=null; nearby.hidden=true;
   camera.position.copy(streetPose.position);
-  walkCinema.enter();
+  walkCinema.reset();
   ({yaw,pitch,moving}=streetPose);
   $('#map-button').hidden=false;
   $('#exit-suite').hidden=true;
@@ -479,6 +489,7 @@ function showPlace(row) {
   details.showModal();
 }
 async function arrive(row,{historyMode=true,focus=true}={}) {
+  sceneTransition.cancel();
   driver?.suspend();
   const request=++travel;
   moving=false;
@@ -597,15 +608,16 @@ function frame(now) {
   const dt=Math.min(.05,(now-(last||now))/1000);
   const railDt=(now-(last||now))/1000;
   last=now;
-  const active=moving&&!indoor&&!places.open&&!details.open;
+  sceneTransition.tick(dt);
+  const active=moving&&!sceneTransition.active&&!indoor&&!places.open&&!details.open;
   let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
   if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
-  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active)??false;
+  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active&&!sceneTransition.active)??false;
   let cinemaFrame={pitchOffset:0,entryOpacity:0};
   if(driving){walkCinema.reset();nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
-  else if(moving&&!places.open&&!details.open) {
+  else if(moving&&!sceneTransition.active&&!places.open&&!details.open) {
     const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x;
     const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y;
     yaw-=input.look.x*2*dt;
@@ -621,6 +633,7 @@ function frame(now) {
     const ahead=movingForward?surface(camera.position.x-Math.sin(yaw)*lookDistance,camera.position.z-Math.cos(yaw)*lookDistance):null;
     cinemaFrame=walkCinema.tick(dt,{moving:movingForward,currentFloor:floor,aheadFloor:ahead,distance:lookDistance,manualLook:Math.abs(input.look.x)+Math.abs(input.look.y)>.05||Boolean(pointer)});
     camera.rotation.set(THREE.MathUtils.clamp(pitch+cinemaFrame.pitchOffset,-1.15,1.15),yaw,0,'YXZ');
+    if(indoor?.surfaceHeight){renderer.domElement.dataset.stairFloor=String(floor);renderer.domElement.dataset.cinemaPitch=String(cinemaFrame.pitchOffset);}else{delete renderer.domElement.dataset.stairFloor;delete renderer.domElement.dataset.cinemaPitch;}
     if(!indoor){refreshTiles(camera.position.x,camera.position.z);prepareDrive();}
     if(metro&&indoor===metro) {
       metro.tick(Math.min(.25,railDt));updateMetro();
@@ -645,7 +658,7 @@ function frame(now) {
     }
   }
   if(!indoor)for(const tile of tiles.values())if(tile.group.visible)tile.signals?.update(now/1000);
-  const veil=$('#cinema-veil');if(veil)veil.style.opacity=String(cinemaFrame.entryOpacity);
+  const veil=$('#cinema-veil');if(veil){veil.style.opacity=String(Math.max(cinemaFrame.entryOpacity,sceneTransition.opacity));veil.style.pointerEvents=sceneTransition.active?'auto':'none';}
   const signalNote=$('#signal-note');if(signalNote)signalNote.hidden=Boolean(indoor)||![...tiles.values()].some(tile=>tile.group.visible&&tile.signals?.heads.some(p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<90));
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
   weatherTick(dt,camera,Boolean(indoor&&!indoor.weatherExterior),driver?.cockpit??false,indoor?.weatherExterior||null);
@@ -671,7 +684,7 @@ function frame(now) {
 function bind(canvas) {
   const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
   addEventListener('keydown',event=>{
-    if(places.open||details.open||event.target.closest?.('button,input,a')) return;
+    if(sceneTransition.active||places.open||details.open||event.target.closest?.('button,input,a')) return;
     if(movementKeys.has(event.code)||(driver?.driving&&event.code==='Space')) {event.preventDefault();keys.add(event.code);}
     if(!event.repeat&&!indoor)driver?.toggle(event.code);
     if(event.code==='KeyE'&&!event.repeat) {
@@ -685,13 +698,13 @@ function bind(canvas) {
   subscribeInput(state=>{input=state;});
   for(const dialog of [places,details]) dialog.addEventListener('close',()=>{keys.clear();});
   canvas.addEventListener('pointerdown',event=>{
-    if(event.button!==0||pointer) return;
+    if(sceneTransition.active||event.button!==0||pointer) return;
     canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
   });
   canvas.addEventListener('pointermove',event=>{
-    if(pointer?.id!==event.pointerId) return;
+    if(sceneTransition.active||pointer?.id!==event.pointerId) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
     if(driver?.driving)driver.dragLook(dx,dy);
     else {walkCinema.manualLook();yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
@@ -707,8 +720,8 @@ function bind(canvas) {
     }
     pointer=null;
   });
-  $('#map-button').addEventListener('click',()=>{keys.clear();populateList();places.showModal();});
-  nearby.addEventListener('click',()=>metro&&indoor===metro?boardMetro():activate(current));
+  $('#map-button').addEventListener('click',()=>{if(sceneTransition.active)return;keys.clear();populateList();places.showModal();});
+  nearby.addEventListener('click',()=>{if(!sceneTransition.active)return metro&&indoor===metro?boardMetro():activate(current);});
   for(const [id,dir] of [['rail-north',-1],['rail-south',1]]) $('#'+id).onclick=()=>{metro.depart(dir);updateMetro();renderer.domElement.focus();};
   $('#rail-transfer').onclick=()=>{if(metro?.transfer)enterMetro({railStop:TRANSFER,railLine:metro.transfer});};
   $('#place-search').addEventListener('input',populateList);
