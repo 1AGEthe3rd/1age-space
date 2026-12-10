@@ -58,7 +58,7 @@ function cuts(a,b,entries){
  return [...new Set(ts)].sort((x,y)=>x-y);
 }
 export function createSidewalkNetwork(bundle){
- if(bundle?.type!=='HQ1MLKMAXPedestrianReview'||![1,2].includes(bundle.version)||bundle.reviewOnly!==true||bundle.walkable!==false||bundle.projection!=='EPSG:32610')throw Error('Compatible source review bundle required');
+ if(bundle?.type!=='HQ1MLKMAXPedestrianReview'||![1,2,3].includes(bundle.version)||bundle.reviewOnly!==true||bundle.walkable!==false||bundle.projection!=='EPSG:32610')throw Error('Compatible source review bundle required');
  const sidewalks=bundle.layers?.sidewalks?.records,buildings=bundle.layers?.buildings?.records;
  if(!Array.isArray(sidewalks)||!sidewalks.length||sidewalks.length>20000||!Array.isArray(buildings)||!buildings.length||buildings.length>20000)throw Error('Missing or excessive source geometry');
  const surface=index(sidewalks),blocked=index(buildings);
