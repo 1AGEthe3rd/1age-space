@@ -30,7 +30,8 @@ export function buildSignalSites(inventory,roads){
   if(!types.includes(p.TYPE)){roadDiagnostics.unsupportedType++;continue;}
   if(!name){roadDiagnostics.missingName++;continue;}
   if(f.geometry?.type!=='LineString'){roadDiagnostics.nonLine++;continue;}
-  if(p.F_ZLEV!==0||p.T_ZLEV!==0){roadDiagnostics.nonZeroOrUnknownGrade++;continue;}
+  // Portland metadata 52058: 1 = at grade, 0 = no data.
+  if(p.F_ZLEV!==1||p.T_ZLEV!==1){roadDiagnostics.nonZeroOrUnknownGrade++;continue;}
   const coords=f.geometry.coordinates;if(!Array.isArray(coords)||coords.length<2||coords.some(q=>!valid(q))){roadDiagnostics.invalidCoordinates++;continue;}
   const path=coords.map(project);const r={id,name,priority:priority(name),path};references.push(r);
   for(const [nodeId,at] of [[p.PDX_F_NODE,0],[p.PDX_T_NODE,path.length-1]]){
