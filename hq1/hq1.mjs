@@ -202,8 +202,14 @@ function renderDistrict() {
     }
   }
   function destination(venue) {
-    if (interior) return returnToVenue(interior);
+    if (interior) {
+      const back=returnToVenue(interior);
+      if(!cinematic)return back;
+      const url=new URL(back,location.href);if(url.origin===location.origin)url.searchParams.set('cinema','1');
+      return url.href;
+    }
     const url = new URL(venueUrl(venue,currentDoor?.id));
+    if(cinematic&&venue.destination.interior)url.searchParams.set('cinema','1');
     return venue.destination.interior ? url.search : url.href;
   }
   subscribeInput(input => { controls = input; });
