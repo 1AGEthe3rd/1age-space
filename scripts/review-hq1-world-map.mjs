@@ -34,9 +34,9 @@ try{
    await act(canvas);await page.getByText(/Waypoint .* straight line/).waitFor();
    await act(panel.getByRole('button',{name:'Clear map waypoint'}));await act(panel.getByRole('button',{name:'Center map on player'}));
    // Verify actual walking motion through the existing keyboard handler.
-   const beforeWalk=await canvas.getAttribute('data-player-z');
+   const beforeWalk=[Number(await canvas.getAttribute('data-player-x')),Number(await canvas.getAttribute('data-player-z'))];
    await page.keyboard.down('w');
-   try{await page.waitForFunction(z=>Math.abs(+document.querySelector('#hq1-map-panel canvas').dataset.playerZ-z)>.35,Number(beforeWalk),{timeout:10000});}finally{await page.keyboard.up('w');}
+   try{await page.waitForFunction(([x,z])=>{const d=document.querySelector('#hq1-map-panel canvas').dataset;return Math.hypot(+d.playerX-x,+d.playerZ-z)>.35;},beforeWalk,{timeout:10000});}finally{await page.keyboard.up('w');}
    await page.screenshot({path:join(out,spec.name+'-walking-map.png')});
    // Re-enter the existing Javan start so the driving test is independent of walking direction.
    await page.goto(base+'/hq1/?stop=javan&cinema=1',{waitUntil:'domcontentloaded'});
@@ -54,6 +54,12 @@ try{
     if(view!=='cinematic')await act(camera);
    }
    await page.screenshot({path:join(out,spec.name+'-cinematic-map.png')});
+   // Vehicle movement is checked separately from the camera-only changes.
+   const beforeDrive=(await pose()).slice(0,2).map(Number);
+   await page.keyboard.down('w');
+   try{await page.waitForFunction(([x,z])=>{const d=document.querySelector('#hq1-map-panel canvas').dataset;return Math.hypot(+d.playerX-x,+d.playerZ-z)>.2;},beforeDrive,{timeout:15000});}finally{await page.keyboard.up('w');}
+   await page.keyboard.down('s');try{await page.waitForTimeout(1500);}finally{await page.keyboard.up('s');}
+   await page.waitForTimeout(1500);
    await act(toggle);await act(page.getByRole('button',{name:'Exit vehicle',exact:true}));
    await page.waitForFunction(()=>!document.body.classList.contains('hq1-driving')&&document.querySelector('[data-hq1-vehicle-transition]')?.hidden);
    await page.goto(base+'/hq1/?inside=hq1-alberta-workroom',{waitUntil:'domcontentloaded'});await page.locator('#district canvas').waitFor({state:'visible'});assert.equal(await toggle.count(),0);
