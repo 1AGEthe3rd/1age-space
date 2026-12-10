@@ -3,12 +3,13 @@ on:
   pull_request:
     branches:
       - feature/hq1-cinematic-003-20261210
+      - feature/hq1-cinematic-004-20261210
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   compatibility:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,7 +19,7 @@ jobs:
       - run: node --check hq1/portland/activities.mjs
   browser-review:
     needs: compatibility
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
