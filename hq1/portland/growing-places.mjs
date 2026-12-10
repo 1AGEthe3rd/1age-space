@@ -1,0 +1,24 @@
+import {mlkBusinesses,mlkLeaseOpportunities} from './mlk-directory.mjs';
+import {merchantPlaces} from '../../world/merchant-places.mjs';
+
+const aliases={'javan-imports':'hq1-javan-imports',openhaus:'hq1-openhaus-radio',sdba:'hq1-soul-district-business-association','mlk-auto-sales':'hq1-mlk-auto-sales'};
+export const firstConcepts=Object.freeze({
+ 'natural-grocers':Object.freeze({kind:'market',width:22,depth:16,height:6.5}),
+ 'vanport-square':Object.freeze({kind:'commercial-center',width:30,depth:13,height:7.5}),
+ 'missipi-chefs':Object.freeze({kind:'catering',width:11,depth:10,height:4.8})
+});
+// Dimensions above are creative review defaults, never actual measurements.
+const merchantIds=new Set(merchantPlaces.filter(p=>p.city==='Portland').map(p=>p.id));
+export function growingPlaces(query=''){
+ const words=String(query).trim().toLowerCase().split(/\s+/).filter(Boolean);
+ const all=[
+  ...mlkBusinesses.filter(p=>!merchantIds.has(aliases[p.id])).map(p=>({...p,kind:'business',stage:firstConcepts[p.id]?'concept-shell':'indexed'})),
+  ...mlkLeaseOpportunities.map(p=>({...p,name:p.address,category:p.type,kind:'commercial-space',stage:'indexed'}))
+ ];
+ return all.filter(p=>words.every(w=>[p.name,p.address,p.category,p.zone,p.area].filter(Boolean).join(' ').toLowerCase().includes(w)))
+ .sort((a,b)=>Number(b.stage==='concept-shell')-Number(a.stage==='concept-shell'));
+}
+export function conceptFor(id){
+ const record=mlkBusinesses.find(p=>p.id===id);
+ return record&&Object.hasOwn(firstConcepts,id)?{record,model:firstConcepts[id]}:null;
+}
