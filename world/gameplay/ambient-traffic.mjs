@@ -1,4 +1,5 @@
 // Local, illustrative vehicle agents. No real vehicle tracking, accounts, or player collisions.
+import {trafficModel,createVehicleFactory} from './vehicle-models.mjs';
 export const trafficModes=Object.freeze(['off','preview','live']);
 export function trafficProfile(mode,reading){
  if(mode==='off')return {kind:'off',count:0,speed:0};
@@ -29,21 +30,10 @@ export function advanceTraffic(fleet,profile,length,dt){
 }
 export function createAmbientTraffic(T,scene,{length,lanes,mode='preview'}){
  const fleet=createTrafficFleet(length,lanes),group=new T.Group();group.name='Ambient vehicle simulation';scene.add(group);
- const box=new T.BoxGeometry(1,1,1),tire=new T.CylinderGeometry(.31,.31,.18,10);
- const paint=['#b8b8bd','#6b8096','#f0eee7','#393d44','#9f6660','#6c806d'].map(color=>new T.MeshStandardMaterial({color,roughness:.65}));
- const glass=new T.MeshStandardMaterial({color:'#34444f',roughness:.38}),rubber=new T.MeshLambertMaterial({color:'#222323'}),head=new T.MeshLambertMaterial({color:'#f4e8c0'}),tail=new T.MeshLambertMaterial({color:'#a62d26'});
- function part(parent,geo,mat,x,y,z,w,h,d){const mesh=new T.Mesh(geo,mat);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;}
+ const createVehicle=createVehicleFactory(T);
  const cars=fleet.map((agent,i)=>{
-  const g=new T.Group(),body=paint[i%paint.length];
-  part(g,box,body,0,.64,0,1.82,.72,4.4);
-  part(g,box,glass,0,1.14,-.17,1.53,.55,2.05);
-  part(g,box,body,0,1.46,-.17,1.55,.10,1.75);
-  for(const side of [-1,1]){
-   for(const z of [-1.35,1.35]){const wheel=part(g,tire,rubber,side*.88,.32,z,1,1,1);wheel.rotation.z=Math.PI/2;}
-   part(g,box,head,side*.61,.66,2.21,.43,.17,.06);
-   part(g,box,tail,side*.61,.66,-2.21,.43,.17,.06);
-  }
-  g.visible=false;group.add(g);return g;
+  const model=trafficModel(i);agent.modelId=model.id;
+  const g=createVehicle(model,i);g.visible=false;group.add(g);return g;
  });
  let selected=trafficModes.includes(mode)?mode:'off';
  return {group,setMode(value){if(trafficModes.includes(value))selected=value;},tick(dt,reading=null){

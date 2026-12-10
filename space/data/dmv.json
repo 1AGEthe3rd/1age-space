@@ -775,7 +775,7 @@
       "name": "Woodrow Wilson Bridge",
       "kind": "bridge",
       "source": "wilson-bridge",
-      "statusNote": "Independent walkable trail preview. Highway exit signs, live-traffic-ready board and optional simulated ambient vehicles. Live feed, geographic shoreline, driving and regional road connections pending. Ambient vehicles are not real users.",
+      "statusNote": "Independent walkable trail preview. Highway exit signs, live-traffic-ready board and optional simulated ambient vehicles. Live feed, geographic shoreline, driving and regional road connections pending. Ambient vehicles are not real users. NPC fleet represents four named 2025 production models at published dimensions; provisional exterior meshes, not actual inventory.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia"
     },
