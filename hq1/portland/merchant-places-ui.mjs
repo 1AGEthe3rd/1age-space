@@ -57,6 +57,7 @@ export function mountMerchantPlaces(){
       for(const p of housing){const item=make('article','',group);make('h3',p.name,item);make('p','Illustrative residential typology, not a real address or listing.',item);link('Walk residential block','portland/residential-block.html',item);}
       for(const p of publicHomes){const item=make('article','',group);make('h3',p.name,item);make('p',p.address.line1+' · '+p.status,item);make('p','Public provider record — no property-specific virtual arrival.',item);for(const url of p.sourceUrls)link('Official housing provider',url,item);}
       link('Geographic housing review','portland/residential-geography.html',group);
+      link('Integrated neighborhood review','portland/neighborhood-review.html',group);
       link('Explore 1AGE Homes preview','../homes/',group);
     }
     const transit=transitLinks(input.value);if(transit.length){const group=make('section','',list);make('h2','Transportation',group);for(const t of transit){const row=make('article','',group);make('h3',t.name,row);make('p',t.description,row);link('Visit',t.url,row);}}
