@@ -32,7 +32,7 @@ export function createLaneSession(route){
  function changeLane(dir){
   if(Math.abs(player.lane-player.targetLane)>.02)return false;
   const next=clamp(player.targetLane+Math.sign(dir),0,route.lanes-1);if(next===player.targetLane)return false;
-  if(traffic.some(c=>c.active&&c.lane===next&&Math.abs(c.distance-player.distance)<Math.max(14,player.speed*1.5)))return false;
+  if(traffic.some(c=>c.active&&c.lane===next&&Math.abs(c.distance-player.distance)<Math.max(14,player.speed*1.5,c.speed*1.5)))return false;
   player.targetLane=next;return true;
  }
  function tick(dt,input={}){
@@ -40,7 +40,7 @@ export function createLaneSession(route){
   const gas=clamp(Number(input.gas)||0,0,1),brake=clamp(Number(input.brake)||0,0,1);
   const proposed=clamp(player.speed+(gas*3.2-brake*8-.18)*dt,0,25);
   // One-dimensional following limits include both lanes during a transition.
-  const occupied=[Math.round(player.lane),player.targetLane];
+  const occupied=[...new Set([Math.floor(player.lane),Math.ceil(player.lane),player.targetLane])];
   const oldTraffic=traffic.map(c=>({...c}));
   for(let i=0;i<traffic.length;i++){
    const c=traffic[i];if(!c.active)continue;

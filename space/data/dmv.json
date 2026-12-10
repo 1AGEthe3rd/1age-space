@@ -928,7 +928,7 @@
       "district": "Maryland",
       "cityId": "us-md-prince-georges",
       "source": "corridor-md",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway geographic review available. Civilian building sample review available. Two independent bounded lane-guided highway samples available in the driving pilot. No continuous regional travel, exit navigation or verified elevation."
     },
     {
       "id": "corridor-beltsville",
@@ -1036,7 +1036,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available. Separate bounded lane-guided I-95 driving pilot on one mapped carriageway; no regional travel or exit navigation yet."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway geographic review available. Civilian building sample review available. Two independent bounded lane-guided highway samples available in the driving pilot. No continuous regional travel, exit navigation or verified elevation."
     },
     {
       "id": "corridor-prince-william-parkway",
@@ -1045,7 +1045,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Separate bounded lane-guided I-95 driving pilot on one mapped carriageway; no regional travel or exit navigation yet."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway geographic review available. Two independent bounded lane-guided highway samples available in the driving pilot. No continuous regional travel, exit navigation or verified elevation."
     },
     {
       "id": "corridor-dale-city",
@@ -1063,7 +1063,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Mapped I-95 Exit 152 roadway and ramp geometry available in independent 3D geographic review. Terrain, surface streets, buildings, sign placements and driving remain pending."
+      "statusNote": "Mapped I-95 Exit 152 roadway and ramp geometry available in independent 3D geographic review. Terrain, surface streets, buildings, and sign placements remain pending. Two independent bounded lane-guided highway samples available in the driving pilot. No continuous regional travel, exit navigation or verified elevation."
     },
     {
       "id": "corridor-potomac-mills",

@@ -468,7 +468,7 @@ function showPlace(row) {
     }
     const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park'}[row.id];
     if(reviewArea)link('Open mapped highway geographic review','./region-review/?area='+reviewArea,body);
-    if(row.id==='corridor-woodbridge'||row.id==='corridor-prince-william-parkway')link('Try mapped I-95 lane-guided driving pilot','./drive-review/',body);
+    if(reviewArea){const routeId={'woodbridge':'woodbridge-a','dumfries':'dumfries-a','college-park':'college-park-a'}[reviewArea];link('Try mapped highway driving pilot','./drive-review/?route='+routeId,body);}
     const propertyArea={'corridor-potomac-mills':'woodbridge','corridor-woodbridge':'woodbridge','corridor-prince-william-parkway':'woodbridge','corridor-college-park':'college-park'}[row.id];
     if(propertyArea)link('Open civilian property geographic review','./property-review/?area='+propertyArea,body);
     if(row.statusNote) label('p',row.statusNote,body);

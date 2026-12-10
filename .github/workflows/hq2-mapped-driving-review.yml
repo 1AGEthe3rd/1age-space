@@ -25,5 +25,5 @@ jobs:
         if: always()
         with:
           name: hq2-mapped-drive-screenshot
-          path: drive-review.png
+          path: drive-review-*.png
           if-no-files-found: warn
