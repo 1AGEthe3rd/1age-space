@@ -1,0 +1,104 @@
+name: NNB HQ1 round trip
+on:
+  pull_request:
+    paths:
+      - 'hq1/**'
+      - '.github/workflows/nnb-hq1-roundtrip.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: site
+      - uses: actions/checkout@v4
+        with:
+          repository: 1AGEthe3rd/nonamebesuto
+          ref: 144486104354beea0e50a369e1cb9b9d2de1a745
+          persist-credentials: false
+          path: nnb
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify identical character assets and travel contract
+        run: |
+          for asset in besuto.glb besuto-balaclava.glb besuto-rainwear.glb; do
+            cmp "site/hq1/assets/besuto/$asset" "nnb/assets/besuto/$asset"
+          done
+          cmp site/hq1/besuto-travel.mjs nnb/shared/besuto-travel.mjs
+      - name: Install browser tests
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Host isolated loopback review
+        run: |
+          ln -s "$PWD/nnb" site/nnb
+          python -m http.server 4173 --bind 127.0.0.1 --directory site > /tmp/nnb-hq1.log 2>&1 &
+          mkdir -p review
+      - name: Verify complete two-way navigation
+        run: |
+          node <<'NODE'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+            try {
+              for(const [name,width,height,mobile] of [['desktop',1366,768,false],['iphone-portrait',390,844,true],['iphone-landscape',844,390,true]]){
+                const context=await browser.newContext({viewport:{width,height},isMobile:mobile,hasTouch:mobile});
+                const page=await context.newPage();
+                const errors=[];page.on('pageerror',e=>errors.push(e.message));
+                try {
+                  await page.goto('http://127.0.0.1:4173/nnb/suite-2021-space.html?test=1&travelReview=1&headwear=rainwear&lookSensitivity=1.2',{waitUntil:'domcontentloaded'});
+                  await page.waitForFunction(()=>window.suiteReview?.state().authoredVisible);
+                  await page.evaluate(()=>suiteReview.place(19,26.60));
+                  await page.waitForFunction(()=>suiteReview.state().nearExit);
+                  await page.screenshot({path:'review/'+name+'-nnb-exit.png'});
+                  if(mobile)await page.locator('#touchInteract').tap();else await page.keyboard.press('e');
+                  await page.waitForURL(url=>url.pathname==='/hq1/');
+                  await page.waitForFunction(()=>window.hq1TravelReview?.besuto);
+                  const arrived=await page.evaluate(()=>hq1TravelReview);
+                  assert.equal(arrived.outfit,'rainwear');
+                  assert.ok(Math.abs(arrived.x+9.6)<.3&&Math.abs(arrived.z+31)<.3,JSON.stringify(arrived));
+                  assert.equal(new URL(page.url()).searchParams.get('lookSensitivity'),'1.2');
+                  assert.equal(await page.locator('#hq1-map').count(),1);
+                  await page.screenshot({path:'review/'+name+'-hq1-arrival.png'});
+                  if(!mobile){
+                    await page.keyboard.down('a');
+                    try{await page.waitForFunction(z=>Math.abs(hq1TravelReview.z-z)>.35,arrived.z,{timeout:6000});}
+                    finally{await page.keyboard.up('a');}
+                    await page.keyboard.down('d');
+                    try{await page.waitForFunction(z=>Math.abs(hq1TravelReview.z-z)<.25,arrived.z,{timeout:6000});}
+                    finally{await page.keyboard.up('d');}
+                  }
+                  await page.waitForFunction(()=>hq1TravelReview.venue==='hq1-nnb-gym');
+                  await page.locator('#venue-entry').click();
+                  await page.waitForURL(url=>url.pathname==='/nnb/suite-2021-space.html');
+                  const returned=new URL(page.url());
+                  assert.equal(returned.searchParams.get('headwear'),'rainwear');
+                  assert.equal(returned.searchParams.get('lookSensitivity'),'1.2');
+                  assert.equal(returned.searchParams.get('venue'),'hq1-nnb-gym');
+                  // Reload the same returned URL with the read-only test instrumentation enabled.
+                  returned.searchParams.set('test','1');
+                  await page.goto(returned.href,{waitUntil:'domcontentloaded'});
+                  await page.waitForFunction(()=>window.suiteReview?.state().authoredVisible);
+                  const state=await page.evaluate(()=>suiteReview.state());
+                  assert.equal(state.headwear,'rainwear');
+                  assert.ok(Math.abs(state.position[0]-19)<.3&&Math.abs(state.position[2]-26.60)<.3,JSON.stringify(state.position));
+                  await page.screenshot({path:'review/'+name+'-nnb-return.png'});
+                  assert.deepEqual(errors,[]);
+                  console.log('round trip passed',name,arrived,state.position);
+                } finally {await context.close();}
+              }
+            } finally {await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          NODE
+      - name: Upload in-engine screenshots only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nnb-hq1-roundtrip-renders
+          path: review/*.png
+          retention-days: 14
