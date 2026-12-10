@@ -1,4 +1,5 @@
 @import url('../world/gameplay/drive-pad.css');
+@import url('../world/gameplay/world-map.css');
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#091016;color:#e2ffdc}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;overscroll-behavior:none}
@@ -73,3 +74,11 @@ body:has(.world-travel-counter[open]) #oneage-controller{visibility:hidden}
 .mlk-directory .meta{font-size:11px;color:#a9c0b5}
 .mlk-directory .status{display:inline-block;border:1px solid #829b8d;border-radius:4px;padding:2px 5px;font-size:11px}
 body:has(.mlk-directory[open]) #oneage-controller{visibility:hidden}
+
+/* HQ1 header and speedometer occupy the right side. Keep the map independent. */
+#hq1-map{left:max(8px,env(safe-area-inset-left));right:auto;top:calc(var(--hq1-header-bottom,100px) + 8px);z-index:48}
+#hq1-map-panel{left:max(8px,env(safe-area-inset-left));right:auto;top:calc(var(--hq1-header-bottom,100px) + 58px);max-height:calc(100dvh - var(--hq1-header-bottom,100px) - 218px);overflow:auto}
+#hq1-map-panel .world-map-canvas{height:clamp(70px,27dvh,240px)}
+.hq1-driving #hq1-map{top:max(8px,env(safe-area-inset-top))}
+.hq1-driving #hq1-map-panel{top:calc(max(8px,env(safe-area-inset-top)) + 48px);max-height:calc(100dvh - 220px)}
+@media(max-height:450px) and (orientation:landscape){#hq1-map{top:calc(var(--hq1-header-bottom,70px) + 3px)}#hq1-map-panel{top:calc(var(--hq1-header-bottom,70px) + 43px);width:min(300px,44vw);max-height:calc(100dvh - var(--hq1-header-bottom,70px) - 160px)}.hq1-driving #hq1-map{top:8px}.hq1-driving #hq1-map-panel{top:48px;max-height:calc(100dvh - 158px)}#hq1-map-panel .world-map-canvas{height:clamp(70px,24dvh,110px)}}

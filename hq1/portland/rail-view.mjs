@@ -1,3 +1,4 @@
+import {createTransitCinema} from '../../world/gameplay/transit-cinema.mjs';
 import {insideKentonStudio,kentonStation} from './kenton.mjs';
 import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
@@ -22,29 +23,33 @@ export function enterRail(line='yellow'){
   const info=document.createElement('a');info.href='https://www.trimet.org/transitcenters/rosequarter.htm';info.target='_blank';info.rel='noopener noreferrer';info.textContent='Official transit information';info.hidden=true;controls.append(info);
   document.body.append(controls);
   function toggle(){
-    if(rail.riding||(!rail.aboard&&!nearDoor()))return;
-    rail.toggle();camera.position.set(rail.aboard?0:-3,1.56,rail.aboard?2:1.8);
-    yaw=rail.aboard?.42:rail.name===kentonStation?Math.PI/2:rail.name==='Expo Center'?1.13:-1.02;
+    if(cinema.active||rail.riding||(!rail.aboard&&!nearDoor()))return;
+    cinema.begin(()=>{if(rail.riding||(!rail.aboard&&!nearDoor()))return;
+      rail.toggle();camera.position.set(rail.aboard?0:-3,1.56,rail.aboard?2:1.8);
+      yaw=rail.aboard?.42:rail.name===kentonStation?Math.PI/2:rail.name==='Expo Center'?1.13:-1.02;pitch=0;camera.rotation.set(pitch,yaw,0,'YXZ');});
   }
-  function depart(dir){rail.depart(dir);}
+  function depart(dir){if(!cinema.active)rail.depart(dir);}
   function nearDoor(){return Math.abs(camera.position.z)<3.2 && camera.position.x>-4.8;}
   camera.position.set(-4.2,1.58,2.5);let yaw=-1.04,pitch=0,last=0;
-  const keys=new Set();let input={move:{x:0,y:0},look:{x:0,y:0}};
-  subscribeInput(v=>input=v);
+  const keys=new Set();let pointer=null;let input={move:{x:0,y:0},look:{x:0,y:0}};
+  const cinema=createTransitCinema({reset:()=>{keys.clear();input={move:{x:0,y:0},look:{x:0,y:0}};pointer=null;}});
+  for(const link of [back,transfer,arena])link.addEventListener('click',cinema.follow);
+  back.href=cinema.destination(back.getAttribute('href'));
+  subscribeInput(v=>{if(!cinema.active)input=v;});
   addEventListener('keydown',e=>{
-    keys.add(e.code);if(e.repeat)return;
+    if(cinema.active)return;keys.add(e.code);if(e.repeat)return;
     if(e.code==='KeyE')toggle();if(e.code==='KeyN')depart(1);if(e.code==='KeyS'&&e.shiftKey)depart(-1);
   });
   addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
-  const canvas=r.domElement;let pointer=null;
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointer=e.pointerId;};
+  const canvas=r.domElement;
+  canvas.onpointerdown=e=>{if(cinema.active)return;canvas.setPointerCapture(e.pointerId);pointer=e.pointerId;};
   canvas.onpointermove=e=>{if(pointer===e.pointerId){yaw-=e.movementX*.005;pitch-=e.movementY*.005;}};
   canvas.onlostpointercapture=()=>pointer=null;
   function resize(){r.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   resize();addEventListener('resize',resize);
   const weather=portlandSky(rail.scene,rail.sun,rail.ambient);
   r.setAnimationLoop(now=>{
-    const dt=Math.min(.1,(now-(last||now))/1000);last=now;rail.tick(dt);
+    const dt=Math.min(.1,(now-(last||now))/1000);last=now;if(cinema.tick(dt)){r.render(rail.scene,camera);return;}rail.tick(dt);
     yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.25,-.75,.75);
     const x=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+input.move.x;
     const z=Number(keys.has('KeyS'))-Number(keys.has('KeyW'))+input.move.y;
@@ -68,7 +73,7 @@ export function enterRail(line='yellow'){
     const atRose=!rail.aboard&&!rail.riding&&['Rose Quarter TC','Interstate/Rose Quarter'].includes(rail.name);
     arena.hidden=info.hidden=!atRose;
     const destination=platformConnection(line,rail.name,rail.aboard,rail.riding);
-    transfer.hidden=!destination;if(destination){transfer.href=destination[0];transfer.textContent=destination[1];}
+    transfer.hidden=!destination;if(destination){transfer.href=cinema.destination(destination[0]);transfer.textContent=destination[1];}
     r.render(rail.scene,camera);
   });
 }

@@ -11,6 +11,7 @@ export function transitLinks(query=''){
  const q=String(query).toLowerCase().trim();return [
  {name:roseQuarter.name,description:'MAX transfers · official transit center details',url:'?rail=red&station=rose-quarter-tc',terms:'rose quarter max rail bus moda center'},
  {name:'Interstate/Rose Quarter',description:'Yellow Line station',url:'?rail=yellow&station=interstate-rose-quarter',terms:'rose quarter max yellow rail'},
+ {name:'MLK–MAX corridor review',description:'Source-based N Prescott and N Killingsworth stop and pedestrian geometry review; not a playable route yet',url:'./portland/mlk-max-review.html',terms:'max yellow rail station prescott killingsworth mlk sidewalk walking pedestrian'},
  {name:'Line 6 — MLK bus',description:'Compressed passenger simulation · selected official schedule timepoints',url:'./portland/bus/',terms:'bus trimet mlk martin luther king alberta jubitz jantzen beach'}
  ].filter(r=>!q||q.split(/\s+/).every(t=>(r.name+' '+r.terms).toLowerCase().includes(t)));
 }

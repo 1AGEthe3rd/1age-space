@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {crossingReview,fetchCrosswalkMarkings,markingSource} from '../hq1/portland/crossing-review.mjs';
+const rect=(x,z,w,h)=>[[x,z],[x+w,z],[x+w,z+h],[x,z+h],[x,z]];
+const row=(id,x,z,w,h)=>({id,polygons:[[rect(x,z,w,h)]]});
+const data={type:'HQ1MLKMAXPedestrianReview',version:2,reviewOnly:true,walkable:false,projection:'EPSG:32610',summary:{},limitations:[],layers:{sidewalks:{records:[row(1,-4,-2,4,4),row(2,10,-2,4,4)]},buildings:{records:[row(3,30,30,2,2)]},ramps:{records:[{id:4,point:[0,0]},{id:5,point:[10,0]}]},crossings:{records:[{id:6,point:[5,0]}]}}};
+const mark={id:9,style:'CWC',paths:[[[0,0],[10,0]]]};
+test('source evidence supports review only, never automatic crossing access',()=>{const result=crossingReview(data,{source:markingSource,records:[mark]});assert.equal(result.version,3);assert.equal(result.summary.crossingEvidenceCandidates,1);assert.equal(result.crosswalkReview.candidates[0].enabled,false);assert.equal(result.walkable,false);assert.equal(result.summary.enabledCrossings,0);});
+test('incomplete and ambiguous geometry remains unresolved',()=>{const d={...data,layers:{...data.layers,ramps:{records:[{id:4,point:[0,0]}]}}};const r=crossingReview(d,{source:markingSource,records:[mark,{...mark,id:10,paths:[[[0,0],[5,1],[10,0]]]}]});assert.equal(r.summary.crossingEvidenceCandidates,0);assert.equal(r.summary.crossingUnresolved,2);assert.ok(r.crosswalkReview.candidates[0].reasons.includes('missing-nearby-ramp'));});
+test('official query selects only parallel and continental pedestrian markings',async()=>{const feature={type:'Feature',properties:{OBJECTID:1,LineType:3621,LineStyle:'CWC'},geometry:{type:'LineString',coordinates:[[-122.68,45.56],[-122.6799,45.56]]}};const result=await fetchCrosswalkMarkings({fetchImpl:async url=>({ok:true,json:async()=>{assert.ok(url.searchParams.get('where').includes("LineStyle IN ('CWP','CWC')"));return url.searchParams.has('returnCountOnly')?{count:1}:{type:'FeatureCollection',features:[feature]};}})});assert.equal(result.records.length,1);assert.equal(result.records[0].style,'CWC');});

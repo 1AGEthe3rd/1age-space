@@ -1,0 +1,33 @@
+name: HQ1 venue footprint review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-residential-001-20261210
+    paths:
+      - 'hq1/portland/growing-footprints.mjs'
+      - 'scripts/export-growing-footprints.mjs'
+      - '.github/workflows/hq1-venue-footprints.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run venue regression tests
+        run: node --test tests/hq1-growing-places.test.mjs
+      - name: Retrieve official generalized footprints
+        run: node scripts/export-growing-footprints.mjs "$RUNNER_TEMP/hq1-growing-footprints.json"
+      - name: Preserve review data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq1-growing-footprints-review
+          path: ${{ runner.temp }}/hq1-growing-footprints.json
+          if-no-files-found: warn
+          retention-days: 30

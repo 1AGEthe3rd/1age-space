@@ -1,0 +1,40 @@
+name: HQ1 neighborhood integration review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-residential-002-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-residential-geography.test.mjs tests/hq1-neighborhood-integration.test.mjs
+      - name: Retrieve pinned road review artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: hq1-portland-seed-extraction
+          run-id: 48566874641
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/road-review
+      - name: Re-extract building source with corrected status handling
+        run: node scripts/export-residential-geography.mjs "$RUNNER_TEMP/hq1-residential-geography.json"
+      - name: Combine geographic review
+        run: |
+          road="$(find "$RUNNER_TEMP/road-review" -type f -name hq1-streetscape-preview.json -print -quit)"
+          test -n "$road"
+          node scripts/export-neighborhood-review.mjs "$RUNNER_TEMP/hq1-residential-geography.json" "$road" "$RUNNER_TEMP/hq1-neighborhood-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-neighborhood-review
+          path: |
+            ${{ runner.temp }}/hq1-residential-geography.json
+            ${{ runner.temp }}/hq1-neighborhood-review.json
+          retention-days: 30
