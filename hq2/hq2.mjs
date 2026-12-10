@@ -18,6 +18,7 @@ import {intersectionSigns,nearestIntersection} from './signs.mjs';
 import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from './downtown-preview.mjs';
 import {friendshipArch,friendshipArchBlocks,createFriendshipArch} from './friendship-archway.mjs';
 import {arenaExterior,arenaExteriorBlocks,arenaExteriorTile,createArenaExterior} from './arena-exterior.mjs';
+import {downtownJunctions,downtownDesigns,downtownStreetName,createDowntownLighting} from './downtown-streetscape.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -544,7 +545,7 @@ function skyDome() {
   scene.add(dome);
   return dome;
 }
-let skyMesh,weatherTick,daylight,lastWeatherLabel;
+let skyMesh,weatherTick,daylight,lastWeatherLabel,downtownLighting;
 const weatherLabel=$('#weather');
 function frame(now) {
   const dt=Math.min(.05,(now-(last||now))/1000);
@@ -585,7 +586,7 @@ function frame(now) {
       nearby.hidden=!current;
       if(current) nearby.textContent=doorSuites.has(current)?'Enter '+doorSuites.get(current).title:record(current)?.name||'Place details';
       const corner=nearestIntersection(intersections,camera.position.x,camera.position.z);
-      const name=inDowntown(camera.position.x,camera.position.z)?'Gallery Place · Street preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
+      const name=inDowntown(camera.position.x,camera.position.z)?downtownStreetName(camera.position.x,camera.position.z)+' · Preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
       const street=$('#current-street');
       if(street.textContent!==name) street.textContent=name;
       street.hidden=!name;
@@ -607,6 +608,7 @@ function frame(now) {
     uniforms.clock.value=now/1000;
     scene.fog.density=(low?.006:.0047)*180/scene.fog.far;
   }
+  if(downtownLighting){downtownLighting.group.visible=!indoor&&inDowntown(camera.position.x,camera.position.z);downtownLighting.update(daylight.intensity);}
   skyMesh.position.copy(camera.position);
   updateWater(now/1000);
   renderer.render(indoor?.scene||scene,camera);
@@ -669,7 +671,7 @@ async function start() {
     json('geography/intersections.json'),
   ]);
   geography={...geo,tiles:[...geo.tiles,...downtownTiles],districtBounds:[...geo.districtBounds,downtownBounds]};
-  designs=style;
+  designs={...style,...downtownDesigns};
   intersections=streetData;
   destinations=new Map(region.destinations.map(row=>[row.id,{...row,sourceUrl:region.sources[row.source]}]));
   properties=new Map(catalog.properties.filter(row=>row.protection?.zoneId==='hq2').map(row=>[row.id,row]));
@@ -713,8 +715,9 @@ async function start() {
   pylon.position.set(wx,1.85,wz-3.5);
   scene.add(pylon);
   makeStorefrontSign({text:'NAVY YARD–BALLPARK',destinationId:west.id,arrival:west.arrival,face:[wx,wz-3.5]});
-  signposts=intersectionSigns(intersections);
+  signposts=intersectionSigns([...intersections,...downtownJunctions]);
   scene.add(signposts);
+  downtownLighting=createDowntownLighting(THREE);downtownLighting.group.visible=false;scene.add(downtownLighting.group);
   Object.values(designs).forEach(design=>design.signs.forEach(makeStorefrontSign));
   downtownSigns.forEach(makeStorefrontSign);
 

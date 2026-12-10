@@ -1,6 +1,7 @@
 // Approximate, original review geometry; not official DDOT or OCTO features.
 // Topology from public CFA/arena references; local positions/dimensions are estimates.
 // Preserve real geographic tile totals and never use these IDs as real property records.
+import {downtownCrosswalks} from './downtown-streetscape.mjs';
 export const downtownBounds=Object.freeze([-2940,-3515,-2640,-3300]);
 export const downtownTiles=Object.freeze(['-10_-11','-9_-11']);
 export const downtownArrivals=Object.freeze({station:Object.freeze([-2861,-3487]),arena:Object.freeze([-2841,-3359])});
@@ -46,6 +47,10 @@ export function downtownTile(key){
    if(p[0]===q[0]){const x0=Math.max(l,Math.min(p[0]+side*gap,p[0]+side*outer)),x1=Math.min(r,Math.max(p[0]+side*gap,p[0]+side*outer));if(x1>x0)tile.dc.surfaces.push(['sidewalk',rect(x0,p[1],x1,q[1])]);}
    else{const z0=Math.max(t,Math.min(p[1]+side*gap,p[1]+side*outer)),z1=Math.min(b,Math.max(p[1]+side*gap,p[1]+side*outer));if(z1>z0)tile.dc.surfaces.push(['sidewalk',rect(p[0],z0,q[0],z1)]);}
   }
+ }
+ for(const [a,c,d,e] of downtownCrosswalks){
+  const x0=Math.max(l,a),x1=Math.min(r,d);
+  if(x1>x0&&c>=t&&e<=b)tile.dc.surfaces.push(['crosswalk',rect(x0,c,x1,e)]);
  }
  for(const [id,left,top,right,bottom] of buildings)if((left+right)/2>=l&&(left+right)/2<r)tile.dc.buildings.push([id,rect(left,top,right,bottom)]);
  for(const [x,z] of [[-2860,-3510],[-2840,-3490],[-2740,-3360],[-2860,-3360],[-2720,-3490]])if(x>=l&&x<r)tile.osm.props.push(['traffic_signals',x,z]);
