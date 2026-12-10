@@ -12,7 +12,7 @@ test('memorial has documented approximate dimensions and safe arrival',()=>{
 });
 test('wildlife is local-only, bounded, sheltered at night and culled away from habitat',()=>{
  assert.equal(mallWildlife.length,18);assert.ok(mallWildlife.every(a=>wildlifeSpecies.includes(a.species)&&inMall(a.x,a.z)));
- const w=createWildlife(T,mallWildlife),player={x:-3000,z:-2441};
+ const w=createWildlife(T,mallWildlife),player={x:-3035,z:-2473};
  w.update(.05,player);assert.equal(w.group.children.filter(c=>c.visible).length,6);
  w.update(.05,player,{daylight:.12});assert.ok(w.group.children.every(c=>!c.visible));
  w.update(.05,player,{active:false});assert.ok(w.group.children.every(c=>!c.visible));

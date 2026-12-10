@@ -1,6 +1,6 @@
 // Public exterior: original geometry based on NPS published height and width.
 // Local position is provisional in the schematic Mall, not a surveyed coordinate.
-export const monument=Object.freeze({tile:'-12_-8',x:-3650,z:-2400,height:169.29,baseWidth:16.8,shaftHeight:152.4,topWidth:10.5,arrival:Object.freeze([-3550,-2400]),lookAt:Object.freeze([-3650,-2400])});
+export const monument=Object.freeze({tile:'-13_-8',x:-4044,z:-2455,height:169.29,baseWidth:16.8,shaftHeight:152.4,topWidth:10.5,arrival:Object.freeze([-3944,-2455]),lookAt:Object.freeze([-4044,-2455])});
 export function monumentBlocks(x,z){
  const a=monument,half=a.baseWidth/2+.3;
  return Math.abs(x-a.x)<=half&&Math.abs(z-a.z)<=half;

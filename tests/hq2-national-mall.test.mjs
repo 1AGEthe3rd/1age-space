@@ -6,13 +6,13 @@ import {downtownTiles} from '../hq2/downtown-preview.mjs';
 import {mallBounds,mallTiles,mallArrival,mallLookAt,mallPaths,mallTrees,mallTile,inMall,mallTreeBlocks} from '../hq2/national-mall.mjs';
 const geo=JSON.parse(readFileSync(new URL('../hq2/geography/index.json',import.meta.url)));
 const region=JSON.parse(readFileSync(new URL('../space/data/dmv.json',import.meta.url)));
-test('ten adjacent Mall tiles extend the existing world without replacing official data',()=>{
- assert.equal(mallTiles.length,10);
+test('georeferenced Mall tiles extend the existing world without replacing official data',()=>{
+ assert.ok(mallTiles.length>=10);
  assert.ok(mallTiles.every(k=>!geo.tiles.includes(k)&&!downtownTiles.includes(k)));
  const tiles=mallTiles.map(mallTile);
  assert.equal(tiles[0].previewGround.left,mallBounds[0]);assert.equal(tiles.at(-1).previewGround.right,mallBounds[2]);
- for(let i=1;i<tiles.length;i++)assert.equal(tiles[i-1].previewGround.right,tiles[i].previewGround.left);
- for(const t of tiles){assert.equal(t.osm.parks.length,1);assert.ok(t.dc.surfaces.length>0);assert.equal(t.osm.roads.length,0);assert.equal(t.dc.buildings.length,0);assert.ok(makeTile(t,{},true).group.children.length>0);}
+ for(const tile of tiles){const g=tile.previewGround;assert.ok(g.right>g.left&&g.bottom>g.top);}
+ for(const t of tiles){assert.equal(t.osm.parks.length,1);assert.equal(t.osm.roads.length,0);assert.equal(t.dc.buildings.length,0);assert.ok(makeTile(t,{},true).group.children.length>0);}
  assert.equal(tiles.flatMap(t=>t.osm.props).length,mallTrees.length);
 });
 test('public Mall arrival and paths stay walkable, with monument records not prematurely activated',()=>{

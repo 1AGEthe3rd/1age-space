@@ -1,5 +1,5 @@
 // Early independent exterior, NPS dimensions, schematic location.
-export const lincoln=Object.freeze({tile:'-16_-8',x:-5100,z:-2400,width:61.52,depth:40.23,height:30.18,arrival:Object.freeze([-5030,-2400]),lookAt:Object.freeze([-5100,-2400])});
+export const lincoln=Object.freeze({tile:'-17_-8',x:-5340,z:-2439,width:61.52,depth:40.23,height:30.18,arrival:Object.freeze([-5270,-2439]),lookAt:Object.freeze([-5340,-2439])});
 export function lincolnBlocks(x,z){return Math.abs(x-lincoln.x)<=lincoln.depth/2+.3&&Math.abs(z-lincoln.z)<=lincoln.width/2+.3;}
 export function createLincolnMemorial(T){
  const g=new T.Group();g.name='Lincoln Memorial · public exterior';g.position.set(lincoln.x,0,lincoln.z);
