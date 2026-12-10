@@ -37,8 +37,8 @@ try{
     assert.equal(destination.searchParams.get('venue'),'hq1-nnb-gym');
     await shot('nnb-return-exterior');
     await page.getByRole('button',{name:'Places',exact:true}).click();
-    await page.getByLabel('Search Portland places').fill('housing');
-    await page.getByRole('heading',{name:/Residential · 1AGE Homes/}).waitFor({timeout:30000}).catch(async()=>{await page.getByLabel('Search Portland places').fill('');await page.getByRole('heading',{name:/Residential · 1AGE Homes/}).waitFor({timeout:30000});});
+    await page.getByLabel('Search Portland places').fill('');
+    await page.getByRole('heading',{name:/Residential · 1AGE Homes/}).waitFor({timeout:30000});
     await shot('places');
         await open('/hq1/?stop=javan-lot&weatherPreview=rain');
     await page.waitForFunction(()=>document.querySelector('#weather')?.textContent.includes('Weather test'),{},{timeout:30000});
