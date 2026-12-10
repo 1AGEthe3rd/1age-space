@@ -5,7 +5,11 @@ const aliases={'javan-imports':'hq1-javan-imports',openhaus:'hq1-openhaus-radio'
 export const firstConcepts=Object.freeze({
  'natural-grocers':Object.freeze({kind:'market',width:22,depth:16,height:6.5}),
  'vanport-square':Object.freeze({kind:'commercial-center',width:30,depth:13,height:7.5}),
- 'missipi-chefs':Object.freeze({kind:'catering',width:11,depth:10,height:4.8})
+ 'missipi-chefs':Object.freeze({kind:'catering',width:11,depth:10,height:4.8}),
+ 'zaap':Object.freeze({kind:'restaurant',width:11,depth:12,height:4.5}),
+ 'yaad-style':Object.freeze({kind:'restaurant',width:12,depth:11,height:4.8}),
+ 'kees-loaded':Object.freeze({kind:'food-cart',width:3,depth:6,height:3}),
+ 'lalibela':Object.freeze({kind:'restaurant',width:14,depth:12,height:5})
 });
 // Dimensions above are creative review defaults, never actual measurements.
 const merchantIds=new Set(merchantPlaces.filter(p=>p.city==='Portland').map(p=>p.id));
