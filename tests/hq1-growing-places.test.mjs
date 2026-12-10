@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {growingPlaces,conceptFor,firstConcepts} from '../hq1/portland/growing-places.mjs';
+import {growingPlaces,conceptFor,firstConcepts,merchantConceptId} from '../hq1/portland/growing-places.mjs';
 import {merchantPlaces} from '../world/merchant-places.mjs';
 import {mlkBusinesses,mlkLeaseOpportunities} from '../hq1/portland/mlk-directory.mjs';
 import {createAnimalWildlife} from '../hq1/portland/animal-wildlife.mjs';
@@ -13,9 +13,9 @@ test('existing merchant destinations are not duplicated; directory records remai
  assert.equal(growingPlaces('nonexistent-xyz').length,0);
 });
 test('only selected venues have unplaced concept shells',()=>{
- assert.equal(Object.keys(firstConcepts).length,7);
- for(const id of Object.keys(firstConcepts)){assert.equal(conceptFor(id).record.id,id);assert.equal(growingPlaces().find(p=>p.id===id).stage,'concept-shell');}
- assert.equal(conceptFor('popeyes'),null);assert.equal(conceptFor('__proto__'),null);
+ assert.equal(Object.keys(firstConcepts).length,12);
+ for(const id of Object.keys(firstConcepts)){assert.equal(conceptFor(id).record.id,id);if(['sdba','mlk-auto-sales'].includes(id))assert.ok(merchantPlaces.some(p=>merchantConceptId(p.id)===id));else assert.equal(growingPlaces().find(p=>p.id===id).stage,'concept-shell');}
+ assert.equal(conceptFor('park-the-carts'),null);assert.equal(conceptFor('__proto__'),null);
 });
 test('wildlife is bounded, animated and disposable; outdoor default has no ground NPCs',()=>{
  const scene=new THREE.Scene();const birds=createAnimalWildlife(scene);birds.tick(2);assert.equal(scene.children[0].children.length,4);
@@ -38,9 +38,9 @@ test('regional wildlife is habitat-filtered, identified, and never falls back to
 
 import {footprintTargets,fetchGrowingFootprints,localFootprint} from '../hq1/portland/growing-footprints.mjs';
 test('source footprint targets use existing correlated IDs, excluding food-cart and remote footprint',()=>{
- const targets=footprintTargets();assert.equal(targets.length,5);
+ const targets=footprintTargets();assert.equal(targets.length,9);
  assert.ok(targets.every(t=>t.buildingId&&t.coordinates.length===2));
- assert.ok(!targets.some(t=>['kees-loaded','missipi-chefs'].includes(t.venueId)));
+ assert.ok(!targets.some(t=>['kees-loaded','missipi-chefs','sdba'].includes(t.venueId)));
 });
 test('exact-ID extraction keeps missing and duplicate geometries unresolved',async()=>{
  const targets=footprintTargets(),t=targets[0],[x,y]=t.coordinates;
@@ -51,4 +51,12 @@ test('exact-ID extraction keeps missing and duplicate geometries unresolved',asy
  const dup=await fetchGrowingFootprints({fetchImpl:async()=>({ok:true,json:async()=>({type:'FeatureCollection',features:[feature,feature]})})});
  assert.equal(dup.entries[0].status,'unresolved');
  await assert.rejects(fetchGrowingFootprints({fetchImpl:async()=>({ok:true,json:async()=>({type:'FeatureCollection',features:[],exceededTransferLimit:true})})}));
+});
+
+test('new merchant concepts remain on original cards',()=>{
+ assert.equal(merchantConceptId('hq1-soul-district-business-association'),'sdba');
+ assert.equal(merchantConceptId('hq1-mlk-auto-sales'),'mlk-auto-sales');
+ assert.equal(merchantConceptId('hq1-javan-imports'),null);
+ assert.equal(merchantConceptId('unknown'),null);
+ assert.ok(!growingPlaces().some(p=>['sdba','mlk-auto-sales'].includes(p.id)));
 });
