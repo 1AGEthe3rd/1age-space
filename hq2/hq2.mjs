@@ -11,6 +11,7 @@ import {createTreasuryInterior} from './treasury-interior.mjs';
 import {harborSuites,harborZone} from './harbor-model.mjs';
 import {createHarborScene} from './harbor-scene.mjs';
 import {harborReference,harborLinks} from './harbor-geography.mjs';
+import {corridorReference,corridorLinks} from './regional-corridors.mjs';
 import {bridgeSuite,createWilsonBridge} from './wilson-bridge.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
@@ -428,11 +429,11 @@ function showPlace(row) {
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
-    const geoRef=harborReference(row.id==='harbor-waterfront'?'national-harbor':row.id);
+    const geoRef=harborReference(row.id==='harbor-waterfront'?'national-harbor':row.id)||corridorReference(row.id);
     if(geoRef){
       label('p','Geographic reference: '+geoRef.latitude.toFixed(5)+', '+geoRef.longitude.toFixed(5)+' · '+geoRef.quality,body);
       link('Map reference',geoRef.source,body);
-      const connections=harborLinks(row.id==='harbor-waterfront'?'national-harbor':row.id);
+      const connections=[...harborLinks(row.id==='harbor-waterfront'?'national-harbor':row.id),...corridorLinks(row.id)];
       if(connections.length){
         label('p','Planned regional connections — not available as continuous journeys yet:',body);
         const list=label('ul','',body);

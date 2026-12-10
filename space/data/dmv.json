@@ -27,6 +27,30 @@
       "name": "Alexandria, Virginia",
       "role": "metro_expansion",
       "coverage": "planned"
+    },
+    {
+      "id": "us-md-howard",
+      "name": "Howard County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-md-baltimore",
+      "name": "Baltimore, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-va-fairfax",
+      "name": "Fairfax County, Virginia",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-va-prince-william",
+      "name": "Prince William County, Virginia",
+      "role": "metro_expansion",
+      "coverage": "planned"
     }
   ],
   "protectedZones": [
@@ -100,7 +124,11 @@
     "wilson-bridge": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-11-19",
     "harbor-official-hotels": "https://www.nationalharbor.com/where-to-stay/",
     "harbor-tanger": "https://www.nationalharbor.com/directory/tanger-national-harbor/",
-    "harbor-marina": "https://www.nationalharbor.com/directory/national-harbor-marina/"
+    "harbor-marina": "https://www.nationalharbor.com/directory/national-harbor-marina/",
+    "corridor-md": "https://i95.exitexplorer.com/md/nb/",
+    "corridor-va": "https://www.vdot.virginia.gov/about/our-system/highways/exit-numbers/",
+    "potomac-mills": "https://www.simon.com/mall/potomac-mills/about",
+    "bwi-airport": "https://bwiairport.com/"
   },
   "destinations": [
     {
@@ -847,6 +875,168 @@
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland",
       "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
+    },
+    {
+      "id": "corridor-college-park",
+      "name": "College Park / Greenbelt · I-95 exit 25",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-prince-georges",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-beltsville",
+      "name": "Beltsville / Calverton · I-95 exit 29",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-prince-georges",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-laurel",
+      "name": "Laurel / Burtonsville · I-95 exit 33",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-prince-georges",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-north-laurel",
+      "name": "North Laurel / Scaggsville · I-95 exit 35",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-howard",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-savage",
+      "name": "Savage / Columbia · I-95 exit 38",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-howard",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-jessup",
+      "name": "Jessup / Columbia · I-95 exit 41",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-howard",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-elkridge",
+      "name": "Elkridge / Ellicott City · I-95 exit 43",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-howard",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-bwi",
+      "name": "BWI Airport / Catonsville · I-95 exit 47",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-baltimore",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-baltimore",
+      "name": "Baltimore / Downtown · I-95 exit 53",
+      "kind": "regional development district",
+      "district": "Maryland",
+      "cityId": "us-md-baltimore",
+      "source": "corridor-md",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-springfield",
+      "name": "Springfield / Franconia · I-95 exit 169",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-fairfax",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-newington",
+      "name": "Newington / Fort Belvoir · I-95 exit 166",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-fairfax",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-lorton",
+      "name": "Lorton · I-95 exit 163",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-fairfax",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-woodbridge",
+      "name": "Woodbridge / Occoquan · I-95 exit 160",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-prince-william",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-prince-william-parkway",
+      "name": "Prince William Parkway · I-95 exit 158",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-prince-william",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-dale-city",
+      "name": "Dale City / Rippon Landing · I-95 exit 156",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-prince-william",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-dumfries",
+      "name": "Dumfries / Manassas · I-95 exit 152",
+      "kind": "regional development district",
+      "district": "Virginia",
+      "cityId": "us-va-prince-william",
+      "source": "corridor-va",
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+    },
+    {
+      "id": "corridor-potomac-mills",
+      "name": "Potomac Mills",
+      "kind": "shopping center",
+      "district": "Woodbridge, Virginia",
+      "cityId": "us-va-prince-william",
+      "source": "potomac-mills",
+      "statusNote": "Public destination reference; 3D reconstruction and access pending."
+    },
+    {
+      "id": "corridor-bwi-airport",
+      "name": "Baltimore/Washington International Airport",
+      "kind": "airport",
+      "district": "Anne Arundel County, Maryland",
+      "cityId": "us-md-baltimore",
+      "source": "bwi-airport",
+      "statusNote": "Public destination reference; 3D reconstruction and access pending."
     }
   ],
   "connections": [
