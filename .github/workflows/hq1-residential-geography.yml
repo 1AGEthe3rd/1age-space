@@ -1,0 +1,29 @@
+name: HQ1 residential geography review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-growing-places-003-20261210
+    paths:
+      - 'hq1/portland/residential-geography.mjs'
+      - 'scripts/export-residential-geography.mjs'
+      - '.github/workflows/hq1-residential-geography.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-residential-geography.test.mjs
+      - run: node scripts/export-residential-geography.mjs "$RUNNER_TEMP/hq1-residential-geography.json"
+      - name: Preserve review bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: hq1-residential-geography-review
+          path: ${{ runner.temp }}/hq1-residential-geography.json
+          retention-days: 30
