@@ -449,7 +449,8 @@ function showPlace(row) {
         }
       }
     }
-    if(row.id==='corridor-dumfries')link('Open mapped I-95 Exit 152 geographic review','./region-review/',body);
+    const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park'}[row.id];
+    if(reviewArea)link('Open mapped highway geographic review','./region-review/?area='+reviewArea,body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {
