@@ -1,0 +1,54 @@
+name: HQ2 combined neighborhood archive review
+on:
+  push:
+    branches: [build/hq2-growing-world-001-20261210]
+    paths: ['scripts/assemble_neighborhood_archive.py','scripts/smoke_combined_neighborhoods.cjs','hq2/property-review/**','.github/workflows/hq2-combined-neighborhood-archive.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq2-local-streets-review
+          run-id: 48658739176
+          github-token: ${{ github.token }}
+          path: archive/south
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq2-northern-neighborhood-laurel
+          run-id: 48658739370
+          github-token: ${{ github.token }}
+          path: archive/laurel
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq2-northern-neighborhood-baltimore
+          run-id: 48658739370
+          github-token: ${{ github.token }}
+          path: archive/baltimore
+      - run: |
+          mkdir -p review-package/hq2/property-review review-package/hq2/region-review review-package/space/shared
+          cp hq2/property-review/{index.html,review.mjs,buildings.mjs,local-streets.mjs,college-park-signals.mjs,environment.mjs,facades.mjs} review-package/hq2/property-review/
+          cp hq2/region-review/road-mesh.mjs review-package/hq2/region-review/
+          cp space/shared/{three.module.js,three.core.js} review-package/space/shared/
+          python scripts/assemble_neighborhood_archive.py --input archive --output review-package/hq2/property-review
+      - run: node --test tests/property-facades.test.mjs tests/northern-property-review.test.mjs
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory review-package >/tmp/hq2-combined-server.log 2>&1 &
+          NODE_PATH="$PWD/node_modules" node scripts/smoke_combined_neighborhoods.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq2-combined-neighborhood-review
+          path: review-package/
+          retention-days: 14

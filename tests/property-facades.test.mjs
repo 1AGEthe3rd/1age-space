@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import * as T from '../space/shared/three.module.js';import {facadePanels,buildFacadeDetails} from '../hq2/property-review/facades.mjs';
+const b={use:'residential',levels:'2',height:'6.4',rings:[[[0,0],[10,0],[10,8],[0,8],[0,0]]]};
+test('schematic details respect mapped envelope and known use',()=>{const p=facadePanels(b);assert.ok(p.length>0);assert.ok(p.every(v=>v.y-v.h/2>=0&&v.y+v.h/2<=6.4));assert.deepEqual(facadePanels({...b,use:'unknown'}),[]);assert.equal(buildFacadeDetails(T,[b,{...b,use:'commercial'}]).children.length,2);});
