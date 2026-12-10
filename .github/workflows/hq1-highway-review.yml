@@ -1,0 +1,25 @@
+name: HQ1 regional highway review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-transportation-002-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  highways:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-highway-review.test.mjs
+      - run: node --check hq1/portland/highway-review-view.mjs
+      - run: node scripts/export-hq1-highways.mjs "$RUNNER_TEMP/hq1-highway-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-highway-review
+          path: ${{ runner.temp }}/hq1-highway-review.json
+          retention-days: 30
