@@ -1,0 +1,35 @@
+name: HQ1 pedestrian crossing review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-mlk-max-pedestrian-003-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  crossings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-sidewalk-network.test.mjs tests/hq1-crossing-review.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq1-mlk-max-review-v2
+          run-id: 48602558207
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/corridor
+      - name: Extract and evaluate painted crossing geometry
+        run: |
+          input="$(find "$RUNNER_TEMP/corridor" -name hq1-mlk-max-review-v2.json -type f -print -quit)"
+          test -n "$input"
+          node scripts/export-crosswalk-review.mjs "$input" "$RUNNER_TEMP/hq1-mlk-max-review-v3.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-mlk-max-review-v3
+          path: ${{ runner.temp }}/hq1-mlk-max-review-v3.json
+          retention-days: 30
