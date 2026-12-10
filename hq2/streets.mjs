@@ -1,4 +1,6 @@
 import * as THREE from '../space/shared/three.module.js';
+import {gableRoof} from './residential-rendering.mjs';
+import {createSignalFixtures} from '../world/gameplay/traffic-signals.mjs';
 
 const wallTones = ['#ad735b', '#947365', '#ba8d6d', '#c1ac8b', '#9e6752', '#aa8b74', '#ccbca3'];
 const pavement = ['motorway','trunk','primary','secondary','tertiary','residential','unclassified','living_street','service'];
@@ -101,10 +103,14 @@ function building(shell,details,glass,rings,id,design) {
   const width = Math.max(...outer.map(p=>p[0])) - Math.min(...outer.map(p=>p[0]));
   const depth = Math.max(...outer.map(p=>p[1])) - Math.min(...outer.map(p=>p[1]));
   const seed = parseInt(id.slice(0,6),16);
-  const stories = design?.stories || (Math.min(width,depth) < 5 ? 1 : (width*depth < 220 ? 2 + Number(seed%7===0) : 2 + seed%4));
-  const height = stories * 3.05 + .22;
+  const stories = design?.stories || (design?.heightMeters?Math.max(1,Math.min(100,Math.round(design.heightMeters/3.05))):null) || (Math.min(width,depth) < 5 ? 1 : (width*depth < 220 ? 2 + Number(seed%7===0) : 2 + seed%4));
+  const totalHeight = design?.heightMeters || stories * 3.05 + .22;
+  const roof=design?.roofShape==='gable'?gableRoof(rings,totalHeight):null;
+  const height=roof?.eave||totalHeight;
+  const floorHeight=(height-.22)/stories;
   const color = design?.wall || wallTones[seed%wallTones.length];
-  shell.polygon(rings,height,'#514e49');
+  if(roof){for(const face of roof.faces){if(face.length===4)shell.quad(...face,'#514e49');else shell.triangle(...face,color);}}
+  else shell.polygon(rings,height,'#514e49');
   for (const ring of rings) {
     const normalSign=facadeNormalSign(ring)*(ring===outer?1:-1);
     for (let i=1; i<ring.length; i++) {
@@ -127,19 +133,20 @@ function building(shell,details,glass,rings,id,design) {
       wall(shell,0,length,0,height,0,color);
       wall(shell,0,length,0,.42,.012,'#6c6861');
       wall(shell,0,length,height-.34,height+.03,.04,design?.trim || '#c4b6a4');
-      wall(shell,0,length,height-.10,height+.09,.11,'#756c5f');
-      sill(shell,0,length,height+.09,0,.11,'#9d9486');
+      if(!roof){wall(shell,0,length,height-.10,height+.09,.11,'#756c5f');
+      sill(shell,0,length,height+.09,0,.11,'#9d9486');}
       if (length < 2.1 || width*depth < 35 || ring !== outer) continue;
       const bays = Math.floor(length/(design?.commercial ? 2.7 : 2.75)) || 1;
       const step = length/bays;
       for (let floor=0;floor<stories;floor++) {
         const shop = floor===0 && design?.commercial;
         if(shop) wall(shell,0,length,2.69,2.9,.038,design.trim||'#6c6254');
-        else if(floor>0) wall(details,0,length,floor*3.05+.14,floor*3.05+.23,.045,design?.trim||color);
+        else if(floor>0) wall(details,0,length,floor*floorHeight+.14,floor*floorHeight+.23,.045,design?.trim||color);
         for (let bay=0;bay<bays;bay++) {
           const center=step*(bay+.5), half=step*(shop ? .40 : .255);
-          const y=floor*3.05+(shop ? .22 : 1);
-          const upper=y+(shop ? 2.22 : 1.45);
+          const y=floor*floorHeight+(shop ? .22 : Math.min(1,floorHeight*.32));
+          const upper=Math.min(y+(shop ? 2.22 : 1.45),height-.35,(floor+1)*floorHeight-.12);
+          if(upper-y<.6)continue;
           const a=center-half,b=center+half;
           const frame=shop?'#4b4540':(design?.trim||'#c2b39e');
           wall(details,a,b,y,upper,.034,frame);
@@ -288,12 +295,8 @@ export function makeTile(data,designs,detailed) {
       foliage.push([x+.7,3.6+size*.47,z-.5,size*.56,size*.71,size*.53,'#667a46']);
     } else if (kind==='bus_stop') {
       fixtures.push([x,1.4,z,.09,2.8,.09,'#555f64'],[x,2.65,z,.34,.39,.10,'#386789']);
-    } else {
+    } else if(kind!=='traffic_signals') {
       fixtures.push([x,2.14,z,.13,4.3,.13,'#5a605a'],[x,4.08,z,.29,.64,.29,'#4f5141']);
-      if(kind==='traffic_signals') {
-        fixtures.push([x,4.25,z,.31,.83,.31,'#594b30']);
-        fixtures.push([x,4.49,z,.26,.15,.33,'#b44535'],[x,4.25,z,.26,.15,.33,'#9d813e'],[x,4.01,z,.26,.15,.33,'#3f6651']);
-      }
     }
   }
   const waterMesh=river.mesh(materials.water,group);
@@ -310,7 +313,8 @@ export function makeTile(data,designs,detailed) {
   }
   instances(group,box,fixtures);
   instances(group,crown,foliage);
-  return {group,trim,blockers,water,decks,driveSegments};
+  const signals=createSignalFixtures(THREE,data.osm.props,data.osm.roads);group.add(signals.group);
+  return {group,trim,blockers,water,decks,driveSegments,signals};
 }
 
 export function updateWater(seconds) {

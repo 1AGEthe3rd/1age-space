@@ -1,0 +1,39 @@
+name: HQ2 Harbor GIS review
+on:
+  push:
+    branches:
+      - build/hq2-growing-world-001-20261210
+    paths:
+      - 'scripts/harbor_gis.py'
+      - 'scripts/test_harbor_gis.py'
+      - '.github/workflows/hq2-harbor-gis-review.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geography:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/test_harbor_gis.py
+      - name: Fetch and build review tiles
+        run: python scripts/harbor_gis.py --output harbor-gis-review
+      - name: Record review statistics
+        if: always()
+        run: |
+          echo '## HQ2 geographic data (review only)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f harbor-gis-review/report.json ]; then cat harbor-gis-review/report.json >> "$GITHUB_STEP_SUMMARY"; else echo 'No report generated' >> "$GITHUB_STEP_SUMMARY"; fi
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: harbor-gis-review
+          path: harbor-gis-review/
+          if-no-files-found: error
+          retention-days: 7

@@ -10,10 +10,10 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
   const mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,height,64),mat(color));mesh.scale.set(xScale,1,zScale);mesh.position.y=y;parent.add(mesh);return mesh;
  }
  function lighting(s,sky){
-  s.background=new T.Color(sky);s.add(new T.HemisphereLight('#f1f5ff','#7e7772',2.2));
-  const sun=new T.DirectionalLight('#fff1da',2.4);sun.position.set(-30,40,25);s.add(sun);
+  s.background=new T.Color(sky);const ambient=new T.HemisphereLight('#f1f5ff','#7e7772',2.2);s.add(ambient);
+  const sun=new T.DirectionalLight('#fff1da',2.4);sun.position.set(-30,40,25);s.add(sun);return {sun,ambient};
  }
- lighting(plaza,'#9ebacf');lighting(hall,'#131a23');
+ const plazaLights=lighting(plaza,'#9ebacf');lighting(hall,'#131a23');
  box(plaza,0,-.15,30,52,.3,24,'#8c9393');
  box(plaza,0,-.12,41,54,.24,5,'#353b40');
  if(facade==='urban'){
@@ -142,5 +142,5 @@ export function buildArenaScenes(T,{accent='#9b2539',facade='oval',sports=['bask
   box(hall,seat.x,.43,seat.z,.65,.15,.7,accent);
   box(hall,seat.x+Math.sign(seat.x)*.30,.73,seat.z,.11,.55,.70,accent);
  }
- return {plaza,hall,setSport};
+ return {plaza,hall,setSport,plazaLights};
 }

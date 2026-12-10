@@ -1,4 +1,9 @@
+import {createWorldMap} from '../world/gameplay/world-map.mjs';
+import {createTileMapLoader} from './world-map-adapter.mjs';
+import {trafficLabSuite,stairLabSuite,createTrafficLab,createStairLab} from './traffic-cinema-lab.mjs';
+import {createWalkCinema,createSceneTransition} from '../world/gameplay/cinematic-camera.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
+import {weatherRegions,weatherPreview,withWeatherPreview} from '../world/gameplay/weather-regions.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {shouldPrepareVehicle} from './vehicle-access.mjs';
@@ -9,18 +14,35 @@ import {treasurySuite} from './treasury-model.mjs';
 import {createTreasuryInterior} from './treasury-interior.mjs';
 import {harborSuites,harborZone} from './harbor-model.mjs';
 import {createHarborScene} from './harbor-scene.mjs';
+import {harborReference,harborLinks} from './harbor-geography.mjs';
+import {corridorReference,corridorLinks} from './regional-corridors.mjs';
+import {bridgeSuite,createWilsonBridge} from './wilson-bridge.mjs';
+import {installationReference,museumSuite,createArmyMuseumStudy} from './military-community.mjs';
+import {communitySuite,createCommunityDesign} from './community-design.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
 import {makeTile,segmentDistance,updateWater,cityRoadMaterials} from './streets.mjs';
 import {intersectionSigns,nearestIntersection} from './signs.mjs';
 import {downtownBounds,downtownTiles,downtownTile,downtownSigns,inDowntown} from './downtown-preview.mjs';
+import {friendshipArch,friendshipArchBlocks,createFriendshipArch} from './friendship-archway.mjs';
+import {arenaExterior,arenaExteriorBlocks,arenaExteriorTile,createArenaExterior} from './arena-exterior.mjs';
+import {downtownJunctions,downtownDesigns,downtownStreetName,createDowntownLighting} from './downtown-streetscape.mjs';
+import {mallBounds,mallTiles,mallTile,inMall,mallTreeBlocks} from './national-mall.mjs';
+import {monument,monumentBlocks,createWashingtonMonument} from './washington-monument.mjs';
+import {lincoln,lincolnBlocks,createLincolnMemorial} from './lincoln-memorial.mjs';
+import {createWildlife} from '../world/gameplay/wildlife.mjs';
+import {mallWildlife,poolWildlife} from './mall-wildlife.mjs';
+import {poolContains,poolBlocks} from './reflecting-pool.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
 const requested = new Map();
 const keys = new Set();
 const scene = new THREE.Scene();
+const reducedCinema=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('cinema')==='off';
+const walkCinema=createWalkCinema({reducedMotion:reducedCinema});
+const sceneTransition=createSceneTransition({reducedMotion:reducedCinema});
 const camera = new THREE.PerspectiveCamera(innerWidth<600 ? 70 : 64,innerWidth/innerHeight,.075,660);
 const status = $('#scene-status'), places = $('#places'), details = $('#place'), nearby = $('#nearby');
 const low = matchMedia('(pointer:coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory<=4);
@@ -30,7 +52,7 @@ let pointer, current, tileCenter, travel=0, last=0, lastNearby=0, moving=false;
 const markers=[];
 const doorSuites=new Map();
 const failures = new Map();
-let driver;
+let driver,worldMap,mapLoader;
 const drivePadReader=new PadReader();
 const drivePreview=new URLSearchParams(location.search).get('drivePreview')==='1';
 
@@ -68,10 +90,17 @@ function tileKeys(x,z) {
 function loadTile(key) {
   if (requested.has(key)) return requested.get(key);
   if (tiles.has(key)||performance.now()<(failures.get(key)||0)) return;
-  const local=downtownTile(key);
+  const local=downtownTile(key)||mallTile(key);
   const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
-    const tile=makeTile(data,designs,true);
+    const isArena=key===arenaExterior.tile;
+    const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
+    if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
+    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks,monumentBlocks,lincolnBlocks,poolBlocks);
+    if(key===monument.tile)tile.group.add(createWashingtonMonument(THREE));
+    if(key===lincoln.tile)tile.group.add(createLincolnMemorial(THREE));
+    if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
+    mapLoader?.store(key,data);
     tiles.set(key,tile);
     scene.add(tile.group);
     if(tileCenter) setVisibility(...tileCenter);
@@ -123,7 +152,7 @@ function collisionTiles(x,z) {
   return these;
 }
 function surface(x,z) {
-  if(indoor) return indoor.clear(x,z)?0:null;
+  if(indoor) return typeof indoor.surfaceHeight==='function'?indoor.surfaceHeight(x,z):indoor.clear(x,z)?0:null;
   const withinDistrict=geography.districtBounds.some(([left,top,right,bottom])=>
     x>=left+.5&&x<=right-.5&&z>=top+.5&&z<=bottom-.5);
   if(!withinDistrict) return null;
@@ -152,7 +181,7 @@ function rainSplash(cx,cz){
 function prepareDrive(){
   if(!drivePreview||driver||indoor||!shouldPrepareVehicle(camera.position,gatewayDemo)||!fitsRoad(gatewayDemo.x,gatewayDemo.z,gatewayDemo.heading))return;
   const focus=()=>renderer.domElement.focus({preventScroll:true});
-  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,walkClear:flatRoad,fitsRoad,onEnter:()=>{keys.clear();focus();},onExit:h=>{yaw=h;pitch=0;keys.clear();focus();}});
+  driver=createDCDriver({scene,camera,clear:(x,z)=>surface(x,z)!==null,walkClear:flatRoad,fitsRoad,reducedMotion:reducedCinema,onEnter:()=>{keys.clear();sceneTransition.reveal();focus();},onExit:h=>{yaw=h;pitch=0;keys.clear();sceneTransition.reveal();focus();}});
 }
 function intersectionRecord(corner) {
   return {
@@ -251,7 +280,7 @@ function enterMetro(row) {
 function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
-  if(exit==='airport'){location.assign(airportUrl);return;}
+  if(exit==='airport'){location.assign(withWeatherPreview(airportUrl,location.search));return;}
   if(exit==='alexandria-station-preview'){enterSuite(harborSuites.alexandriaStation,{fromMetro:true});return;}
   if(exit==='capital-one-arena'){indoor=null;current=null;nearby.hidden=true;$('#rail-actions').hidden=true;$('#map-button').hidden=false;$('#exit-suite').hidden=true;arrive(record('gallery-place-street'));return;}
   indoor=null;current=null;nearby.hidden=true;
@@ -290,18 +319,24 @@ function boardMetro() {
   renderer.domElement.focus();updateMetro();
 }
 function enterSuite(suite,{fromMetro=false}={}) {
+  if(sceneTransition.active||indoor&&!(fromMetro&&indoor===metro))return;
   if(suite.type==='dispensary'&&!adultConfirmed) return requestDispensaryEntry(suite);
+  details.close();keys.clear();
+  sceneTransition.start(()=>enterSuiteNow(suite,{fromMetro}));
+}
+function enterSuiteNow(suite,{fromMetro=false}={}) {
   driver?.suspend();
   details.close();
   if(indoor&&!(fromMetro&&indoor===metro))return;
   if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
+  walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
   $('#current-street').hidden=false;
-  $('#current-street').textContent=suite.address+' · Virtual concept';
+  $('#current-street').textContent=suite.address+' · '+(indoor.trafficLabel||'Virtual concept');
   $('h1').textContent=suite.title;
   $('#map-button').hidden=true;
   $('#exit-suite').hidden=false;
@@ -309,11 +344,16 @@ function enterSuite(suite,{fromMetro=false}={}) {
   renderer.domElement.focus();
 }
 function exitSuite() {
-  if(!indoor) return;
+  if(!indoor||sceneTransition.active) return;
   if(indoor===metro) return leaveMetro();
+  keys.clear();sceneTransition.start(exitSuiteNow);
+}
+function exitSuiteNow() {
+  if(!indoor)return;
   if(railReturn){const row=railReturn;railReturn=null;enterMetro(row);return;}
   indoor=null; current=null; nearby.hidden=true;
   camera.position.copy(streetPose.position);
+  walkCinema.reset();
   ({yaw,pitch,moving}=streetPose);
   $('#map-button').hidden=false;
   $('#exit-suite').hidden=true;
@@ -394,7 +434,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
-    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena',withWeatherPreview('./arena/',location.search),body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
@@ -406,9 +446,34 @@ function showPlace(row) {
     if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
     if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
     if(row.id==='old-town-alexandria')label('button','Enter Old Town waterfront preview',body).onclick=()=>enterSuite(harborSuites.alexandria);
+    if(row.id==='woodrow-wilson-bridge')label('button','Walk virtual bridge trail',body).onclick=()=>enterSuite(bridgeSuite);
+    const installation=installationReference(row.id);
+    if(installation){label('p',installation.service+' · Public directory only · Not eligible for acquisition',body);link('Official installation information',installation.source,body);}
+    if(row.id==='fort-belvoir'||row.id==='national-army-museum')label('button','Explore public museum exterior study',body).onclick=()=>enterSuite(museumSuite);
+    if(row.id==='fort-belvoir'||row.id==='community-design-lab')label('button','Enter original community design lab',body).onclick=()=>enterSuite(communitySuite);
+    if(row.id==='traffic-cinema-lab'){label('button','Observe coordinated traffic simulation',body).onclick=()=>enterSuite(trafficLabSuite);label('button','Walk cinematic staircase',body).onclick=()=>enterSuite(stairLabSuite);}
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
+    const geoRef=harborReference(row.id==='harbor-waterfront'?'national-harbor':row.id)||corridorReference(row.id);
+    if(geoRef){
+      label('p','Geographic reference: '+geoRef.latitude.toFixed(5)+', '+geoRef.longitude.toFixed(5)+' · '+geoRef.quality,body);
+      link('Map reference',geoRef.source,body);
+      const connections=[...harborLinks(row.id==='harbor-waterfront'?'national-harbor':row.id),...corridorLinks(row.id)];
+      if(connections.length){
+        label('p','Planned regional connections — not available as continuous journeys yet:',body);
+        const list=label('ul','',body);
+        for(const c of connections){
+          const other=c.from===row.id||row.id==='harbor-waterfront'&&c.from==='national-harbor'?c.to:c.from;
+          const dest=record(other);if(dest)label('li',dest.name+' · '+c.mode,list);
+        }
+      }
+    }
+    const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park','corridor-laurel':'laurel','corridor-baltimore':'baltimore'}[row.id];
+    if(reviewArea)link('Open mapped highway geographic review','./region-review/?area='+reviewArea,body);
+    if(reviewArea){const routeId={'woodbridge':'woodbridge-a','dumfries':'dumfries-a','college-park':'college-park-a','laurel':'laurel-a','baltimore':'baltimore-a'}[reviewArea];link('Try mapped highway driving pilot','./drive-review/?route='+routeId,body);}
+    const propertyArea={'corridor-potomac-mills':'woodbridge','corridor-woodbridge':'woodbridge','corridor-prince-william-parkway':'woodbridge','corridor-college-park':'college-park','corridor-laurel':'laurel','corridor-baltimore':'baltimore'}[row.id];
+    if(propertyArea)link('Open civilian property geographic review','./property-review/?area='+propertyArea,body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {
@@ -427,6 +492,7 @@ function showPlace(row) {
   details.showModal();
 }
 async function arrive(row,{historyMode=true,focus=true}={}) {
+  sceneTransition.cancel();
   driver?.suspend();
   const request=++travel;
   moving=false;
@@ -449,11 +515,12 @@ async function arrive(row,{historyMode=true,focus=true}={}) {
     position=candidates.map(([dx,dz])=>[x+dx,z+dz]).find(([a,b])=>surface(a,b)!==null);
     if(!position) {status.textContent='This arrival is temporarily unavailable.';return;}
   }
-  $('h1').textContent=inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
+  $('h1').textContent=inMall(...position)?'National Mall · Preview':inDowntown(...position)?'Gallery Place · Preview':position[0]<geography.bounds[0]?'Navy Yard':'Historic Anacostia';
   camera.position.set(position[0],1.68+(surface(...position)||0),position[1]);
+  walkCinema.reset();
   const [tx,tz]=row.lookAt;
   yaw=Math.atan2(position[0]-tx,position[1]-tz);
-  pitch=row.kind==='intersection' ? .28 : -.015;
+  pitch=row.id==='washington-monument' ? .42 : row.kind==='intersection' ? .28 : -.015;
   camera.rotation.set(pitch,yaw,0,'YXZ');
   const url=new URL(location.href);
   if(row.id==='hq2-gateway') url.searchParams.delete('destination');
@@ -538,20 +605,22 @@ function skyDome() {
   scene.add(dome);
   return dome;
 }
-let skyMesh,weatherTick,daylight,lastWeatherLabel;
+let skyMesh,weatherTick,daylight,lastWeatherLabel,downtownLighting,wildlife;
 const weatherLabel=$('#weather');
 function frame(now) {
   const dt=Math.min(.05,(now-(last||now))/1000);
   const railDt=(now-(last||now))/1000;
   last=now;
-  const active=moving&&!indoor&&!places.open&&!details.open;
+  sceneTransition.tick(dt);
+  const active=moving&&!sceneTransition.active&&!indoor&&!places.open&&!details.open;
   let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
   if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
-  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active)??false;
-  if(driving){nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
-  else if(moving&&!places.open&&!details.open) {
+  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active&&!sceneTransition.active,sceneTransition.active)??false;
+  let cinemaFrame={pitchOffset:0,entryOpacity:0};
+  if(driving){walkCinema.reset();nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
+  else if(moving&&!sceneTransition.active&&!places.open&&!details.open) {
     const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x;
     const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y;
     yaw-=input.look.x*2*dt;
@@ -563,7 +632,11 @@ function frame(now) {
     if(surface(camera.position.x,pz)!==null&&(indoor||!driver||driver.clearWalk(camera.position.x,pz))) camera.position.z=pz;
     const floor=surface(camera.position.x,camera.position.z)||0;
     camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.68+floor,Math.min(1,12*dt));
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    const movingForward=z<-.15,lookDistance=1.2;
+    const ahead=movingForward?surface(camera.position.x-Math.sin(yaw)*lookDistance,camera.position.z-Math.cos(yaw)*lookDistance):null;
+    cinemaFrame=walkCinema.tick(dt,{moving:movingForward,currentFloor:floor,aheadFloor:ahead,distance:lookDistance,manualLook:Math.abs(input.look.x)+Math.abs(input.look.y)>.05||Boolean(pointer)});
+    camera.rotation.set(THREE.MathUtils.clamp(pitch+cinemaFrame.pitchOffset,-1.15,1.15),yaw,0,'YXZ');
+    if(indoor?.surfaceHeight){renderer.domElement.dataset.stairFloor=String(floor);renderer.domElement.dataset.cinemaPitch=String(cinemaFrame.pitchOffset);}else{delete renderer.domElement.dataset.stairFloor;delete renderer.domElement.dataset.cinemaPitch;}
     if(!indoor){refreshTiles(camera.position.x,camera.position.z);prepareDrive();}
     if(metro&&indoor===metro) {
       metro.tick(Math.min(.25,railDt));updateMetro();
@@ -579,7 +652,7 @@ function frame(now) {
       nearby.hidden=!current;
       if(current) nearby.textContent=doorSuites.has(current)?'Enter '+doorSuites.get(current).title:record(current)?.name||'Place details';
       const corner=nearestIntersection(intersections,camera.position.x,camera.position.z);
-      const name=inDowntown(camera.position.x,camera.position.z)?'Gallery Place · Street preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
+      const name=inMall(camera.position.x,camera.position.z)?'National Mall · Landscape preview':inDowntown(camera.position.x,camera.position.z)?downtownStreetName(camera.position.x,camera.position.z)+' · Preview':corner?.blades.map(blade=>blade.label).join(' / ')||'';
       const street=$('#current-street');
       if(street.textContent!==name) street.textContent=name;
       street.hidden=!name;
@@ -587,8 +660,11 @@ function frame(now) {
       lastNearby=now;
     }
   }
+  if(!indoor)for(const tile of tiles.values())if(tile.group.visible)tile.signals?.update(now/1000);
+  const veil=$('#cinema-veil');if(veil){veil.style.opacity=String(Math.max(cinemaFrame.entryOpacity,sceneTransition.opacity));veil.style.pointerEvents=sceneTransition.active?'auto':'none';}
+  const signalNote=$('#signal-note');if(signalNote)signalNote.hidden=Boolean(indoor)||![...tiles.values()].some(tile=>tile.group.visible&&tile.signals?.heads.some(p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<90));
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
-  weatherTick(dt,camera,Boolean(indoor),driver?.cockpit??false);
+  weatherTick(dt,camera,Boolean(indoor&&!indoor.weatherExterior),driver?.cockpit??false,indoor?.weatherExterior||null);
   if(!indoor){
     const uniforms=skyMesh.material.uniforms;
     uniforms.skyColor.value.copy(scene.background);
@@ -601,14 +677,20 @@ function frame(now) {
     uniforms.clock.value=now/1000;
     scene.fog.density=(low?.006:.0047)*180/scene.fog.far;
   }
+  if(downtownLighting){downtownLighting.group.visible=!indoor&&inDowntown(camera.position.x,camera.position.z);downtownLighting.update(daylight.intensity);}
+  wildlife?.update(dt,camera.position,{active:!indoor&&inMall(camera.position.x,camera.position.z),raining:weatherTick.isRaining(),daylight:daylight.intensity,clear:(x,z)=>surface(x,z)!==null,water:(x,z)=>poolContains(x,z,.5)&&tiles.has(tileId(x,z))});
   skyMesh.position.copy(camera.position);
+  indoor?.trafficTick?.(dt);
   updateWater(now/1000);
+  if(worldMap){worldMap.setAvailable(Boolean(moving&&!indoor));if(!indoor&&moving)worldMap.updatePose(driver?.driving?driver.mapPose:{x:camera.position.x,z:camera.position.z,heading:yaw,forward:'negative-z'},now);}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
   const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
   addEventListener('keydown',event=>{
-    if(places.open||details.open||event.target.closest?.('button,input,a')) return;
+    if(!event.repeat&&!sceneTransition.active&&!places.open&&!details.open&&!indoor&&moving&&!event.target.closest?.('input,select,textarea')&&event.code==='KeyG'){event.preventDefault();worldMap?.setOpen(!worldMap.open);return;}
+    if(event.code==='Escape'&&worldMap?.open&&!places.open&&!details.open){event.preventDefault();worldMap.setOpen(false);return;}
+    if(sceneTransition.active||places.open||details.open||event.target.closest?.('button,input,a,.world-map-panel')) return;
     if(movementKeys.has(event.code)||(driver?.driving&&event.code==='Space')) {event.preventDefault();keys.add(event.code);}
     if(!event.repeat&&!indoor)driver?.toggle(event.code);
     if(event.code==='KeyE'&&!event.repeat) {
@@ -622,16 +704,16 @@ function bind(canvas) {
   subscribeInput(state=>{input=state;});
   for(const dialog of [places,details]) dialog.addEventListener('close',()=>{keys.clear();});
   canvas.addEventListener('pointerdown',event=>{
-    if(event.button!==0||pointer) return;
+    if(sceneTransition.active||event.button!==0||pointer) return;
     canvas.focus({preventScroll:true});
     canvas.setPointerCapture(event.pointerId);
     pointer={id:event.pointerId,x:event.clientX,y:event.clientY,distance:0};
   });
   canvas.addEventListener('pointermove',event=>{
-    if(pointer?.id!==event.pointerId) return;
+    if(sceneTransition.active||pointer?.id!==event.pointerId) return;
     const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
     if(driver?.driving)driver.dragLook(dx,dy);
-    else {yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
+    else {walkCinema.manualLook();yaw-=dx*.004;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.15,1.15);}
     pointer={...pointer,x:event.clientX,y:event.clientY,distance:pointer.distance+Math.hypot(dx,dy)};
   });
   for(const name of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(name,event=>{
@@ -644,8 +726,8 @@ function bind(canvas) {
     }
     pointer=null;
   });
-  $('#map-button').addEventListener('click',()=>{keys.clear();populateList();places.showModal();});
-  nearby.addEventListener('click',()=>metro&&indoor===metro?boardMetro():activate(current));
+  $('#map-button').addEventListener('click',()=>{if(sceneTransition.active)return;keys.clear();populateList();places.showModal();});
+  nearby.addEventListener('click',()=>{if(!sceneTransition.active)return metro&&indoor===metro?boardMetro():activate(current);});
   for(const [id,dir] of [['rail-north',-1],['rail-south',1]]) $('#'+id).onclick=()=>{metro.depart(dir);updateMetro();renderer.domElement.focus();};
   $('#rail-transfer').onclick=()=>{if(metro?.transfer)enterMetro({railStop:TRANSFER,railLine:metro.transfer});};
   $('#place-search').addEventListener('input',populateList);
@@ -662,8 +744,8 @@ async function start() {
     json('geography/index.json'),json('designs.json'),json('../space/data/dmv.json'),json('../space/data/catalog.json'),
     json('geography/intersections.json'),
   ]);
-  geography={...geo,tiles:[...geo.tiles,...downtownTiles],districtBounds:[...geo.districtBounds,downtownBounds]};
-  designs=style;
+  geography={...geo,tiles:[...geo.tiles,...downtownTiles,...mallTiles],districtBounds:[...geo.districtBounds,downtownBounds,mallBounds]};
+  designs={...style,...downtownDesigns};
   intersections=streetData;
   destinations=new Map(region.destinations.map(row=>[row.id,{...row,sourceUrl:region.sources[row.source]}]));
   properties=new Map(catalog.properties.filter(row=>row.protection?.zoneId==='hq2').map(row=>[row.id,row]));
@@ -695,10 +777,8 @@ async function start() {
   scene.add(light);
   skyMesh=skyDome();
   daylight=light;
-  const requestedWeather=new URLSearchParams(location.search).get('weatherPreview');
-  const preview=['rain','clear','snow','cloud'].includes(requestedWeather)?requestedWeather:null;
-  weatherTick=attachWorldSky({scene,sun:light,ambient,station:'KDCA',latitude:38.86,longitude:-76.99,
-    timeZone:'America/New_York',status:weatherLabel,roadMaterials:cityRoadMaterials,sampleSplash:rainSplash,preview});
+  const preview=weatherPreview(location.search);
+  weatherTick=attachWorldSky({scene,sun:light,ambient,...weatherRegions.dc,status:weatherLabel,roadMaterials:cityRoadMaterials,sampleSplash:rainSplash,preview});
   streetscape();
   const station=record('anacostia-metro');
   const [sx,sz]=station.arrival;
@@ -709,12 +789,18 @@ async function start() {
   pylon.position.set(wx,1.85,wz-3.5);
   scene.add(pylon);
   makeStorefrontSign({text:'NAVY YARD–BALLPARK',destinationId:west.id,arrival:west.arrival,face:[wx,wz-3.5]});
-  signposts=intersectionSigns(intersections);
+  signposts=intersectionSigns([...intersections,...downtownJunctions]);
   scene.add(signposts);
+  wildlife=createWildlife(THREE,[...mallWildlife,...poolWildlife]);scene.add(wildlife.group);
+  downtownLighting=createDowntownLighting(THREE);downtownLighting.group.visible=false;scene.add(downtownLighting.group);
   Object.values(designs).forEach(design=>design.signs.forEach(makeStorefrontSign));
   downtownSigns.forEach(makeStorefrontSign);
 
   ray=new THREE.Raycaster();
+  worldMap=createWorldMap({button:$('#world-map-toggle'),title:'1AGE World · HQ2',credit:'OSM contributors · ODbL / DC OCTO · previews dashed',onInput:()=>{keys.clear();},onToggle:open=>{if(open)mapLoader?.load();renderer.domElement.focus({preventScroll:true});},getStatus:()=>mapLoader?.status()||''});
+  worldMap.setAvailable(false);
+  mapLoader=createTileMapLoader({map:worldMap,keys:[...new Set(geography.tiles)],previewKeys:[...downtownTiles,...mallTiles],read:key=>downtownTile(key)||mallTile(key)||json('geography/'+key+'.json')});
+  worldMap.setLayer('destinations',{markers:[...destinations.values()].filter(r=>Array.isArray(r.arrival)).map(r=>({point:r.arrival,label:r.shortName||r.name}))});
   bind(renderer.domElement);
   $('#exit-suite').onclick=exitSuite;
   const enter=()=>{

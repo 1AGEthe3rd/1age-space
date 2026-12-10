@@ -1,0 +1,5 @@
+# HQ2 Growing World 007 — Reflecting Pool and waterfowl
+
+Adds a schematic 618 × 51 m rectangular pool to existing Mall tiles, adjacent pedestrian paths on four sides, path clipping, player water exclusion, an independently accessible public destination and the existing animated water material. NPS Lincoln Memorial Event Operations Guidelines §6.1 describes the 2,029 × 167 ft pool and adjacent concrete paths: https://www.nps.gov/nama/planyourvisit/upload/20241129_LINC-Event-Operations-Guidelines-FINAL-2.pdf . Placement remains approximate; no real-time water condition, mirror reflection, exact steps or actual animal census is represented.
+
+Extends reusable local ambient wildlife with male/female mallard and Canada goose meshes, 12 simulated waterfowl across three habitats, swimming loops, subtle bobbing, water-only placement and existing daylight/distance culling. Existing 18 terrestrial animals, weather, controls, landmarks and protected public status remain intact. No artificial human presence, audio, server synchronization or production deployment. Tests added; browser verification pending.

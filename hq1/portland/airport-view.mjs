@@ -8,6 +8,8 @@ import {detailPassengerCabin} from './passenger-cabin.mjs';
 import {createDcaLife} from './dca-life.mjs';
 import {createVirtualFlightBoard} from '../../world/gameplay/travel-flight-board.mjs';
 import {createTravelCounter} from '../../world/gameplay/travel-counter.mjs';
+import {attachWorldSky} from '../../world/gameplay/city-sky.mjs';
+import {airportWeatherRegion,airportParticleAllowed,weatherPreview,withWeatherPreview} from '../../world/gameplay/weather-regions.mjs';
 
 export function enterAirport(origin){
   const trip=createJourney(origin),scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.08,1600);
@@ -15,7 +17,7 @@ export function enterAirport(origin){
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
   document.querySelector('#district').append(renderer.domElement);
   scene.background=new T.Color('#a4c7e4');scene.fog=new T.Fog('#a4c7e4',160,1300);
-  scene.add(new T.HemisphereLight('#e7f1ff','#948d78',2));
+  const ambient=new T.HemisphereLight('#e7f1ff','#948d78',2);scene.add(ambient);
   const sun=new T.DirectionalLight('#fff3dd',2.4);sun.position.set(80,100,50);scene.add(sun);
   const unit=new T.BoxGeometry(1,1,1),paints=new Map();
   function box(parent,x,y,z,w,h,d,color){
@@ -97,9 +99,12 @@ export function enterAirport(origin){
   document.body.append(panel);
   const title=document.querySelector('h1'),back=document.querySelector('header a');
   title.textContent=airports[origin].code+' · Virtual airport';
-  back.href=airports[origin].hq;back.textContent='Return to city';
+  back.href=withWeatherPreview(airports[origin].hq,location.search);back.textContent='Return to city';
   document.querySelector('#rail-link').hidden=true;
-  const weather=document.querySelector('#weather');if(weather)weather.textContent='Simulation · no real ticket or fare';
+  const weather=document.querySelector('#weather');
+  const weatherStatus=document.createElement('span');
+  if(weather)weather.replaceChildren('Simulated flight · endpoint weather · ',weatherStatus);
+  const airportWeather=attachWorldSky({scene,sun,ambient,...airportWeatherRegion(origin,trip.destination,'Taxi'),status:weatherStatus,preview:weatherPreview(location.search),roadMaterials:new Set([paints.get('#454d50')]),fogScale:4,particleAllowed:(x,y,z)=>airportParticleAllowed(origin,trip.status!=='terminal',x,y,z)});
   let yaw=0,pitch=0,last=0,windowView=false;
   if(origin==='pdx')camera.position.set(pdxSpawn.x,pdxSpawn.y,pdxSpawn.z);
   else camera.position.set(dcaSpawn.x,dcaSpawn.y,dcaSpawn.z);
@@ -116,7 +121,7 @@ export function enterAirport(origin){
       terminal.visible=false;plane.visible=true;camera.position.set(0,1.45,2);yaw=0;pitch=0;windowView=false;
     }else if(trip.status==='boarded'){trip.depart();}
     else if(trip.status==='arrived'){
-      location.assign('?airport='+trip.destination);
+      location.assign(withWeatherPreview('?airport='+trip.destination,location.search));
     }
   }
   function switchView(){
@@ -176,9 +181,12 @@ export function enterAirport(origin){
     action.textContent=trip.status==='terminal'?'Board free demo':trip.status==='boarded'?'Depart':trip.status==='arrived'?'Leave aircraft':'In flight';
     action.disabled=flying||(trip.status==='terminal'&&!nearGate());
     view.hidden=!aboard||trip.status==='arrived';
-    groundLink.hidden=aboard;groundLink.href=origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro';groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
+    groundLink.hidden=aboard;groundLink.href=withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search);groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
     back.hidden=aboard;travelButton.hidden=aboard;
     if(!aboard)flightBoard.paint();
+    airportWeather.setRegion(airportWeatherRegion(origin,trip.destination,phase.name));
+    // Surface observations are not actual cruise-altitude weather. Suppress precipitation aloft.
+    airportWeather(dt,camera,phase.altitude>150);
     renderer.render(scene,camera);
   });
 }

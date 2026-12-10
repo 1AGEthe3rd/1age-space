@@ -8,15 +8,18 @@
   <title>Historic Anacostia · 1AGE World</title>
   <link rel="icon" href="../assets/1age-logo.svg">
   <link rel="stylesheet" href="./hq2.css">
+  <link rel="stylesheet" href="../world/gameplay/world-map.css">
   <script type="module" src="./hq2.mjs"></script>
 </head>
 <body>
   <main id="district" aria-label="Walkable Historic Anacostia"></main>
+  <div id="cinema-veil" aria-hidden="true" style="position:fixed;inset:0;background:#111820;opacity:0;pointer-events:none;z-index:5"></div>
   <header class="hud">
-    <div><span>1AGE WORLD / WASHINGTON, D.C.</span><h1>Historic Anacostia</h1><p id="current-street" hidden></p></div>
+    <div><span>1AGE WORLD / WASHINGTON, D.C.</span><h1>Historic Anacostia</h1><p id="current-street" hidden></p><p id="signal-note" hidden style="font-size:11px">Mapped signal locations · simulated phases</p></div>
     <button id="exit-suite" hidden>Return to street</button>
     <button id="map-button" type="button" aria-haspopup="dialog">Places</button>
   </header>
+  <button id="world-map-toggle" class="world-map-toggle" type="button" hidden>Map</button>
   <p id="scene-status" role="status">Loading Historic Anacostia…</p>
   <div class="foot">
     <div id="rail-actions" hidden><button id="rail-north" hidden></button> <button id="rail-south" hidden></button> <button id="rail-transfer" hidden></button></div>

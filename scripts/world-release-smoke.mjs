@@ -48,6 +48,17 @@ try{
     await open('/hq2/?weatherPreview=rain&drivePreview=1');
     await page.waitForFunction(()=>document.querySelector('#scene-status')?.hidden===true,{},{timeout:60000});
     await shot('rain-street');
+    await page.getByRole('button',{name:'Show map',exact:true}).click();
+    await page.locator('.world-map-canvas').waitFor({state:'visible'});
+    await page.waitForFunction(()=>Number(document.querySelector('.world-map-canvas')?.dataset.layerCount)>1&&Number.isFinite(Number(document.querySelector('.world-map-canvas')?.dataset.playerX)));
+    const scale=Number(await page.locator('.world-map-canvas').getAttribute('data-scale'));
+    await page.getByRole('button',{name:'Zoom map in',exact:true}).click();
+    assert.ok(Number(await page.locator('.world-map-canvas').getAttribute('data-scale'))>scale);
+    await page.getByRole('button',{name:'Zoom map out',exact:true}).click();
+    await page.getByRole('button',{name:'Center map on player',exact:true}).click();
+    await shot('interactive-map');
+    await page.getByRole('button',{name:'Hide map',exact:true}).click();
+    await page.locator('.world-map-panel').waitFor({state:'hidden'});
     await open('/hq2/?destination=lenfant-green&weatherPreview=clear');
     await page.getByRole('button',{name:'Transfer to Yellow Line'}).click();
     await page.waitForFunction(()=>document.querySelector('#current-street')?.textContent.includes('Yellow Line'));
@@ -94,5 +105,27 @@ try{
     await page.getByRole('button',{name:'Enter Old Town waterfront preview'}).click();
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Old Town'),null,{timeout:30000});
     await shot('alexandria-waterfront');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Observe coordinated traffic simulation'}).click();
+    await page.getByRole('heading',{name:'1AGE Intersection Lab'}).waitFor();
+    await shot('intersection-lab');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Walk cinematic staircase'}).click();
+    await page.getByRole('heading',{name:'1AGE Staircase Lab'}).waitFor();
+    await page.waitForTimeout(700);await shot('staircase-lab');
+    await page.locator('#district canvas').focus();
+    await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return Number(d?.stairFloor)>=.48&&Number(d?.cinemaPitch)>.02;},{},{timeout:20000});}finally{await page.keyboard.up('w');}
+    await shot('staircase-ascending');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await shot('staircase-return');
   });
 }finally{await browser.close();}

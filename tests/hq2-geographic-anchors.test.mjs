@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import {geographicFrame,projectCoordinates,unprojectCoordinates,anchorPoint} from '../hq2/geographic-anchors.mjs';
+import {monument} from '../hq2/washington-monument.mjs';import {lincoln} from '../hq2/lincoln-memorial.mjs';import {pool} from '../hq2/reflecting-pool.mjs';
+const geo=JSON.parse(readFileSync(new URL('../hq2/geography/index.json',import.meta.url)));
+test('shared coordinate frame matches original GIS',()=>{assert.deepEqual(geo.origin,[geographicFrame.longitude,geographicFrame.latitude]);assert.deepEqual(geo.meters,[geographicFrame.metersX,geographicFrame.metersZ]);const p=projectCoordinates(38.889463,-77.035237);const q=unprojectCoordinates(...p);assert.ok(Math.abs(q[0]-38.889463)<1e-9&&Math.abs(q[1]+77.035237)<1e-9);});
+test('built landmark centers align with published map anchors',()=>{assert.deepEqual([monument.x,monument.z],anchorPoint('washington-monument'));assert.deepEqual([lincoln.x,lincoln.z],anchorPoint('lincoln-memorial'));assert.deepEqual([(pool.left+pool.right)/2,(pool.top+pool.bottom)/2],anchorPoint('reflecting-pool'));assert.ok(lincoln.x<pool.left&&pool.right<monument.x);});

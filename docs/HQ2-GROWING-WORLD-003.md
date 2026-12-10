@@ -1,0 +1,3 @@
+# HQ2 Growing World 003 — Gallery Place streetscape
+
+Adds 16 marked crossings at four schematic H/F Street intersections with 6th/7th Streets NW, physical street-name signs, 12 lamp fixtures with emissive heads driven by the existing shared daylight intensity, and six provisional facade treatments. Existing two preview tiles, street topology, building footprints, archway, arena exterior, Metro arrivals and walking routes remain intact. No surveyed claims, tenant names, NPCs, new transportation systems or production changes. Lighting is visual emission, not a full streetlight illumination simulation. Regression tests cover placement and geometry; actual browser screenshots, weather visual continuity and device testing remain pending.

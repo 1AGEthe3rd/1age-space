@@ -12,16 +12,16 @@ export const gatewayDemo={id:'hq2-world-demo-001',style:'sedan-001',reference:'1
 export function fitsCityRoad(x,z,h,segments,clear){
   return vehicleFootprint(x,z,h,(px,pz)=>clear(px,pz)&&roadContains(segments,px,pz));
 }
-export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEnter=()=>{},onExit}){
+export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEnter=()=>{},onExit,reducedMotion=false}){
   const p=gatewayDemo;
   const vehicle=createWorldVehicle(scene,p.x,p.z,p.heading,p.color,p,fitsRoad),car=vehicle.car;
   const audio=createDriveAudio(),look={yaw:0,pitch:0};
   let entered=false,driving=false,near=false,view=0;
-  const views=['chase','bonnet','cockpit'];
+  const views=['chase','bonnet','cockpit','cinematic'];
   function nearDoor(){return Boolean(pedestrianApproach(car,camera.position,walkClear));}
   function toggle(code){
     if(!driving)return;
-    if(code==='KeyV'){view=(view+1)%3;look.yaw=look.pitch=0;look.chase=null;look.manual=0;vehicle.setCockpit(view===2);}
+    if(code==='KeyV'){view=(view+1)%views.length;look.yaw=look.pitch=0;look.chase=null;look.manual=look.stopBlend=0;vehicle.setCockpit(view===2);}
     if(code==='KeyM')audio.toggle();
     driveToggle(car,code);
   }
@@ -46,10 +46,13 @@ export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEn
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('pagehide',e=>{if(!e.persisted)audio.dispose();});
   return {
-    activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},get position(){return {x:car.x,z:car.z}},
+    activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},get position(){return {x:car.x,z:car.z}},get mapPose(){return {x:car.x,z:car.z,heading:car.heading,forward:'negative-z'}},
     clearWalk(x,z){return !occupiedVehicle(car,x,z);},
-    frame(dt,keys,controls,pad,edges,seconds,wet,enabled){
-      if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);return false;}
+    frame(dt,keys,controls,pad,edges,seconds,wet,enabled,transitioning=false){
+      if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);
+        // Position the selected view under the entry veil, without advancing the vehicle.
+        if(driving&&transitioning){driveCamera(camera,vehicle.pose,view,look,{look:{x:0,y:0}},dt,{clear,reducedMotion,accelerating:true});return true;}
+        return false;}
       near=!driving&&nearDoor();
       if(driving&&!entered&&edges.includes(3))activate();
       entered=false;
@@ -58,7 +61,7 @@ export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEn
       vehicle.update(dt,input,seconds,[]);
       audio.frame(driving&&!document.hidden&&document.hasFocus(),car.speed,input.gas,wet,view===2);
       ui.render(driving,near?'vehicle':'',car,views[view],audio.enabled,p.reference);
-      if(driving)driveCamera(camera,vehicle.pose,view,look,controls,dt,{clear});
+      if(driving)driveCamera(camera,vehicle.pose,view,look,controls,dt,{clear,reducedMotion,accelerating:input.gas>.03||input.brake>.03||Math.abs(input.steer)>.05});
       return driving;
     }
   };
