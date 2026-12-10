@@ -24,12 +24,14 @@ jobs:
       - name: Fetch and build review tiles
         run: python scripts/harbor_gis.py --output harbor-gis-review
       - name: Record review statistics
+        if: always()
         run: |
           echo '## HQ2 geographic data (review only)' >> "$GITHUB_STEP_SUMMARY"
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
-          cat harbor-gis-review/report.json >> "$GITHUB_STEP_SUMMARY"
+          if [ -f harbor-gis-review/report.json ]; then cat harbor-gis-review/report.json >> "$GITHUB_STEP_SUMMARY"; else echo 'No report generated' >> "$GITHUB_STEP_SUMMARY"; fi
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: harbor-gis-review
           path: harbor-gis-review/

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch bounded public GIS layers and generate review-only HQ2-compatible tiles."""
-import argparse, hashlib, json, math, urllib.parse, urllib.request
+import argparse, hashlib, json, math, urllib.parse, urllib.request, sys
 from pathlib import Path
 from shapely import make_valid, transform
 from shapely.geometry import box, shape
@@ -25,13 +25,13 @@ def read(url,params):
     return data
 def fetch(layer):
     name,url,where,fields,bounds=layer
-    common={"where":where,"geometry":",".join(map(str,bounds)),"geometryType":"esriGeometryEnvelope","inSR":4326,"outSR":4326,"spatialRel":"esriSpatialRelIntersects"}
-    ids=read(url,{**common,"returnIdsOnly":"true","f":"json"}).get("objectIds")
+    common={"where":where,"geometry":json.dumps(dict(zip(("xmin","ymin","xmax","ymax"),bounds))|{"spatialReference":{"wkid":4326}}),"geometryType":"esriGeometryEnvelope","inSR":4326,"outSR":4326,"spatialRel":"esriSpatialRelIntersects"}
+    ids=read(url,{**common,"returnIdsOnly":"true","returnGeometry":"false","f":"json"}).get("objectIds")
     if not isinstance(ids,list) or len(ids)!=len(set(ids)) or len(ids)>20000:raise ValueError(name+" invalid or oversized ID response")
     result=[]
     for i in range(0,len(ids),100):
         batch=ids[i:i+100]
-        data=read(url,{**common,"objectIds":",".join(map(str,batch)),"returnGeometry":"true","outFields":fields,"f":"geojson"})
+        data=read(url,{"where":"1=1","outSR":4326,"objectIds":",".join(map(str,batch)),"returnGeometry":"true","outFields":fields,"f":"geojson"})
         if data.get("type")!="FeatureCollection" or data.get("exceededTransferLimit"):raise ValueError(name+" incomplete geometry")
         features=data.get("features",[])
         found=[int(f["properties"]["OBJECTID"]) for f in features]
@@ -89,6 +89,19 @@ def build(collections,out):
     return report
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--output",type=Path,required=True);args=p.parse_args()
-    collections={layer[0]:fetch(layer) for layer in LAYERS}
-    if any(not collections[k] for k in ("pg-buildings","alx-buildings")) or not (collections["potomac-water"] or collections["potomac-waterbody"]):raise RuntimeError("Missing required building or water coverage")
-    print(json.dumps(build(collections,args.output),indent=2))
+    collections={};errors={}
+    for layer in LAYERS:
+        name=layer[0]
+        print("Fetching "+name,flush=True)
+        try:
+            collections[name]=fetch(layer)
+            if not collections[name]:errors[name]="No features returned for requested bounds"
+            print(name+": "+str(len(collections[name]))+" features",flush=True)
+        except Exception as exc:
+            errors[name]=str(exc);print(name+": "+str(exc),file=sys.stderr,flush=True)
+    report=build(collections,args.output)
+    report["sourceErrors"]=errors
+    report["coverageComplete"]=not errors and all(collections.get(k) for k in ("pg-buildings","alx-buildings")) and bool(collections.get("potomac-water") or collections.get("potomac-waterbody"))
+    (args.output/"report.json").write_text(json.dumps(report,indent=2)+"\n")
+    print(json.dumps(report,indent=2))
+    if not report["coverageComplete"]:sys.exit(1)
