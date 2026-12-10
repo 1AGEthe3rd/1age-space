@@ -1271,6 +1271,15 @@
       "cityId": "us-va-fairfax",
       "claimEligible": false,
       "statusNote": "Walkable fictional civilian neighborhood design for reusable housing, recreation, retail and community-center modules. No real base layout, property ownership or inventory."
+    },
+    {
+      "id": "traffic-cinema-lab",
+      "name": "1AGE Traffic & Cinematic Lab",
+      "kind": "original design environment",
+      "district": "Virtual test environments · not real geographic locations",
+      "cityId": "us-dc-washington",
+      "claimEligible": false,
+      "statusNote": "Two independent test scenes: coordinated fictional intersection with simulated production-model vehicles, and a walkable staircase with actual step elevation and first-person slope assistance. Not a real road controller."
     }
   ],
   "connections": [

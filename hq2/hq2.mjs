@@ -1,3 +1,4 @@
+import {trafficLabSuite,stairLabSuite,createTrafficLab,createStairLab} from './traffic-cinema-lab.mjs';
 import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
 import {weatherRegions,weatherPreview,withWeatherPreview} from '../world/gameplay/weather-regions.mjs';
@@ -147,7 +148,7 @@ function collisionTiles(x,z) {
   return these;
 }
 function surface(x,z) {
-  if(indoor) return indoor.clear(x,z)?0:null;
+  if(indoor) return typeof indoor.surfaceHeight==='function'?indoor.surfaceHeight(x,z):indoor.clear(x,z)?0:null;
   const withinDistrict=geography.districtBounds.some(([left,top,right,bottom])=>
     x>=left+.5&&x<=right-.5&&z>=top+.5&&z<=bottom-.5);
   if(!withinDistrict) return null;
@@ -320,7 +321,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   if(indoor&&!(fromMetro&&indoor===metro))return;
   if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   walkCinema.enter();
   camera.position.set(0,1.68,indoor.spawn);
@@ -437,6 +438,7 @@ function showPlace(row) {
     if(installation){label('p',installation.service+' · Public directory only · Not eligible for acquisition',body);link('Official installation information',installation.source,body);}
     if(row.id==='fort-belvoir'||row.id==='national-army-museum')label('button','Explore public museum exterior study',body).onclick=()=>enterSuite(museumSuite);
     if(row.id==='fort-belvoir'||row.id==='community-design-lab')label('button','Enter original community design lab',body).onclick=()=>enterSuite(communitySuite);
+    if(row.id==='traffic-cinema-lab'){label('button','Observe coordinated traffic simulation',body).onclick=()=>enterSuite(trafficLabSuite);label('button','Walk cinematic staircase',body).onclick=()=>enterSuite(stairLabSuite);}
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);

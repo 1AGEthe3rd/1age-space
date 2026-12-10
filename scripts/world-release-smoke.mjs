@@ -94,5 +94,19 @@ try{
     await page.getByRole('button',{name:'Enter Old Town waterfront preview'}).click();
     await page.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Old Town'),null,{timeout:30000});
     await shot('alexandria-waterfront');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Observe coordinated traffic simulation'}).click();
+    await page.getByRole('heading',{name:'1AGE Intersection Lab'}).waitFor();
+    await shot('intersection-lab');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Walk cinematic staircase'}).click();
+    await page.getByRole('heading',{name:'1AGE Staircase Lab'}).waitFor();
+    await page.waitForTimeout(700);await shot('staircase-lab');
   });
 }finally{await browser.close();}

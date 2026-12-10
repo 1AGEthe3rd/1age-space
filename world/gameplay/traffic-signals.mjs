@@ -43,6 +43,8 @@ export function createSignalFixtures(T,records,roads){
   }
   group.add(node);heads.push({x,z,offset:signalOffset(x,z),lenses,phase:null});
  }
- function update(seconds){for(const h of heads){const phase=simulatedSignalPhase(seconds,h.offset);if(phase===h.phase)continue;for(const k of ['red','yellow','green'])h.lenses[k].material=k===phase?m.lit[k]:m.unlit[k];h.phase=phase;}}
- update(0);return {group,heads,update};
+ function setPhase(phase){if(!['red','yellow','green'].includes(phase))return;for(const h of heads)paint(h,phase);}
+ function paint(h,phase){if(phase===h.phase)return;for(const k of ['red','yellow','green'])h.lenses[k].material=k===phase?m.lit[k]:m.unlit[k];h.phase=phase;}
+ function update(seconds){for(const h of heads)paint(h,simulatedSignalPhase(seconds,h.offset));}
+ update(0);return {group,heads,update,setPhase};
 }
