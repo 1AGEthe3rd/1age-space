@@ -51,6 +51,36 @@
       "name": "Prince William County, Virginia",
       "role": "metro_expansion",
       "coverage": "planned"
+    },
+    {
+      "id": "us-md-anne-arundel",
+      "name": "Anne Arundel County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-md-montgomery",
+      "name": "Montgomery County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-md-harford",
+      "name": "Harford County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-md-frederick",
+      "name": "Frederick County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
+    },
+    {
+      "id": "us-md-st-marys",
+      "name": "St. Mary’s County, Maryland",
+      "role": "metro_expansion",
+      "coverage": "planned"
     }
   ],
   "protectedZones": [
@@ -128,7 +158,22 @@
     "corridor-md": "https://i95.exitexplorer.com/md/nb/",
     "corridor-va": "https://www.vdot.virginia.gov/about/our-system/highways/exit-numbers/",
     "potomac-mills": "https://www.simon.com/mall/potomac-mills/about",
-    "bwi-airport": "https://bwiairport.com/"
+    "bwi-airport": "https://bwiairport.com/",
+    "military-fort-belvoir": "https://home.army.mil/belvoir/index.php",
+    "military-jbab": "https://installations.militaryonesource.mil/view-all",
+    "military-jba": "https://installations.militaryonesource.mil/view-all",
+    "military-fort-meade": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/fort-meade-home.aspx",
+    "military-jb-myer-henderson": "https://jtfncr.mdw.army.mil/",
+    "military-fort-mcnair": "https://jtfncr.mdw.army.mil/",
+    "military-quantico": "https://installations.militaryonesource.mil/view-all",
+    "military-washington-navy-yard": "https://ndw.cnic.navy.mil/Installations/NSA-Washington/",
+    "military-marine-barracks-washington": "https://www.barracks.marines.mil/",
+    "military-nsa-bethesda": "https://ndw.cnic.navy.mil/Bethesda/",
+    "military-nsa-annapolis": "https://ndw.cnic.navy.mil/Installations/NSA-Annapolis/",
+    "military-aberdeen-proving-ground": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
+    "military-fort-detrick": "https://installations.militaryonesource.mil/view-all",
+    "military-nas-patuxent-river": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
+    "national-army-museum": "https://www.thenmusa.org/visit/"
   },
   "destinations": [
     {
@@ -1037,6 +1082,186 @@
       "cityId": "us-md-baltimore",
       "source": "bwi-airport",
       "statusNote": "Public destination reference; 3D reconstruction and access pending."
+    },
+    {
+      "id": "fort-belvoir",
+      "name": "Fort Belvoir",
+      "kind": "military installation",
+      "district": "Fairfax County",
+      "cityId": "us-va-fairfax",
+      "source": "military-fort-belvoir",
+      "sourceUrl": "https://home.army.mil/belvoir/index.php",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization. First community development priority; public National Army Museum exterior study available separately."
+    },
+    {
+      "id": "jbab",
+      "name": "Joint Base Anacostia-Bolling",
+      "kind": "military installation",
+      "district": "Washington, D.C.",
+      "cityId": "us-dc-washington",
+      "source": "military-jbab",
+      "sourceUrl": "https://installations.militaryonesource.mil/view-all",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "jba",
+      "name": "Joint Base Andrews–Naval Air Facility Washington",
+      "kind": "military installation",
+      "district": "Prince George’s County",
+      "cityId": "us-md-prince-georges",
+      "source": "military-jba",
+      "sourceUrl": "https://installations.militaryonesource.mil/view-all",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "fort-meade",
+      "name": "Fort George G. Meade",
+      "kind": "military installation",
+      "district": "Anne Arundel County",
+      "cityId": "us-md-anne-arundel",
+      "source": "military-fort-meade",
+      "sourceUrl": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/fort-meade-home.aspx",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "jb-myer-henderson",
+      "name": "Joint Base Myer-Henderson Hall",
+      "kind": "military installation",
+      "district": "Arlington",
+      "cityId": "us-va-arlington",
+      "source": "military-jb-myer-henderson",
+      "sourceUrl": "https://jtfncr.mdw.army.mil/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "fort-mcnair",
+      "name": "Fort Lesley J. McNair (Joint Base Myer-Henderson Hall)",
+      "kind": "military installation",
+      "district": "Washington, D.C.",
+      "cityId": "us-dc-washington",
+      "source": "military-fort-mcnair",
+      "sourceUrl": "https://jtfncr.mdw.army.mil/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "quantico",
+      "name": "Marine Corps Base Quantico",
+      "kind": "military installation",
+      "district": "Quantico area · beyond initial southern boundary",
+      "cityId": "us-va-prince-william",
+      "source": "military-quantico",
+      "sourceUrl": "https://installations.militaryonesource.mil/view-all",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "washington-navy-yard",
+      "name": "Washington Navy Yard (NSA Washington)",
+      "kind": "military installation",
+      "district": "Washington, D.C.",
+      "cityId": "us-dc-washington",
+      "source": "military-washington-navy-yard",
+      "sourceUrl": "https://ndw.cnic.navy.mil/Installations/NSA-Washington/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "marine-barracks-washington",
+      "name": "Marine Barracks Washington",
+      "kind": "military installation",
+      "district": "Washington, D.C.",
+      "cityId": "us-dc-washington",
+      "source": "military-marine-barracks-washington",
+      "sourceUrl": "https://www.barracks.marines.mil/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "nsa-bethesda",
+      "name": "Naval Support Activity Bethesda",
+      "kind": "military installation",
+      "district": "Montgomery County · regional extension",
+      "cityId": "us-md-montgomery",
+      "source": "military-nsa-bethesda",
+      "sourceUrl": "https://ndw.cnic.navy.mil/Bethesda/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "nsa-annapolis",
+      "name": "Naval Support Activity Annapolis",
+      "kind": "military installation",
+      "district": "Anne Arundel County · regional extension",
+      "cityId": "us-md-anne-arundel",
+      "source": "military-nsa-annapolis",
+      "sourceUrl": "https://ndw.cnic.navy.mil/Installations/NSA-Annapolis/",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "aberdeen-proving-ground",
+      "name": "Aberdeen Proving Ground",
+      "kind": "military installation",
+      "district": "Harford County · beyond initial northern boundary",
+      "cityId": "us-md-harford",
+      "source": "military-aberdeen-proving-ground",
+      "sourceUrl": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "fort-detrick",
+      "name": "Fort Detrick",
+      "kind": "military installation",
+      "district": "Frederick County · regional extension",
+      "cityId": "us-md-frederick",
+      "source": "military-fort-detrick",
+      "sourceUrl": "https://installations.militaryonesource.mil/view-all",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "nas-patuxent-river",
+      "name": "Naval Air Station Patuxent River",
+      "kind": "military installation",
+      "district": "St. Mary’s County · regional extension",
+      "cityId": "us-md-st-marys",
+      "source": "military-nas-patuxent-river",
+      "sourceUrl": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
+      "representation": "public-directory-only",
+      "claimEligible": false,
+      "statusNote": "Public installation directory reference only. No restricted facility reconstruction, virtual entry, property claims or real-world access authorization."
+    },
+    {
+      "id": "national-army-museum",
+      "name": "National Museum of the United States Army",
+      "kind": "public museum",
+      "district": "Fort Belvoir, Virginia",
+      "cityId": "us-va-fairfax",
+      "address": "1775 Liberty Drive, Fort Belvoir, VA",
+      "source": "national-army-museum",
+      "sourceUrl": "https://www.thenmusa.org/visit/",
+      "claimEligible": false,
+      "statusNote": "Standalone walkable original exterior study based on published architectural character; dimensions and grounds provisional. No museum interior or installation access."
     }
   ],
   "connections": [

@@ -13,6 +13,7 @@ import {createHarborScene} from './harbor-scene.mjs';
 import {harborReference,harborLinks} from './harbor-geography.mjs';
 import {corridorReference,corridorLinks} from './regional-corridors.mjs';
 import {bridgeSuite,createWilsonBridge} from './wilson-bridge.mjs';
+import {installationReference,museumSuite,createArmyMuseumStudy} from './military-community.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
@@ -315,7 +316,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   if(indoor&&!(fromMetro&&indoor===metro))return;
   if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -426,6 +427,9 @@ function showPlace(row) {
     if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
     if(row.id==='old-town-alexandria')label('button','Enter Old Town waterfront preview',body).onclick=()=>enterSuite(harborSuites.alexandria);
     if(row.id==='woodrow-wilson-bridge')label('button','Walk virtual bridge trail',body).onclick=()=>enterSuite(bridgeSuite);
+    const installation=installationReference(row.id);
+    if(installation){label('p',installation.service+' · Public directory only · Not eligible for acquisition',body);link('Official installation information',installation.source,body);}
+    if(row.id==='fort-belvoir'||row.id==='national-army-museum')label('button','Explore public museum exterior study',body).onclick=()=>enterSuite(museumSuite);
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
