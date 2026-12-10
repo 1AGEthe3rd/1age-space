@@ -5,6 +5,8 @@ import {createVehicleFactory,vehicleModels,trafficModel} from '../../world/gamep
 import {drivingInput} from '../../world/gameplay/driving-session.mjs';
 import {cinematicDriveTarget,smoothValue} from '../../world/gameplay/cinematic-camera.mjs';
 import {drivingRoutes,drivingRoute} from './routes.mjs';
+import {createWorldMap} from '../../world/gameplay/world-map.mjs';
+import {highwayMapLayer} from '../world-map-adapter.mjs';
 const $=id=>document.getElementById(id);
 try{
  const selected=drivingRoute(new URLSearchParams(location.search).get('route'));
@@ -24,13 +26,15 @@ try{
  const keys=new Set(),pedals={gas:0,brake:0,right:0,left:0};let view=0,last=performance.now(),padDir=0,blend=0,initialized=false;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('cinema')==='off';
  function pose(mesh,agent){const p=lanePose(route,agent.distance,agent.lane);mesh.position.set(p.x,.05,p.z);mesh.rotation.y=p.heading;return p;}
  function clear(){keys.clear();pedals.gas=pedals.brake=0;padDir=0;}
+ const map=createWorldMap({button:$('world-map-toggle'),title:'1AGE World · Highway',onInput:clear,onToggle:()=>renderer.domElement.focus({preventScroll:true}),initialScale:.55,getStatus:()=> 'Bounded highway sample'});
+ renderer.domElement.tabIndex=0;map.setLayer('highway',highwayMapLayer(data));
  for(const [id,key] of [['gas','gas'],['brake','brake']]){
   const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);pedals[key]=1;});
   for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>pedals[key]=0);
  }
  $('left').onclick=()=>session.changeLane(-1);$('right').onclick=()=>session.changeLane(1);$('camera').onclick=()=>{view=(view+1)%3;initialized=false;};
  $('reset').onclick=()=>{session=createLaneSession(route);clear();initialized=false;blend=0;};
- addEventListener('keydown',e=>{if(e.target?.matches?.('select,input,textarea'))return;if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyV'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat){if(['KeyA','ArrowLeft'].includes(e.code))session.changeLane(-1);if(['KeyD','ArrowRight'].includes(e.code))session.changeLane(1);if(e.code==='KeyV'){view=(view+1)%3;initialized=false;}}}});
+ addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyG'&&!e.target?.matches?.('select,input,textarea')){e.preventDefault();map.setOpen(!map.open);return;}if(e.code==='Escape'&&map.open){e.preventDefault();map.setOpen(false);return;}if(e.target?.closest?.('select,input,textarea,.world-map-panel'))return;if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyV'].includes(e.code)){e.preventDefault();keys.add(e.code);if(!e.repeat){if(['KeyA','ArrowLeft'].includes(e.code))session.changeLane(-1);if(['KeyD','ArrowRight'].includes(e.code))session.changeLane(1);if(e.code==='KeyV'){view=(view+1)%3;initialized=false;}}}});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',clear);document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
  function frame(now){
@@ -49,6 +53,7 @@ try{
   else{camera.position.set(p.x+dx*2.1,1.55,p.z+dz*2.1);camera.lookAt(p.x+dx*35,1.3,p.z+dz*35);}initialized=true;
   $('camera').textContent=['Chase','Bonnet','Cinematic'][view];
   $('speed').textContent=Math.round(session.player.speed*2.23694)+' mph';$('distance').textContent=session.finished?'End of mapped section — reset to retry':Math.round(session.player.distance)+' / '+Math.round(route.length)+' m · lane '+(session.player.targetLane+1);
+  map.updatePose({x:p.x,z:p.z,heading:p.heading,forward:'positive-z'},now);
   renderer.render(scene,camera);renderer.domElement.dataset.rendered='true';renderer.domElement.dataset.distance=String(session.player.distance);renderer.domElement.dataset.lane=String(session.player.lane);requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);

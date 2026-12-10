@@ -48,6 +48,17 @@ try{
     await open('/hq2/?weatherPreview=rain&drivePreview=1');
     await page.waitForFunction(()=>document.querySelector('#scene-status')?.hidden===true,{},{timeout:60000});
     await shot('rain-street');
+    await page.getByRole('button',{name:'Show map',exact:true}).click();
+    await page.locator('.world-map-canvas').waitFor({state:'visible'});
+    await page.waitForFunction(()=>Number(document.querySelector('.world-map-canvas')?.dataset.layerCount)>1&&Number.isFinite(Number(document.querySelector('.world-map-canvas')?.dataset.playerX)));
+    const scale=Number(await page.locator('.world-map-canvas').getAttribute('data-scale'));
+    await page.getByRole('button',{name:'Zoom map in',exact:true}).click();
+    assert.ok(Number(await page.locator('.world-map-canvas').getAttribute('data-scale'))>scale);
+    await page.getByRole('button',{name:'Zoom map out',exact:true}).click();
+    await page.getByRole('button',{name:'Center map on player',exact:true}).click();
+    await shot('interactive-map');
+    await page.getByRole('button',{name:'Hide map',exact:true}).click();
+    await page.locator('.world-map-panel').waitFor({state:'hidden'});
     await open('/hq2/?destination=lenfant-green&weatherPreview=clear');
     await page.getByRole('button',{name:'Transfer to Yellow Line'}).click();
     await page.waitForFunction(()=>document.querySelector('#current-street')?.textContent.includes('Yellow Line'));

@@ -1,3 +1,5 @@
+import {createWorldMap} from '../world/gameplay/world-map.mjs';
+import {createTileMapLoader} from './world-map-adapter.mjs';
 import {trafficLabSuite,stairLabSuite,createTrafficLab,createStairLab} from './traffic-cinema-lab.mjs';
 import {createWalkCinema,createSceneTransition} from '../world/gameplay/cinematic-camera.mjs';
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
@@ -50,7 +52,7 @@ let pointer, current, tileCenter, travel=0, last=0, lastNearby=0, moving=false;
 const markers=[];
 const doorSuites=new Map();
 const failures = new Map();
-let driver;
+let driver,worldMap,mapLoader;
 const drivePadReader=new PadReader();
 const drivePreview=new URLSearchParams(location.search).get('drivePreview')==='1';
 
@@ -98,6 +100,7 @@ function loadTile(key) {
     if(key===monument.tile)tile.group.add(createWashingtonMonument(THREE));
     if(key===lincoln.tile)tile.group.add(createLincolnMemorial(THREE));
     if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
+    mapLoader?.store(key,data);
     tiles.set(key,tile);
     scene.add(tile.group);
     if(tileCenter) setVisibility(...tileCenter);
@@ -679,12 +682,15 @@ function frame(now) {
   skyMesh.position.copy(camera.position);
   indoor?.trafficTick?.(dt);
   updateWater(now/1000);
+  if(worldMap){worldMap.setAvailable(Boolean(moving&&!indoor));if(!indoor&&moving)worldMap.updatePose(driver?.driving?driver.mapPose:{x:camera.position.x,z:camera.position.z,heading:yaw,forward:'negative-z'},now);}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
   const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight']);
   addEventListener('keydown',event=>{
-    if(sceneTransition.active||places.open||details.open||event.target.closest?.('button,input,a')) return;
+    if(!event.repeat&&!sceneTransition.active&&!places.open&&!details.open&&!indoor&&moving&&!event.target.closest?.('input,select,textarea')&&event.code==='KeyG'){event.preventDefault();worldMap?.setOpen(!worldMap.open);return;}
+    if(event.code==='Escape'&&worldMap?.open&&!places.open&&!details.open){event.preventDefault();worldMap.setOpen(false);return;}
+    if(sceneTransition.active||places.open||details.open||event.target.closest?.('button,input,a,.world-map-panel')) return;
     if(movementKeys.has(event.code)||(driver?.driving&&event.code==='Space')) {event.preventDefault();keys.add(event.code);}
     if(!event.repeat&&!indoor)driver?.toggle(event.code);
     if(event.code==='KeyE'&&!event.repeat) {
@@ -791,6 +797,10 @@ async function start() {
   downtownSigns.forEach(makeStorefrontSign);
 
   ray=new THREE.Raycaster();
+  worldMap=createWorldMap({button:$('#world-map-toggle'),title:'1AGE World · HQ2',credit:'OSM contributors · ODbL / DC OCTO · previews dashed',onInput:()=>{keys.clear();},onToggle:open=>{if(open)mapLoader?.load();renderer.domElement.focus({preventScroll:true});},getStatus:()=>mapLoader?.status()||''});
+  worldMap.setAvailable(false);
+  mapLoader=createTileMapLoader({map:worldMap,keys:[...new Set(geography.tiles)],previewKeys:[...downtownTiles,...mallTiles],read:key=>downtownTile(key)||mallTile(key)||json('geography/'+key+'.json')});
+  worldMap.setLayer('destinations',{markers:[...destinations.values()].filter(r=>Array.isArray(r.arrival)).map(r=>({point:r.arrival,label:r.shortName||r.name}))});
   bind(renderer.domElement);
   $('#exit-suite').onclick=exitSuite;
   const enter=()=>{

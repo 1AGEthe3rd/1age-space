@@ -46,7 +46,7 @@ export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEn
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
   addEventListener('pagehide',e=>{if(!e.persisted)audio.dispose();});
   return {
-    activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},get position(){return {x:car.x,z:car.z}},
+    activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},get position(){return {x:car.x,z:car.z}},get mapPose(){return {x:car.x,z:car.z,heading:car.heading,forward:'negative-z'}},
     clearWalk(x,z){return !occupiedVehicle(car,x,z);},
     frame(dt,keys,controls,pad,edges,seconds,wet,enabled,transitioning=false){
       if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);

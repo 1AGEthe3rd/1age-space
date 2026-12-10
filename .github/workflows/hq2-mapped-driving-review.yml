@@ -2,7 +2,7 @@ name: HQ2 mapped driving pilot review
 on:
   push:
     branches: [build/hq2-growing-world-001-20261210]
-    paths: ['hq2/drive-review/**','world/gameplay/mapped-lane-drive.mjs','tests/mapped-lane-drive.test.mjs','scripts/smoke_mapped_drive.cjs','.github/workflows/hq2-mapped-driving-review.yml']
+    paths: ['hq2/drive-review/**','world/gameplay/mapped-lane-drive.mjs','world/gameplay/world-map.mjs','world/gameplay/world-map.css','hq2/world-map-adapter.mjs','tests/world-map.test.mjs','tests/mapped-lane-drive.test.mjs','scripts/smoke_mapped_drive.cjs','.github/workflows/hq2-mapped-driving-review.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/mapped-lane-drive.test.mjs
+      - run: node --test tests/mapped-lane-drive.test.mjs tests/world-map.test.mjs
       - run: npm install --no-save --package-lock=false playwright
       - run: npx playwright install --with-deps chromium
       - run: |

@@ -43,3 +43,9 @@ body:has(dialog[open]) #oneage-controller{visibility:hidden}
 
 .hq1-driving .hud,.hq1-driving .foot{visibility:hidden}
 body:has(dialog[open]) .hq1-drive-pad{visibility:hidden}
+
+/* Leave the independent map toggle visible in both walk and driving modes. */
+.hud{right:max(106px,calc(env(safe-area-inset-right) + 100px));gap:6px}
+.hud>div{min-width:0}
+.hq1-driving .world-drive-speed{right:max(106px,calc(env(safe-area-inset-right) + 100px))}
+@media(max-width:480px){.hud{left:max(8px,env(safe-area-inset-left));right:max(100px,calc(env(safe-area-inset-right) + 94px))}.hud div{padding:7px 8px}.hud h1{font-size:clamp(1rem,3.6vw,1.35rem)}.hud button{padding:7px 8px;font-size:.8rem}.hud span{font-size:.52rem}}
