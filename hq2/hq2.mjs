@@ -614,7 +614,7 @@ function frame(now) {
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
   const physical=drivePadReader.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===drivePadReader.index):null;
   if(active&&!driver?.driving&&(sampled.edges.includes(0)||sampled.edges.includes(3))&&!document.activeElement?.matches('button,a,input'))driver?.activate();
-  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active&&!sceneTransition.active)??false;
+  const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active&&!sceneTransition.active,sceneTransition.active)??false;
   let cinemaFrame={pitchOffset:0,entryOpacity:0};
   if(driving){walkCinema.reset();nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
   else if(moving&&!sceneTransition.active&&!places.open&&!details.open) {

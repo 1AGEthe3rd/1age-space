@@ -48,8 +48,11 @@ export function createDCDriver({scene,camera,clear,walkClear=clear,fitsRoad,onEn
   return {
     activate,toggle,suspend,pause,dragLook(dx,dy){if(driving)dragDriveLook(look,dx,dy);},get driving(){return driving},get cockpit(){return driving&&view===2},get position(){return {x:car.x,z:car.z}},
     clearWalk(x,z){return !occupiedVehicle(car,x,z);},
-    frame(dt,keys,controls,pad,edges,seconds,wet,enabled){
-      if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);return false;}
+    frame(dt,keys,controls,pad,edges,seconds,wet,enabled,transitioning=false){
+      if(!enabled){pause();ui.render(false,'',car,views[view],audio.enabled);
+        // Position the selected view under the entry veil, without advancing the vehicle.
+        if(driving&&transitioning){driveCamera(camera,vehicle.pose,view,look,{look:{x:0,y:0}},dt,{clear,reducedMotion,accelerating:true});return true;}
+        return false;}
       near=!driving&&nearDoor();
       if(driving&&!entered&&edges.includes(3))activate();
       entered=false;
