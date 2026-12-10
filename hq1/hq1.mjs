@@ -234,8 +234,10 @@ function renderDistrict() {
     if (touch?.id !== event.pointerId) return;
     walkCinema?.manualLook();
     touch.distance += Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
-    yaw -= (event.clientX - touch.x) * .004;
-    pitch -= (event.clientY - touch.y) * .004;
+    if(!activities?.manualCameraLook(event.clientX-touch.x,event.clientY-touch.y)){
+      yaw -= (event.clientX - touch.x) * .004;
+      pitch -= (event.clientY - touch.y) * .004;
+    }
     touch.x = event.clientX;
     touch.y = event.clientY;
   });
