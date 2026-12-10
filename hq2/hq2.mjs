@@ -451,6 +451,8 @@ function showPlace(row) {
     }
     const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park'}[row.id];
     if(reviewArea)link('Open mapped highway geographic review','./region-review/?area='+reviewArea,body);
+    const propertyArea={'corridor-potomac-mills':'woodbridge','corridor-woodbridge':'woodbridge','corridor-prince-william-parkway':'woodbridge','corridor-college-park':'college-park'}[row.id];
+    if(propertyArea)link('Open civilian property geographic review','./property-review/?area='+propertyArea,body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {

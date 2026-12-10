@@ -928,7 +928,7 @@
       "district": "Maryland",
       "cityId": "us-md-prince-georges",
       "source": "corridor-md",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available."
     },
     {
       "id": "corridor-beltsville",
@@ -1036,7 +1036,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available."
     },
     {
       "id": "corridor-prince-william-parkway",
@@ -1072,7 +1072,7 @@
       "district": "Woodbridge, Virginia",
       "cityId": "us-va-prince-william",
       "source": "potomac-mills",
-      "statusNote": "Public destination reference; 3D reconstruction and access pending."
+      "statusNote": "Mapped Potomac Mills building footprint included in independent 3D property review. Provisional massing only; facade, interior, access and commercial inventory pending."
     },
     {
       "id": "corridor-bwi-airport",
