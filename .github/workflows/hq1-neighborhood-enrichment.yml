@@ -1,0 +1,35 @@
+name: HQ1 neighborhood enrichment review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-neighborhood-integration-001-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-neighborhood-enrichment.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq1-neighborhood-review
+          run-id: 48589558258
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/neighborhood-input
+      - name: Enrich verified review data
+        run: |
+          input="$(find "$RUNNER_TEMP/neighborhood-input" -name hq1-neighborhood-review.json -type f -print -quit)"
+          test -n "$input"
+          node scripts/enrich-neighborhood-review.mjs "$input" "$RUNNER_TEMP/hq1-neighborhood-review-v2.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-neighborhood-review-v2
+          path: ${{ runner.temp }}/hq1-neighborhood-review-v2.json
+          retention-days: 30
