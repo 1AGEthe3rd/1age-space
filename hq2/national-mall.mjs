@@ -1,16 +1,16 @@
 // Approximate central Mall landscape in HQ2's existing coordinate frame.
 // Public NPS landscape reference, not a survey or complete monument reconstruction.
 // https://www.nps.gov/nama/learn/management/turf-management-guide-chapter-1-section-1.htm
-export const mallBounds=Object.freeze([-3740,-2520,-2280,-2280]);
-export const mallTiles=Object.freeze(Array.from({length:5},(_,i)=>(i-12)+'_-8'));
+export const mallBounds=Object.freeze([-5180,-2520,-2280,-2280]);
+export const mallTiles=Object.freeze(Array.from({length:10},(_,i)=>(i-17)+'_-8'));
 export const mallArrival=Object.freeze([-3000,-2441]);
 export const mallLookAt=Object.freeze([-3600,-2400]);
 const rect=(l,t,r,b)=>[[[l,t],[r,t],[r,b],[l,b],[l,t]]];
 export const mallPaths=Object.freeze([
- ...[-2490,-2441,-2359,-2310].map(z=>Object.freeze([-3740,z-2.8,-2280,z+2.8])),
- ...[-3695,-3440,-3185,-2930,-2675,-2420,-2325].map(x=>Object.freeze([x-2.8,-2520,x+2.8,-2280]))
+ ...[-2490,-2441,-2359,-2310].map(z=>Object.freeze([-5180,z-2.8,-2280,z+2.8])),
+ ...[-5130,-4880,-4630,-4380,-4130,-3880,-3695,-3440,-3185,-2930,-2675,-2420,-2325].map(x=>Object.freeze([x-2.8,-2520,x+2.8,-2280]))
 ]);
-export const mallTrees=Object.freeze(Array.from({length:36},(_,i)=>-3718+i*40)
+export const mallTrees=Object.freeze([...Array.from({length:36},(_,i)=>-3718+i*40),...Array.from({length:36},(_,i)=>-5158+i*40)]
  .flatMap(x=>[-2470,-2457,-2343,-2330].map(z=>[x,z]))
  .filter(([x,z])=>!mallPaths.some(([l,t,r,b])=>x>=l-3&&x<=r+3&&z>=t-3&&z<=b+3))
  .map(Object.freeze));

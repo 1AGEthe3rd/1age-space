@@ -1,0 +1,5 @@
+# HQ2 Growing World 006 — Lincoln Memorial and ambient wildlife
+
+Extends the Mall west with five additional contiguous preview tiles and original Lincoln Memorial exterior (36 perimeter columns, two additional columns, stepped foundation, flat entablature, approximate NPS dimensions). Source: https://home.nps.gov/linc/learn/historyculture/lincoln-memorial-building-statistics.htm . Position and grounds remain schematic. Interior, statue, detailed stairs and Reflecting Pool not yet built. Existing public protection and movement/weather remain unchanged.
+
+Shared ambient wildlife module adds simple low-poly pigeons and gray squirrels, six local creatures around each of three public arrivals. Local deterministic looping movement, avoidance of nearby player, visibility culled by habitat distance, hidden at night or indoors, slower in rain, no bird flight in rain. No audio, hunting, rewards, human NPCs, fabricated accounts or multiplayer presence. Not a biological or live animal population model. No other city has been populated yet. Regression tests included; browser and device verification pending. No merge/deployment.
