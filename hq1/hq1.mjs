@@ -216,6 +216,7 @@ function renderDistrict() {
   function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
     if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
   entry.addEventListener('click',followLink);
+  const railLink=document.querySelector('#rail-link');railLink.href=localDestination(railLink.getAttribute('href'));railLink.addEventListener('click',followLink);
   if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
     try {
