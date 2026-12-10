@@ -1,6 +1,6 @@
 // Original 3D adaptation of NNB's staggered rain streaks and road splashes.
 // All effects are bounded, noninteractive and independent of the gameplay scene geometry.
-export function createWorldRain(T,scene,roadMaterials=new Set(),sampleSplash=()=>null){
+export function createWorldRain(T,scene,roadMaterials=new Set(),sampleSplash=()=>null,particleAllowed=()=>true){
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const mobile=globalThis.matchMedia?.('(pointer: coarse)').matches;
   const count=reduced?0:mobile?280:480;
@@ -56,7 +56,7 @@ export function createWorldRain(T,scene,roadMaterials=new Set(),sampleSplash=()=
         p.y=14;p.x=Math.random()*26-13;p.z=Math.random()*26-13;
       }
       // Exclude the immediate passenger camera area; keep distant rain visible.
-      const outsideCockpit=!cockpit||p.x*p.x+p.z*p.z>6.25;
+      const outsideCockpit=(!cockpit||p.x*p.x+p.z*p.z>6.25)&&particleAllowed(cx+p.x,p.y,cz+p.z)&&particleAllowed(cx+p.x+.13*p.length,p.y+p.length,cz+p.z);
       if(outsideCockpit)positions.set([p.x+.13*p.length,p.y+p.length,p.z,p.x,p.y,p.z],i*6);
       else positions.set([p.x,p.y,p.z,p.x,p.y,p.z],i*6);
     }
