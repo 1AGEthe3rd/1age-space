@@ -1,0 +1,34 @@
+name: HQ1 terrain and shared transport review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-max-stations-005-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-terrain-transportation.test.mjs
+      - run: node --check hq1/portland/terrain-transport-view.mjs
+  elevation-review:
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-terrain.mjs "$RUNNER_TEMP/hq1-terrain-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-terrain-review
+          path: ${{ runner.temp }}/hq1-terrain-review.json
+          retention-days: 30
