@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - feature/hq1-portland-road-network-001-20261205
+      - feature/hq1-road-network-002-20261210
     paths:
       - "hq1/roads/portland/**"
       - ".github/workflows/hq1-portland-road-tests.yml"
   pull_request:
     branches:
       - main
+      - feature/hq1-portland-road-network-001-20261205
     paths:
       - "hq1/roads/portland/**"
       - ".github/workflows/hq1-portland-road-tests.yml"
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: "22"
       - name: Run HQ1 road foundation tests
-        run: node --test hq1/roads/portland/road-network.test.mjs
+        run: node --test hq1/roads/portland/*.test.mjs
 
   extract-portland-seed-roads:
     needs: road-foundation-tests
@@ -61,6 +63,11 @@ jobs:
           cat "$RUNNER_TEMP/hq1-portland-seed-report.json" 2>/dev/null || true
           cat "$RUNNER_TEMP/hq1-portland-seed-error.log" 2>/dev/null || true
           exit "$status"
+      - name: Generate review-only geographic mesh artifact
+        run: |
+          node hq1/roads/portland/export-streetscape-preview.mjs \
+            "$RUNNER_TEMP/hq1-pbot-assets" "$RUNNER_TEMP/hq1-road-profiles.json" \
+            -122.66 45.55 "$RUNNER_TEMP/hq1-streetscape-preview.json"
       - name: Preserve source extraction and report as a short-lived artifact
         if: always()
         uses: actions/upload-artifact@v4
@@ -78,5 +85,6 @@ jobs:
             ${{ runner.temp }}/hq1-portland-seed-report.json
             ${{ runner.temp }}/hq1-portland-seed-error.log
             ${{ runner.temp }}/hq1-portland-extraction-exit-code.txt
+            ${{ runner.temp }}/hq1-streetscape-preview.json
           if-no-files-found: warn
           retention-days: 30
