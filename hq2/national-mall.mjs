@@ -2,6 +2,8 @@
 // Public NPS landscape reference, not a survey or complete monument reconstruction.
 // https://www.nps.gov/nama/learn/management/turf-management-guide-chapter-1-section-1.htm
 import {outsidePool,addPoolSurfaces,poolContains} from './reflecting-pool.mjs';
+import {anchorPoint} from './geographic-anchors.mjs';
+const [wx,wz]=anchorPoint('washington-monument'),[lx,lz]=anchorPoint('lincoln-memorial');
 export const mallBounds=Object.freeze([-5420,-2630,-2050,-2340]);
 export const mallTiles=Object.freeze(Array.from({length:Math.floor((mallBounds[2]-1)/320)-Math.floor(mallBounds[0]/320)+1},(_,i)=>Math.floor(mallBounds[0]/320)+i).flatMap(x=>Array.from({length:Math.floor((mallBounds[3]-1)/320)-Math.floor(mallBounds[1]/320)+1},(_,i)=>x+'_'+(Math.floor(mallBounds[1]/320)+i))));
 export const mallArrival=Object.freeze([-3035,-2473]);
@@ -14,7 +16,7 @@ export const mallPaths=Object.freeze([
 export const mallTrees=Object.freeze(Array.from({length:Math.floor((mallBounds[2]-mallBounds[0]-40)/40)},(_,i)=>mallBounds[0]+20+i*40)
  .flatMap(x=>[-2520,-2507,-2372,-2350].map(z=>[x,z]))
  .filter(([x,z])=>!mallPaths.some(([l,t,r,b])=>x>=l-3&&x<=r+3&&z>=t-3&&z<=b+3))
- .filter(([x,z])=>!poolContains(x,z,-3)&&Math.hypot(x--4044,z--2455)>35&&Math.hypot(x--5340,z--2439)>45)
+ .filter(([x,z])=>!poolContains(x,z,-3)&&Math.hypot(x-wx,z-wz)>35&&Math.hypot(x-lx,z-lz)>45)
  .map(Object.freeze));
 export function inMall(x,z){const [l,t,r,b]=mallBounds;return x>=l&&x<=r&&z>=t&&z<=b;}
 export function mallTile(key){
