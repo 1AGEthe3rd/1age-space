@@ -1,6 +1,7 @@
 // Approximate central Mall landscape in HQ2's existing coordinate frame.
 // Public NPS landscape reference, not a survey or complete monument reconstruction.
 // https://www.nps.gov/nama/learn/management/turf-management-guide-chapter-1-section-1.htm
+import {outsidePool,addPoolSurfaces} from './reflecting-pool.mjs';
 export const mallBounds=Object.freeze([-5180,-2520,-2280,-2280]);
 export const mallTiles=Object.freeze(Array.from({length:10},(_,i)=>(i-17)+'_-8'));
 export const mallArrival=Object.freeze([-3000,-2441]);
@@ -20,10 +21,11 @@ export function mallTile(key){
  const [column]=key.split('_').map(Number);
  const [left,t,right,b]=mallBounds,l=Math.max(left,column*320),r=Math.min(right,(column+1)*320);
  const tile={previewGround:{left:l,right:r,top:t,bottom:b},dc:{buildings:[],surfaces:[]},osm:{roads:[],props:[],parks:[rect(l,t,r,b)]}};
- for(const [a,c,d,e] of mallPaths){
+ for(const [a,c,d,e] of mallPaths.flatMap(outsidePool)){
   const x0=Math.max(l,a),x1=Math.min(r,d);
   if(x1>x0)tile.dc.surfaces.push(['walkway',rect(x0,c,x1,e)]);
  }
+ addPoolSurfaces(tile);
  for(const [x,z] of mallTrees)if(x>=l&&x<r)tile.osm.props.push(['tree',x,z]);
  return tile;
 }

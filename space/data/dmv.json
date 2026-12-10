@@ -74,6 +74,7 @@
     "national-mall": "https://www.nps.gov/nama/learn/management/turf-management-guide-chapter-1-section-1.htm",
     "washington-monument": "https://home.nps.gov/wamo/faqs.htm",
     "lincoln-memorial": "https://home.nps.gov/linc/learn/historyculture/lincoln-memorial-building-statistics.htm",
+    "reflecting-pool": "https://www.nps.gov/places/000/lincoln-memorial-reflecting-pool.htm",
     "bridge": "https://www.nps.gov/places/11th-street-bridge.htm",
     "riverwalk": "https://home.nps.gov/anac/planyourvisit/anacostia-riverwalk-trail.htm",
     "gateway": "https://www.mlkgatewaydc.com/",
@@ -199,8 +200,14 @@
       "kind": "landmark",
       "protectionZoneId": "dc-federal-landmarks",
       "source": "national-mall",
-      "arrival": [-3000, -2441],
-      "lookAt": [-3600, -2400],
+      "arrival": [
+        -3000,
+        -2441
+      ],
+      "lookAt": [
+        -3600,
+        -2400
+      ],
       "statusNote": "Walkable schematic central Mall landscape. Public lawn and pathway concept with Washington Monument and Lincoln Memorial exteriors; other monuments and continuous street connections remain pending."
     },
     {
@@ -211,8 +218,14 @@
       "kind": "landmark",
       "protectionZoneId": "dc-federal-landmarks",
       "source": "washington-monument",
-      "arrival": [-3550, -2400],
-      "lookAt": [-3650, -2400],
+      "arrival": [
+        -3550,
+        -2400
+      ],
+      "lookAt": [
+        -3650,
+        -2400
+      ],
       "statusNote": "Early public exterior, approximately real height and width; placement and surrounding grounds are schematic. Interior not available."
     },
     {
@@ -223,9 +236,33 @@
       "kind": "landmark",
       "protectionZoneId": "dc-federal-landmarks",
       "source": "lincoln-memorial",
-      "arrival": [-5030, -2400],
-      "lookAt": [-5100, -2400],
-      "statusNote": "Early public exterior on extended schematic Mall grounds. Interior, statue and Reflecting Pool pending."
+      "arrival": [
+        -5030,
+        -2400
+      ],
+      "lookAt": [
+        -5100,
+        -2400
+      ],
+      "statusNote": "Early public exterior on extended schematic Mall grounds. Interior and statue pending; Reflecting Pool landscape is now a separate destination."
+    },
+    {
+      "id": "reflecting-pool",
+      "name": "Lincoln Memorial Reflecting Pool",
+      "district": "National Mall",
+      "cityId": "us-dc-washington",
+      "kind": "landmark",
+      "protectionZoneId": "dc-federal-landmarks",
+      "source": "reflecting-pool",
+      "arrival": [
+        -4870,
+        -2431
+      ],
+      "lookAt": [
+        -4282,
+        -2400
+      ],
+      "statusNote": "Early walkable pool-side paths and animated water with ambient waterfowl. Approximate placement; no swimming access or actual mirror reflections yet."
     },
     {
       "id": "jefferson-memorial",

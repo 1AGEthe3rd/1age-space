@@ -23,7 +23,8 @@ import {mallBounds,mallTiles,mallTile,inMall,mallTreeBlocks} from './national-ma
 import {monument,monumentBlocks,createWashingtonMonument} from './washington-monument.mjs';
 import {lincoln,lincolnBlocks,createLincolnMemorial} from './lincoln-memorial.mjs';
 import {createWildlife} from '../world/gameplay/wildlife.mjs';
-import {mallWildlife} from './mall-wildlife.mjs';
+import {mallWildlife,poolWildlife} from './mall-wildlife.mjs';
+import {poolContains,poolBlocks} from './reflecting-pool.mjs';
 
 const $ = selector => document.querySelector(selector);
 const tiles = new Map();
@@ -83,7 +84,7 @@ function loadTile(key) {
     const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
     if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
-    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks,monumentBlocks,lincolnBlocks);
+    if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks,monumentBlocks,lincolnBlocks,poolBlocks);
     if(key===monument.tile)tile.group.add(createWashingtonMonument(THREE));
     if(key===lincoln.tile)tile.group.add(createLincolnMemorial(THREE));
     if(key===friendshipArch.tile){tile.group.add(createFriendshipArch(THREE));tile.blockers.push(friendshipArchBlocks);}
@@ -617,7 +618,7 @@ function frame(now) {
     scene.fog.density=(low?.006:.0047)*180/scene.fog.far;
   }
   if(downtownLighting){downtownLighting.group.visible=!indoor&&inDowntown(camera.position.x,camera.position.z);downtownLighting.update(daylight.intensity);}
-  wildlife?.update(dt,camera.position,{active:!indoor&&inMall(camera.position.x,camera.position.z),raining:weatherTick.isRaining(),daylight:daylight.intensity,clear:(x,z)=>surface(x,z)!==null});
+  wildlife?.update(dt,camera.position,{active:!indoor&&inMall(camera.position.x,camera.position.z),raining:weatherTick.isRaining(),daylight:daylight.intensity,clear:(x,z)=>surface(x,z)!==null,water:(x,z)=>poolContains(x,z,.5)&&tiles.has(tileId(x,z))});
   skyMesh.position.copy(camera.position);
   updateWater(now/1000);
   renderer.render(indoor?.scene||scene,camera);
@@ -726,7 +727,7 @@ async function start() {
   makeStorefrontSign({text:'NAVY YARD–BALLPARK',destinationId:west.id,arrival:west.arrival,face:[wx,wz-3.5]});
   signposts=intersectionSigns([...intersections,...downtownJunctions]);
   scene.add(signposts);
-  wildlife=createWildlife(THREE,mallWildlife);scene.add(wildlife.group);
+  wildlife=createWildlife(THREE,[...mallWildlife,...poolWildlife]);scene.add(wildlife.group);
   downtownLighting=createDowntownLighting(THREE);downtownLighting.group.visible=false;scene.add(downtownLighting.group);
   Object.values(designs).forEach(design=>design.signs.forEach(makeStorefrontSign));
   downtownSigns.forEach(makeStorefrontSign);
