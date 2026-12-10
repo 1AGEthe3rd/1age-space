@@ -1,6 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HQ1 — Growing Places</title><style>body{margin:0;background:#172527;color:#fff;font:15px system-ui}header{padding:12px 16px}h1{font-size:20px;margin:4px 0}p{margin:6px 0;color:#c9d8da}a{color:#9de7d8}button{font:inherit;padding:8px;margin:4px;background:#30494b;color:#fff;border:1px solid #709b9d;border-radius:5px}#stage{height:65vh;min-height:240px}canvas{display:block}</style></head><body><header><a href="../">Return to HQ1</a><h1 id="name">Growing Places</h1><p id="address"></p><p>Independent concept shell — creative dimensions and facade, not a measured reconstruction or business endorsement. Not located in the playable city yet.</p><button id="left">Rotate left</button><button id="right">Rotate right</button><button id="zoom">Zoom</button><button id="animals">Animals on/off</button></header><div id="stage"></div><script type="module">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HQ1 — Growing Places</title><style>body{margin:0;background:#172527;color:#fff;font:15px system-ui}header{padding:12px 16px}h1{font-size:20px;margin:4px 0}p{margin:6px 0;color:#c9d8da}a{color:#9de7d8}button{font:inherit;padding:8px;margin:4px;background:#30494b;color:#fff;border:1px solid #709b9d;border-radius:5px}#stage{height:65vh;min-height:240px}canvas{display:block}</style></head><body><header><a href="../">Return to HQ1</a><h1 id="name">Growing Places</h1><p id="address"></p><p>Independent concept shell — creative dimensions and facade, not a measured reconstruction or business endorsement. Not located in the playable city yet.</p><button id="left">Rotate left</button><button id="right">Rotate right</button><button id="zoom">Zoom</button><button id="animals">Animals on/off</button><p><label>Review official footprint JSON <input id="footprint" type="file" accept=".json,application/json"></label></p><p id="footprint-status" role="status">No official footprint loaded.</p><button id="concept-mode">Show concept</button></header><div id="stage"></div><script type="module">
 import * as THREE from '../../space/shared/three.module.js';
 import {conceptFor} from './growing-places.mjs';
+import {localFootprint,footprintTargets} from './growing-footprints.mjs';
 import {createAnimalWildlife} from './animal-wildlife.mjs';
 const $=id=>document.getElementById(id),entry=conceptFor(new URLSearchParams(location.search).get('id'));
 if(!entry){$('name').textContent='No concept selected';throw new Error('Unknown concept');}
@@ -11,20 +12,42 @@ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(
 const camera=new THREE.PerspectiveCamera(48,1,.1,200);
 const ambient=new THREE.HemisphereLight(0xe9f5ff,0x817866,2);scene.add(ambient);
 const sun=new THREE.DirectionalLight(0xffe4bd,2.4);sun.position.set(15,22,10);scene.add(sun);
-function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.83}));m.position.set(x,y,z);scene.add(m);return m;}
+const conceptGroup=new THREE.Group();scene.add(conceptGroup);
+function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.83}));m.position.set(x,y,z);conceptGroup.add(m);return m;}
 const front=d/2,palette=kind==='market'?['#d3c6a5','#63765a']:kind==='commercial-center'?['#ab765b','#334c4b']:['#c5a48b','#6e5447'];
 box(0,-.12,0,w+24,.2,d+30,'#86967a');box(0,.02,front+6,w+12,.1,12,'#c6c1b2');
 box(0,h/2,0,w,h,d,palette[0]);box(0,h+.08,0,w+.35,.25,d+.35,palette[1]);
-const bays=kind==='commercial-center'?5:kind==='market'?4:2,span=w/bays;
+const bays=kind==='commercial-center'?5:kind==='market'?4:kind==='food-cart'?1:2,span=w/bays;
 for(let i=0;i<bays;i++){const x=-w/2+span*(i+.5);box(x,1.65,front+.03,span*.72,2.5,.10,'#54767c');box(x,3.2,front+.55,span*.89,.23,1.25,palette[1]);box(x,.35,front+.07,span*.75,.45,.14,'#928b7e');}
-box(0,1.15,front+.12,1.2,2.25,.14,'#293c40');
-for(const x of [-w/2-3,w/2+3]){box(x,.25,front+3,1.5,.5,1.5,'#827964');box(x,1.2,front+3,.23,1.8,.23,'#775f43');const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),new THREE.MeshStandardMaterial({color:'#537451'}));crown.position.set(x,2.6,front+3);scene.add(crown);}
+if(kind==='food-cart'){box(0,1.7,front+.25,w*.82,.16,.65,'#5b5346');for(const x of [-w/2,w/2])for(const z of [-d*.28,d*.28]){const tire=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.16,16),new THREE.MeshStandardMaterial({color:0x202427}));tire.rotation.z=Math.PI/2;tire.position.set(x,.34,z);conceptGroup.add(tire);}}else box(0,1.15,front+.12,1.2,2.25,.14,'#293c40');
+for(const x of [-w/2-3,w/2+3]){box(x,.25,front+3,1.5,.5,1.5,'#827964');box(x,1.2,front+3,.23,1.8,.23,'#775f43');const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,1),new THREE.MeshStandardMaterial({color:'#537451'}));crown.position.set(x,2.6,front+3);conceptGroup.add(crown);}
 const wildlife=createAnimalWildlife(scene,{ground:true,origin:{x:0,z:front+6}});
-let angle=.48,distance=Math.max(w,d)*1.8,enabled=true;
-function frame(){camera.position.set(Math.sin(angle)*distance,distance*.58,Math.cos(angle)*distance);camera.lookAt(0,2,2);}
+const wildlifeGroup=scene.children.at(-1);const sourceGroup=new THREE.Group();scene.add(sourceGroup);
+let angle=.48,distance=Math.max(w,d)*1.8,enabled=true,look=new THREE.Vector3(0,2,2),sourceMode=false;
+function frame(){camera.position.set(look.x+Math.sin(angle)*distance,look.y+distance*.58,look.z+Math.cos(angle)*distance);camera.lookAt(look);}
 function resize(){const el=$('stage');renderer.setSize(el.clientWidth,el.clientHeight);camera.aspect=el.clientWidth/el.clientHeight;camera.updateProjectionMatrix();frame();}
 new ResizeObserver(resize).observe($('stage'));resize();
 $('left').onclick=()=>{angle-=.35;frame()};$('right').onclick=()=>{angle+=.35;frame()};$('zoom').onclick=()=>{distance=distance>Math.max(w,d)*1.4?Math.max(w,d)*1.15:Math.max(w,d)*1.8;frame()};
 $('animals').onclick=()=>{enabled=!enabled; $('animals').textContent=enabled?'Animals on/off':'Animals paused';};
-renderer.setAnimationLoop(ms=>{if(enabled)wildlife.tick(ms/1000,camera);renderer.render(scene,camera);});
+function clearFootprint(){while(sourceGroup.children.length){const mesh=sourceGroup.children[0];sourceGroup.remove(mesh);mesh.geometry.dispose();mesh.material.dispose();}}
+$('concept-mode').onclick=()=>{sourceMode=false;sourceGroup.visible=false;conceptGroup.visible=true;wildlifeGroup.visible=true;look.set(0,2,2);distance=Math.max(w,d)*1.8;frame();};
+$('footprint').onchange=async e=>{
+ try{
+ const file=e.target.files[0];if(!file)return;if(file.size>10e6)throw Error('File too large');
+ const doc=JSON.parse(await file.text()),target=footprintTargets().find(t=>t.venueId===entry.record.id);
+ if(!target||doc.type!=='HQ1GrowingFootprints'||doc.version!==1||doc.crs!=='EPSG:4326')throw Error('No supported footprint for this concept');
+ const matches=doc.entries.filter(t=>t.venueId===target.venueId&&t.buildingId===target.buildingId);
+ if(matches.length!==1)throw Error('Missing or ambiguous source record');
+ const polygons=localFootprint({...matches[0],coordinates:target.coordinates});clearFootprint();
+ for(const poly of polygons){
+ const shape=new THREE.Shape(poly[0].map(p=>new THREE.Vector2(p[0],-p[1])));
+ for(const ring of poly.slice(1))shape.holes.push(new THREE.Path(ring.map(p=>new THREE.Vector2(p[0],-p[1]))));
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0x72c1ad,side:THREE.DoubleSide}));mesh.rotation.x=-Math.PI/2;sourceGroup.add(mesh);
+ }
+ const bounds=new THREE.Box3().setFromObject(sourceGroup);bounds.getCenter(look);const size=bounds.getSize(new THREE.Vector3());distance=Math.max(8,size.x,size.z)*2;sourceMode=true;
+ sourceGroup.visible=true;conceptGroup.visible=false;wildlifeGroup.visible=false;frame();
+ $('footprint-status').textContent='Imported generalized footprint '+target.buildingId+' · horizontal geometry only; height, facade and entrance unverified.';
+ }catch(err){$('footprint-status').textContent=err.message;}
+};
+renderer.setAnimationLoop(ms=>{if(enabled&&!sourceMode)wildlife.tick(ms/1000,camera);renderer.render(scene,camera);});
 </script></body></html>
