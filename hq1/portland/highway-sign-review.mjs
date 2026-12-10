@@ -12,13 +12,17 @@ export const signSources=Object.freeze({
 const o=lonLatToUtm10N(...origin);
 function local(p){const q=lonLatToUtm10N(...p);return [q.x-o.x,-(q.y-o.y)];}
 const str=v=>typeof v==='string'&&v.trim()?v.trim():null;
-export function normalizeSignInventory(kind,collection){
+export function normalizeSignInventory(kind,collection,{unresolved=[]}={}){
  if(!signSources[kind]||collection?.metadata?.complete!==true||!Array.isArray(collection.features)||!collection.features.length)throw Error('Incomplete sign source '+kind);
  const ids=new Set();
- return collection.features.map(f=>{
+ return collection.features.flatMap(f=>{
   const p=f.properties??{},c=f.geometry?.coordinates,id=p.OBJECTID;
-  if(!Number.isInteger(id)||ids.has(id)||f.geometry.type!=='Point'||!Array.isArray(c)||c.length!==2||!c.every(Number.isFinite)||c[0]<highwayExtent.xmin-.001||c[0]>highwayExtent.xmax+.001||c[1]<highwayExtent.ymin-.001||c[1]>highwayExtent.ymax+.001)throw Error('Invalid sign inventory point');
-  ids.add(id);const common={id,point:local(c),coordinates:c,placement:'source-point-only',processDate:str(p.GIS_PRC_DT)};
+  if(!Number.isInteger(id)||ids.has(id)||f.geometry.type!=='Point'||!Array.isArray(c)||c.length!==2||!c.every(Number.isFinite))throw Error('Invalid sign inventory point');
+  ids.add(id);
+  // The server's spatial filter may return records outside the requested extent.
+  // Keep a source-ID diagnostic; never move the point or silently count it as local.
+  if(c[0]<highwayExtent.xmin||c[0]>highwayExtent.xmax||c[1]<highwayExtent.ymin||c[1]>highwayExtent.ymax){unresolved.push({id,kind,reason:'outside-review-extent',coordinates:c});return [];}
+  const common={id,point:local(c),coordinates:c,placement:'source-point-only',processDate:str(p.GIS_PRC_DT)};
   if(kind==='exits')return {...common,number:str(p.EXIT_NMBR),destination:str(p.EXIT_DESC),highwayNumber:str(p.HWYNUMB),roadway:p.RDWY_ID??null,milepoint:p.MP??null,lrsKey:str(p.LRS_KEY)};
   if(kind==='signs')return {...common,legend:str(p.LEGEND),highwayName:str(p.HWYNAME),highwayNumber:str(p.HWYNUMB),roadway:str(p.RDWY_ID),standardId:str(p.STDSIGN_ID),type:str(p.TYPE),supportCount:p.SUPP_CNT??null,supportDescription:str(p.SUPP_DESC),lrsKey:str(p.LRS_KEY),milepoint:p.MP??null};
   if(kind==='gantries')return {...common,bridgeId:str(p.BRIDGE_ID),name:str(p.BRIDGE_NAM),carries:str(p.CARRIES),crosses:str(p.CROSSES),lengthFeet:p.LENGTH_FT??null,widthFeet:p.WIDTH_FT??null,design:str(p.DESIGN)};
@@ -33,9 +37,9 @@ export function exitReviewLines(record){
 }
 export function boardReviewLines(){return ['PORTLAND AREA','LIVE DATA UNAVAILABLE','CHECK TRIPCHECK / 511'];}
 export async function buildSignReview(options={}){
- const layers={};for(const [kind,s] of Object.entries(signSources)){
+ const layers={},unresolved=[],sourceCounts={};for(const [kind,s] of Object.entries(signSources)){
   const c=await fetchNativeCollection({url:s.url,where:s.where,fields:s.fields,envelope:highwayExtent,kind:'point',maxCount:30000,pageSize:500,...options});
-  layers[kind]=normalizeSignInventory(kind,c);
+  sourceCounts[kind]=c.features.length;layers[kind]=normalizeSignInventory(kind,c,{unresolved});if(!layers[kind].length)throw Error('No in-extent sign records: '+kind);
  }
- return {type:'HQ1HighwaySignReview',version:1,reviewOnly:true,drivable:false,liveConnected:false,projection:'EPSG:32610',origin:[...origin],extent:{...highwayExtent},retrievedAt:new Date().toISOString(),sources:Object.fromEntries(Object.entries(signSources).map(([k,s])=>[k,s.url])),layers,summary:Object.fromEntries(Object.entries(layers).map(([k,v])=>[k,v.length])),limitations:['Exit point is not a sign face location; inventory legend may differ from present field condition','No inferred face direction, exact lane arrows, mounting dimensions, overhead clearance or sign-to-gantry association','No live board messages or actual lane guidance until independently verified']};
+ return {type:'HQ1HighwaySignReview',version:1,reviewOnly:true,drivable:false,liveConnected:false,projection:'EPSG:32610',origin:[...origin],extent:{...highwayExtent},retrievedAt:new Date().toISOString(),sources:Object.fromEntries(Object.entries(signSources).map(([k,s])=>[k,s.url])),layers,sourceCounts,unresolved,summary:{...Object.fromEntries(Object.entries(layers).map(([k,v])=>[k,v.length])),outsideExtent:unresolved.length},limitations:['Exit point is not a sign face location; inventory legend may differ from present field condition','No inferred face direction, exact lane arrows, mounting dimensions, overhead clearance or sign-to-gantry association','No live board messages or actual lane guidance until independently verified']};
 }
