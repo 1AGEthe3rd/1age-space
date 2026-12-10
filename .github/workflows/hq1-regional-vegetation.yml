@@ -1,0 +1,34 @@
+name: HQ1 regional vegetation review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-neighborhood-integration-003-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  vegetation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-regional-environment.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq1-neighborhood-review-v3
+          run-id: 48592742748
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/neighborhood-input
+      - run: |
+          input="$(find "$RUNNER_TEMP/neighborhood-input" -name hq1-neighborhood-review-v3.json -type f -print -quit)"
+          test -n "$input"
+          node scripts/export-neighborhood-vegetation.mjs "$input" "$RUNNER_TEMP/hq1-neighborhood-review-v4.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-neighborhood-review-v4
+          path: ${{ runner.temp }}/hq1-neighborhood-review-v4.json
+          retention-days: 30
