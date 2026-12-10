@@ -1018,7 +1018,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+      "statusNote": "Mapped I-95 Exit 152 roadway and ramp geometry available in independent 3D geographic review. Terrain, surface streets, buildings, sign placements and driving remain pending."
     },
     {
       "id": "corridor-potomac-mills",

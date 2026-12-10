@@ -443,6 +443,7 @@ function showPlace(row) {
         }
       }
     }
+    if(row.id==='corridor-dumfries')link('Open mapped I-95 Exit 152 geographic review','./region-review/',body);
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {

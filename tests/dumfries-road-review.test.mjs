@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import * as T from '../space/shared/three.module.js';import {buildReviewRoads,roadStrip,roadWidth} from '../hq2/region-review/road-mesh.mjs';
+const d=JSON.parse(readFileSync(new URL('../hq2/region-review/dumfries.json',import.meta.url)));
+test('source-backed sample has both lanes and ramps, no generated connectors',()=>{assert.equal(d.roads.length,44);assert.equal(d.junctions.length,4);assert.ok(d.roads.some(r=>r[1]==='motorway'&&r[2]==='4'));assert.ok(d.roads.some(r=>r[1]==='motorway_link'));assert.ok(d.roads.every(r=>r[8].every(p=>p.every(Number.isFinite))));assert.ok(roadWidth(d.roads[0]).estimated);});
+test('review strips produce finite meshes',()=>{const s=roadStrip([[0,0],[0,20],[10,30]],3.6);assert.equal(s.indices.length,12);assert.ok(s.vertices.every(Number.isFinite));const g=buildReviewRoads(T,d);assert.ok(g.children.length>100);});
