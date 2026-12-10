@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/hq1-signal-sites.test.mjs tests/hq1-cinematic-traffic.test.mjs
+      - run: node --test tests/hq1-signal-sites.test.mjs tests/hq1-cinematic-traffic.test.mjs tests/hq1-handoff-002.test.mjs
       - run: node --check hq1/portland/signal-site-view.mjs
       - uses: actions/download-artifact@v4
         with:
