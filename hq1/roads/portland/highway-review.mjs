@@ -1,3 +1,4 @@
+import {fetchNativeCollection} from './native-arcgis.mjs';
 import {origin} from '../../portland/residential-geography.mjs';
 import {lonLatToUtm10N} from './coordinate-transform.mjs';
 import {fetchArcGisFeatureCollection,validateFeatureCollection} from './arcgis-extractor.mjs';
@@ -26,6 +27,7 @@ export function routeLabels(p){
 }
 export async function extractHighwayLayer(key,{fetchImpl=globalThis.fetch}={}){
  const s=highwaySources[key];if(!s)throw Error('Unknown highway source');
+ if(key==='laneCounts'||key==='laneWidths')return fetchNativeCollection({url:s.url,where:s.where,fields:s.fields,envelope:highwayExtent,kind:'line',fetchImpl,maxCount:25000});
  const q=new URL(s.url);for(const [k,v] of Object.entries({f:'json',where:s.where,geometry:JSON.stringify(highwayExtent),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',returnCountOnly:'true'}))q.searchParams.set(k,v);
  const response=await fetchImpl(q.toString());if(!response.ok)throw Error(key+' count HTTP '+response.status);const d=await response.json();
  if(d.error||!Number.isInteger(d.count)||d.count<1||d.count>25000)throw Error(key+' invalid source count');
