@@ -1,3 +1,4 @@
+import {treeForm,treeSource} from './regional-trees.mjs';
 import {origin} from './residential-geography.mjs';
 import {lonLatToUtm10N} from '../roads/portland/coordinate-transform.mjs';
 // Author-selected review extent, not an official neighborhood boundary.
@@ -7,6 +8,8 @@ export const sources=Object.freeze({
  pedestrian:{url:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/1399',fields:'OBJECTID,StreetName,SidewalkCompleteness,CrossingGap',kind:'line',page:200},
  sidewalks:{url:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/145',fields:'OBJECTID',kind:'polygon',page:500},
  ramps:{url:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/130',fields:'OBJECTID',kind:'point',page:500},
+ crossings:{url:'https://portlandmaps.com/arcgis/rest/services/Public/PBOT_Planning/MapServer/57',fields:'OBJECTID,TranPlanID',kind:'point',page:500},
+ trees:{url:treeSource,fields:'OBJECTID,SPECIES,FUNCTIONAL_TYPE',kind:'point',page:200},
  buildings:{url:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48',fields:'OBJECTID,BLDG_ID,BLDG_USE,BLDG_STAT',kind:'polygon',page:500}
 });
 export function project(p){
@@ -45,7 +48,7 @@ export async function fetchLayer(key,{fetchImpl=globalThis.fetch}={}){
    if(!Number.isInteger(id)||seen.has(id))throw Error('Missing/duplicate source ID');seen.add(id);
    try{
     if(key==='buildings'&&['proposed','demolished'].includes(String(p.BLDG_STAT??'').trim().toLowerCase())){unresolved.push({id,reason:'non-existing-status'});continue;}
-    records.push({id,...geometry(f.geometry,s.kind),...(key==='pedestrian'?{street:p.StreetName??null,sidewalkCompleteness:p.SidewalkCompleteness??null,crossingGap:p.CrossingGap??null}:key==='buildings'?{buildingId:p.BLDG_ID??null,predominantUse:p.BLDG_USE??null,sourceStatus:p.BLDG_STAT??null}:{})});
+    records.push({id,...geometry(f.geometry,s.kind),...(key==='pedestrian'?{street:p.StreetName??null,sidewalkCompleteness:p.SidewalkCompleteness??null,crossingGap:p.CrossingGap??null}:key==='buildings'?{buildingId:p.BLDG_ID??null,predominantUse:p.BLDG_USE??null,sourceStatus:p.BLDG_STAT??null}:key==='crossings'?{planningId:p.TranPlanID??null}:key==='trees'?{species:p.SPECIES??null,form:treeForm(p.SPECIES,p.FUNCTIONAL_TYPE),heightMeters:null}:{})});
    }catch(e){unresolved.push({id,reason:e.message});}
   }
   offset+=d.features.length;if(offset>count)throw Error('Count changed: '+key);
@@ -67,6 +70,6 @@ export function stationPoints(feed){
 }
 export async function buildPedestrianReview(feed,options={}){
  const stations=stationPoints(feed),layers={};
- for(const key of Object.keys(sources))layers[key]=await fetchLayer(key,options);
+ for(const key of ['pedestrian','sidewalks','ramps','buildings'])layers[key]=await fetchLayer(key,options);
  return {type:'HQ1MLKMAXPedestrianReview',version:1,reviewOnly:true,walkable:false,projection:'EPSG:32610',origin:[...origin],corridor:[...corridor],retrievedAt:new Date().toISOString(),stations,layers,summary:{stationStopPoints:stations.length,...Object.fromEntries(Object.entries(layers).map(([k,v])=>[k,v.records.length]))},limitations:['Station stop points are not measured platform outlines','PedPDX attributes describe deficiencies, not continuous pedestrian routing','No inferred crossing access, terrain, station entrance, or private building interiors','Corridor features intersect the bounding box and may extend beyond it']};
 }

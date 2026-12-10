@@ -1,0 +1,35 @@
+name: HQ1 MAX station approaches review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-mlk-max-pedestrian-001-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  approaches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-mlk-max-pedestrian.test.mjs tests/hq1-mlk-max-approaches.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq1-mlk-max-review
+          run-id: 48598251224
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/corridor-input
+      - name: Extract street trees and crossings and calculate station contexts
+        run: |
+          input="$(find "$RUNNER_TEMP/corridor-input" -name hq1-mlk-max-review.json -type f -print -quit)"
+          test -n "$input"
+          node scripts/export-mlk-max-approaches.mjs "$input" "$RUNNER_TEMP/hq1-mlk-max-review-v2.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-mlk-max-review-v2
+          path: ${{ runner.temp }}/hq1-mlk-max-review-v2.json
+          retention-days: 30

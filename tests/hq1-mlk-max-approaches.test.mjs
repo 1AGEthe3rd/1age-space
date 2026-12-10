@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nearestOnSegment,nearestFeature,stationApproaches} from '../hq1/portland/mlk-max-approaches.mjs';
+import {sources,corridor} from '../hq1/portland/mlk-max-pedestrian.mjs';
+import {origin} from '../hq1/portland/residential-geography.mjs';
+const square=(x,z,w=4)=>[[[x,z],[x+w,z],[x+w,z+w],[x,z+w],[x,z]]];
+const stops=[{id:'11503',station:'killingsworth',point:[0,0]},{id:'11512',station:'killingsworth',point:[10,0]},{id:'11504',station:'prescott',point:[0,500]},{id:'11511',station:'prescott',point:[10,500]}];
+const data={type:'HQ1MLKMAXPedestrianReview',version:1,reviewOnly:true,walkable:false,projection:'EPSG:32610',origin,corridor,stations:stops,layers:{buildings:{records:[{id:1,polygons:[square(5,5)]},{id:2,polygons:[square(5,505)]}]},sidewalks:{records:[{id:3,polygons:[square(0,1)]}]},ramps:{records:[{id:4,point:[2,2]}]},pedestrian:{records:[{id:5,street:'N KILLINGSWORTH ST',paths:[[[0,0],[100,0]]]},{id:6,street:'NE PRESCOTT ST',paths:[[[0,500],[100,500]]]},{id:7,street:'NE MARTIN LUTHER KING JR BLVD',paths:[[[100,0],[100,500]]]}]}},summary:{},limitations:[]};
+const crossings={source:sources.crossings.url,records:[{id:8,point:[3,3]}]},trees={source:sources.trees.url,records:[{id:9,point:[10,510],form:'maple'}]};
+test('distance uses actual segments and respects polygon holes',()=>{assert.deepEqual(nearestOnSegment([5,2],[0,0],[10,0]),{point:[5,0],distanceMeters:2});const poly={polygons:[[square(0,0,10)[0],square(4,4,2)[0]]]};assert.equal(nearestFeature([1,1],poly).distanceMeters,0);assert.equal(nearestFeature([5,5],poly).distanceMeters,1);});
+test('separate station contexts and named street records; no route or arrival inferred',()=>{const d=stationApproaches(data,crossings,trees);assert.equal(d.version,2);assert.equal(d.walkable,false);assert.equal(d.scenes.length,2);const a=d.scenes.find(s=>s.id==='killingsworth'),b=d.scenes.find(s=>s.id==='prescott');assert.deepEqual(a.nearby.buildings,[1]);assert.deepEqual(b.nearby.buildings,[2]);assert.deepEqual(a.approachIds,[5]);assert.deepEqual(b.approachIds,[6]);assert.deepEqual(a.mlkReferenceIds,[7]);assert.equal(a.stopEvidence[0].sidewalks[0].distanceMeters,1);assert.equal(a.platformGeometry,null);assert.equal(a.walkingStatus,'not-established');assert.deepEqual(b.nearby.trees,[9]);});
+test('wrong source or geographic origin rejected',()=>{assert.throws(()=>stationApproaches(data,{...crossings,source:'other'},trees));assert.throws(()=>stationApproaches({...data,origin:[0,0]},crossings,trees));});
