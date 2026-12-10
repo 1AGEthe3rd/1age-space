@@ -1,0 +1,31 @@
+name: HQ1 individual MAX model review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-mlk-max-pedestrian-004-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  station-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-max-station-models.test.mjs
+      - run: node --check hq1/portland/max-station-view.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq1-mlk-max-review-v3
+          run-id: 48604981693
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/corridor
+      - name: Verify real stop model plans
+        run: |
+          input="$(find "$RUNNER_TEMP/corridor" -name hq1-mlk-max-review-v3.json -type f -print -quit)"
+          test -n "$input"
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; import {stationModelPlans} from "./hq1/portland/max-station-models.mjs"; const p=stationModelPlans(JSON.parse(readFileSync(process.argv[1],"utf8"))); console.log(JSON.stringify(p.map(x=>({id:x.id,layout:x.layout,platforms:x.platforms.length,dimensionsStatus:x.dimensionsStatus,nearbyBuildings:x.nearby.buildings.length})),null,2));' "$input"
