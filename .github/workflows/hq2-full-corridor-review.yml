@@ -32,7 +32,8 @@ jobs:
           path: review-input/highways
       - run: |
           mkdir -p review-package/hq2/property-review review-package/hq2/region-review review-package/space/shared
-          cp hq2/property-review/{index.html,review.mjs,buildings.mjs,local-streets.mjs,college-park-signals.mjs} review-package/hq2/property-review/
+          cp hq2/property-review/{index.html,review.mjs,buildings.mjs,local-streets.mjs,college-park-signals.mjs,environment.mjs} review-package/hq2/property-review/
+          cp hq2/property-review/{laurel,baltimore}.json review-package/hq2/property-review/
           cp hq2/region-review/road-mesh.mjs review-package/hq2/region-review/
           cp space/shared/{three.module.js,three.core.js} review-package/space/shared/
           python scripts/compose_corridor_review.py --properties review-input/properties --highways review-input/highways --output review-package/hq2/property-review

@@ -1,0 +1,53 @@
+name: HQ2 northern civilian neighborhood review
+on:
+  push:
+    branches: [build/hq2-growing-world-001-20261210]
+    paths: ['scripts/northern_neighborhood_review.py','scripts/test_northern_neighborhood_review.py','scripts/smoke_northern_property.cjs','hq2/property-review/**','.github/workflows/hq2-northern-neighborhood-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        area: [laurel, baltimore]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/test_northern_neighborhood_review.py
+      - run: node --test tests/northern-property-review.test.mjs
+      - run: |
+          mkdir -p review-package/hq2/property-review review-package/hq2/region-review review-package/space/shared
+          cp hq2/property-review/{index.html,review.mjs,buildings.mjs,local-streets.mjs,college-park-signals.mjs,environment.mjs} review-package/hq2/property-review/
+          cp hq2/property-review/{woodbridge,college-park,laurel,baltimore}.json review-package/hq2/property-review/
+          cp hq2/region-review/road-mesh.mjs review-package/hq2/region-review/
+          cp space/shared/{three.module.js,three.core.js} review-package/space/shared/
+      - name: Acquire bounded civilian layers
+        id: acquisition
+        continue-on-error: true
+        run: python scripts/northern_neighborhood_review.py --area ${{ matrix.area }} --source hq2/property-review --output review-package/hq2/property-review
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install chromium
+      - name: Browser verification
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 --directory review-package >/tmp/hq2-northern-server.log 2>&1 &
+          NODE_PATH="$PWD/node_modules" node scripts/smoke_northern_property.cjs ${{ matrix.area }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq2-northern-neighborhood-${{ matrix.area }}
+          path: review-package/
+          retention-days: 7
+      - name: Reject incomplete acquisition
+        if: steps.acquisition.outcome == 'failure'
+        run: exit 1
