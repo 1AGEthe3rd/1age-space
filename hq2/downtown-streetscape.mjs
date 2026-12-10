@@ -1,23 +1,26 @@
 // Original incremental streetscape within the existing schematic Gallery Place bounds.
 // Coordinates and facade choices are provisional, not surveyed street furniture or businesses.
+import {seventh,sixth,hStreet,fStreet,arenaX,arenaZ} from './downtown-geography.mjs';
 const junction=(x,z,avenue,street,side)=>Object.freeze({
  intersection:[x,z],post:[x-8.8,z+side*8.8],
  blades:[{label:avenue,angle:Math.PI/2},{label:street,angle:0}]
 });
 export const downtownJunctions=Object.freeze([
- junction(-2850,-3500,'7th St NW','H St NW',1),
- junction(-2730,-3500,'6th St NW','H St NW',1),
- junction(-2850,-3350,'7th St NW','F St NW',-1),
- junction(-2730,-3350,'6th St NW','F St NW',-1)
+ junction(seventh,hStreet,'7th St NW','H St NW',1),
+ junction(sixth,hStreet,'6th St NW','H St NW',1),
+ junction(seventh,fStreet,'7th St NW','F St NW',-1),
+ junction(sixth,fStreet,'6th St NW','F St NW',-1)
 ]);
 export const downtownCrosswalks=Object.freeze(downtownJunctions.flatMap(({intersection:[x,z]})=>[
  [x-6,z-9.6,x+6,z-7],[x-6,z+7,x+6,z+9.6],
  [x-9.6,z-6,x-7,z+6],[x+7,z-6,x+9.6,z+6]
 ]));
 export const downtownLamps=Object.freeze([
- [-2905,-3508.7],[-2905,-3358.7],[-2858.7,-3472],[-2858.7,-3451],
- [-2858.7,-3400],[-2858.7,-3378],[-2841.3,-3470],[-2841.3,-3410],
- [-2809,-3358.7],[-2770,-3358.7],[-2721.3,-3447],[-2721.3,-3390]
+ [seventh-55,hStreet-8.7],[seventh-55,fStreet-8.7],
+ ...[hStreet+36,hStreet+80,arenaZ-12,arenaZ+29].map(z=>[seventh-8.7,z]),
+ [seventh+8.7,hStreet+47],[seventh+8.7,arenaZ+3],
+ [arenaX-19,fStreet-8.7],[arenaX+19,fStreet-8.7],
+ [sixth+8.7,arenaZ-38],[sixth+8.7,arenaZ+19]
 ].map(Object.freeze));
 export const downtownDesigns=Object.freeze({
  'dc0002-preview-gallery-block':{stories:5,wall:'#a7a29a',trim:'#c9c7ba',commercial:true,signs:[]},
@@ -32,10 +35,10 @@ export function downtownStreetName(x,z){
  for(const j of downtownJunctions){const d=(j.intersection[0]-x)**2+(j.intersection[1]-z)**2;if(d<best){best=d;found=j;}}
  if(found)return found.blades.map(b=>b.label).join(' / ');
  // Label the existing primary pedestrian corridors between intersections.
- if(Math.abs(x+2850)<18)return '7th St NW';
- if(Math.abs(x+2730)<18)return '6th St NW';
- if(Math.abs(z+3500)<18)return 'H St NW';
- if(Math.abs(z+3350)<18)return 'F St NW';
+ if(Math.abs(x-seventh)<18)return '7th St NW';
+ if(Math.abs(x-sixth)<18)return '6th St NW';
+ if(Math.abs(z-hStreet)<18)return 'H St NW';
+ if(Math.abs(z-fStreet)<18)return 'F St NW';
  return 'Gallery Place';
 }
 export function createDowntownLighting(T){

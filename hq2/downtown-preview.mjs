@@ -1,58 +1,53 @@
-// Approximate, original review geometry; not official DDOT or OCTO features.
-// Topology from public CFA/arena references; local positions/dimensions are estimates.
-// Preserve real geographic tile totals and never use these IDs as real property records.
+// Early downtown layout aligned to two mapped landmarks, not surveyed GIS footprints.
 import {downtownCrosswalks} from './downtown-streetscape.mjs';
-export const downtownBounds=Object.freeze([-2940,-3515,-2640,-3300]);
-export const downtownTiles=Object.freeze(['-10_-11','-9_-11']);
-export const downtownArrivals=Object.freeze({station:Object.freeze([-2861,-3487]),arena:Object.freeze([-2841,-3359])});
+import {downtownBounds,downtownArrivals,seventh,sixth,hStreet,fStreet,arenaX,arenaZ,arenaFootprint,tileKey} from './downtown-geography.mjs';
+export {downtownBounds,downtownArrivals};
+const [L,T,R,B]=downtownBounds;
+export const downtownTiles=Object.freeze(Array.from({length:Math.floor((R-1)/320)-Math.floor(L/320)+1},(_,i)=>Math.floor(L/320)+i).flatMap(x=>Array.from({length:Math.floor((B-1)/320)-Math.floor(T/320)+1},(_,i)=>x+'_'+(Math.floor(T/320)+i))));
 export const downtownSigns=Object.freeze([
- {text:'GALLERY PLACE · METRO',destinationId:'gallery-place-green',arrival:downtownArrivals.station,face:[-2864,-3487]},
- {text:'CAPITAL ONE ARENA',destinationId:'capital-one-arena',arrival:downtownArrivals.arena,face:[-2838,-3362]}
+ {text:'GALLERY PLACE · METRO',destinationId:'gallery-place-green',arrival:downtownArrivals.station,face:[seventh+14,hStreet+15]},
+ {text:'CAPITAL ONE ARENA',destinationId:'capital-one-arena',arrival:downtownArrivals.arena,face:[arenaX-39,arenaFootprint[3]]}
 ]);
 const rect=(l,t,r,b)=>[[[l,t],[r,t],[r,b],[l,b],[l,t]]];
+const serviceZ=arenaFootprint[1]-9,gStreet=arenaZ-16;
 const roads=[
- ['7th Street NW','secondary',12,[-2850,-3515],[-2850,-3300]],
- ['6th Street NW','secondary',12,[-2730,-3515],[-2730,-3300]],
- ['5th Street NW','secondary',10,[-2648,-3515],[-2648,-3300]],
- ['H Street NW','secondary',12,[-2940,-3500],[-2640,-3500]],
- ['F Street NW','secondary',12,[-2940,-3350],[-2640,-3350]],
- ['Gallery Place Way','service',7,[-2850,-3465],[-2730,-3465]],
- ['G Street NW (west)','residential',8,[-2940,-3425],[-2850,-3425]]
+ ['7th Street NW','secondary',12,[seventh,T],[seventh,B]],
+ ['6th Street NW','secondary',12,[sixth,T],[sixth,B]],
+ ['5th Street NW','secondary',10,[R-8,T],[R-8,B]],
+ ['H Street NW','secondary',12,[L,hStreet],[R,hStreet]],
+ ['F Street NW','secondary',12,[L,fStreet],[R,fStreet]],
+ ['Gallery Place Way','service',7,[seventh,serviceZ],[sixth,serviceZ]],
+ ['G Street NW (west)','residential',8,[L,gStreet],[seventh,gStreet]]
 ];
 export const streetNames=Object.freeze(roads.map(r=>r[0]));
 const buildings=[
- ['dc0001-preview-arena',-2838,-3456,-2742,-3362],
- ['dc0002-preview-gallery-block',-2838,-3490,-2742,-3474],
- ['dc0003-preview-west-north',-2929,-3489,-2864,-3437],
- ['dc0004-preview-west-south',-2929,-3413,-2864,-3362],
- ['dc0005-preview-east',-2717,-3489,-2660,-3362],
- ['dc0006-preview-south-west',-2929,-3337,-2864,-3312],
- ['dc0007-preview-south-east',-2838,-3337,-2742,-3312]
+ ['dc0001-preview-arena',...arenaFootprint],
+ ['dc0002-preview-gallery-block',seventh+18,hStreet+15,sixth-13,serviceZ-8],
+ ['dc0003-preview-west-north',L+11,hStreet+13,seventh-14,gStreet-12],
+ ['dc0004-preview-west-south',L+11,gStreet+12,seventh-14,fStreet-13],
+ ['dc0005-preview-east',sixth+13,hStreet+13,R-20,fStreet-13],
+ ['dc0006-preview-south-west',L+11,fStreet+13,seventh-14,B-12],
+ ['dc0007-preview-south-east',seventh+13,fStreet+13,sixth-13,B-12]
 ];
-export function inDowntown(x,z){const [l,t,r,b]=downtownBounds;return x>=l&&x<=r&&z>=t&&z<=b;}
+export function inDowntown(x,z){return x>=L&&x<=R&&z>=T&&z<=B;}
 export function downtownTile(key){
  if(!downtownTiles.includes(key))return null;
- const [column]=key.split('_').map(Number),l=Math.max(column*320,downtownBounds[0]),r=Math.min((column+1)*320,downtownBounds[2]);
- const t=downtownBounds[1],b=downtownBounds[3],tile={dc:{buildings:[],surfaces:[]},osm:{roads:[],props:[],parks:[]}};
- // Base plane is supplied below the road mesh by the scene adapter.
- tile.previewGround={left:l,right:r,top:t,bottom:b};
- for(const [name,kind,width,a,end] of roads){
-  let p=a,q=end;
-  if(a[0]===end[0]){if(a[0]<l||a[0]>=r)continue;}
-  else{if(end[0]<=l||a[0]>=r)continue;p=[Math.max(l,a[0]),a[1]];q=[Math.min(r,end[0]),end[1]];}
+ const [col,row]=key.split('_').map(Number),l=Math.max(col*320,L),r=Math.min((col+1)*320,R),t=Math.max(row*320,T),b=Math.min((row+1)*320,B);
+ const tile={previewGround:{left:l,right:r,top:t,bottom:b},dc:{buildings:[],surfaces:[]},osm:{roads:[],props:[],parks:[]}};
+ const clipped=(kind,a,c,d,e)=>{const x=Math.max(l,a),z=Math.max(t,c),u=Math.min(r,d),v=Math.min(b,e);if(u>x&&v>z)tile.dc.surfaces.push([kind,rect(x,z,u,v)]);};
+ for(const [,kind,width,a,end] of roads){
+  let p,q;
+  if(a[0]===end[0]){if(a[0]<l||a[0]>=r||end[1]<=t||a[1]>=b)continue;p=[a[0],Math.max(t,a[1])];q=[a[0],Math.min(b,end[1])];}
+  else{if(a[1]<t||a[1]>=b||end[0]<=l||a[0]>=r)continue;p=[Math.max(l,a[0]),a[1]];q=[Math.min(r,end[0]),a[1]];}
   tile.osm.roads.push([kind,width,false,[p,q]]);
-  // Sidewalk strips flank the road, without covering the road surface.
   const gap=width/2+.65,outer=gap+2.4;
   for(const side of [-1,1]){
-   if(p[0]===q[0]){const x0=Math.max(l,Math.min(p[0]+side*gap,p[0]+side*outer)),x1=Math.min(r,Math.max(p[0]+side*gap,p[0]+side*outer));if(x1>x0)tile.dc.surfaces.push(['sidewalk',rect(x0,p[1],x1,q[1])]);}
-   else{const z0=Math.max(t,Math.min(p[1]+side*gap,p[1]+side*outer)),z1=Math.min(b,Math.max(p[1]+side*gap,p[1]+side*outer));if(z1>z0)tile.dc.surfaces.push(['sidewalk',rect(p[0],z0,q[0],z1)]);}
+   if(p[0]===q[0])clipped('sidewalk',Math.min(p[0]+side*gap,p[0]+side*outer),p[1],Math.max(p[0]+side*gap,p[0]+side*outer),q[1]);
+   else clipped('sidewalk',p[0],Math.min(p[1]+side*gap,p[1]+side*outer),q[0],Math.max(p[1]+side*gap,p[1]+side*outer));
   }
  }
- for(const [a,c,d,e] of downtownCrosswalks){
-  const x0=Math.max(l,a),x1=Math.min(r,d);
-  if(x1>x0&&c>=t&&e<=b)tile.dc.surfaces.push(['crosswalk',rect(x0,c,x1,e)]);
- }
- for(const [id,left,top,right,bottom] of buildings)if((left+right)/2>=l&&(left+right)/2<r)tile.dc.buildings.push([id,rect(left,top,right,bottom)]);
- for(const [x,z] of [[-2860,-3510],[-2840,-3490],[-2740,-3360],[-2860,-3360],[-2720,-3490]])if(x>=l&&x<r)tile.osm.props.push(['traffic_signals',x,z]);
+ for(const walk of downtownCrosswalks)clipped('crosswalk',...walk);
+ for(const [id,left,top,right,bottom] of buildings)if(tileKey((left+right)/2,(top+bottom)/2)===key)tile.dc.buildings.push([id,rect(left,top,right,bottom)]);
+ for(const x of [seventh-10,sixth+10])for(const z of [hStreet+10,fStreet-10])if(tileKey(x,z)===key)tile.osm.props.push(['traffic_signals',x,z]);
  return tile;
 }

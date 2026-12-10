@@ -8,6 +8,6 @@ export const geographicAnchors=Object.freeze({
  'lincoln-memorial':{latitude:38.889321,longitude:-77.050166,source:'https://www.recreation.gov/camping/gateways/13957',quality:'published GPS'},
  'reflecting-pool':{latitude:38.88936,longitude:-77.04466,source:'https://mapcarta.com/W990979896',quality:'mapped water center'},
  'national-mall':{latitude:38.89,longitude:-77.02361,source:'https://en.wikipedia.org/wiki/National_Mall',quality:'approximate park reference'},
- 'friendship-archway':{latitude:38.89982,longitude:-77.021692,source:'https://en.wikipedia.org/wiki/Friendship_Archway',quality:'mapped landmark; pending geometry correction'},
- 'capital-one-arena':{latitude:38.89806,longitude:-77.02083,source:'https://en.wikipedia.org/wiki/Capital_One_Arena',quality:'mapped venue; pending geometry correction'}
+ 'friendship-archway':{latitude:38.89982,longitude:-77.02165,source:'https://mapcarta.com/W48041375',quality:'OSM mapped center, way 48041375'},
+ 'capital-one-arena':{latitude:38.89809,longitude:-77.02094,source:'https://mapcarta.com/W48041466',quality:'OSM mapped center, way 48041466'}
 });

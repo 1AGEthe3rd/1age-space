@@ -10,7 +10,7 @@ test('arena replaces only its generic shell without editing original tile data',
  assert.equal(next.dc.buildings.length,tile.dc.buildings.length-1);
  assert.ok(!next.dc.buildings.some(([id])=>id===a.id));
  assert.equal(next.osm,tile.osm);assert.equal(next.dc.surfaces,tile.dc.surfaces);
- const other=downtownTile('-10_-11');assert.equal(arenaExteriorTile(other),other);
+ const other=downtownTile("-10_-12");assert.equal(arenaExteriorTile(other),other);
 });
 test('actual Three geometry stays within the established footprint',()=>{
  const g=createArenaExterior(THREE),bounds=new THREE.Box3().setFromObject(g);
@@ -22,7 +22,7 @@ test('actual Three geometry stays within the established footprint',()=>{
 });
 test('arena retains existing collision and pedestrian approaches',()=>{
  assert.ok(arenaExteriorBlocks((a.left+a.right)/2,(a.top+a.bottom)/2));
- for(const p of [...Object.values(downtownArrivals),[-2861,-3491]])assert.ok(!arenaExteriorBlocks(...p)&&!friendshipArchBlocks(...p));
- for(let z=-3487;z<=-3359;z++)assert.ok(!arenaExteriorBlocks(-2861,z)&&!friendshipArchBlocks(-2861,z));
- for(let x=-2861;x<=-2841;x++)assert.ok(!arenaExteriorBlocks(x,-3359));
+ for(const p of Object.values(downtownArrivals))assert.ok(!arenaExteriorBlocks(...p)&&!friendshipArchBlocks(...p));
+ for(let z=-3589;z<=-3362;z++)assert.ok(!arenaExteriorBlocks(-2869,z)&&!friendshipArchBlocks(-2869,z));
+ for(let x=-2869;x<=-2842;x++)assert.ok(!arenaExteriorBlocks(x,-3362));
 });

@@ -1,6 +1,7 @@
 // Original simplified exterior; dimensions from public DC historic context.
 // Local placement follows the existing schematic H Street, not a survey.
-export const friendshipArch=Object.freeze({tile:'-9_-11',x:-2839.5,z:-3500,width:22.86,height:14.33,postOffset:9.5,baseWidth:1.5});
+import {archX,hStreet,tileKey} from './downtown-geography.mjs';
+export const friendshipArch=Object.freeze({tile:tileKey(archX,hStreet),x:archX,z:hStreet,width:22.86,height:14.33,postOffset:9.5,baseWidth:1.5});
 export function friendshipArchBlocks(x,z){
  const a=friendshipArch,half=a.baseWidth/2+.25;
  return Math.abs(x-a.x)<=half&&[-1,1].some(s=>Math.abs(z-a.z-s*a.postOffset)<=half);

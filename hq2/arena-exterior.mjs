@@ -1,7 +1,8 @@
 // Original arena exterior for the existing schematic Gallery Place block.
 // Retain the established footprint, street arrivals and separate arena interior.
 // All facade dimensions and materials are provisional, not a survey.
-export const arenaExterior=Object.freeze({id:'dc0001-preview-arena',tile:'-9_-11',left:-2838,right:-2742,top:-3456,bottom:-3362,height:25.5});
+import {arenaX,arenaZ,arenaFootprint,tileKey} from './downtown-geography.mjs';
+export const arenaExterior=Object.freeze({id:'dc0001-preview-arena',tile:tileKey(arenaX,arenaZ),left:arenaFootprint[0],right:arenaFootprint[2],top:arenaFootprint[1],bottom:arenaFootprint[3],height:25.5});
 export function arenaExteriorBlocks(x,z){
  const a=arenaExterior;
  return x>=a.left&&x<=a.right&&z>=a.top&&z<=a.bottom;
