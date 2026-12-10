@@ -1,3 +1,4 @@
+import {mountPortlandTraffic} from './portland/street-traffic.mjs';
 import {createAnimalWildlife} from './portland/animal-wildlife.mjs';
 import {javanReviewViews} from './portland/javan-visuals.mjs';
 import {demoFleet} from './portland/demo-fleet.mjs';
@@ -181,6 +182,7 @@ function renderDistrict() {
   applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
+  const streetTraffic=!interior&&!preview?mountPortlandTraffic(THREE,scene,search,document.querySelector('header > div')):null;
   const wildlife=!interior && !preview && search.get('animals')==='1' ? createAnimalWildlife(scene,{origin:{x:0,z:-24}}) : null;
   const keys = new Set();
   const canvas = renderer.domElement;
@@ -279,6 +281,7 @@ function renderDistrict() {
     };
     signals?.(now/1000);
     wildlife?.tick(now/1000);
+    streetTraffic?.tick(dt);
     if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
