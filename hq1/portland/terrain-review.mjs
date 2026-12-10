@@ -16,14 +16,23 @@ export function sampleGrid(area){
  const points=[];for(let j=0;j<rows;j++)for(let i=0;i<columns;i++)points.push([west+(east-west)*i/(columns-1),north-(north-south)*j/(rows-1)]);
  return points;
 }
+async function getSamples(fetchImpl,part){
+ const params=new URLSearchParams({f:'json',geometryType:'esriGeometryMultipoint',geometry:JSON.stringify({points:part,spatialReference:{wkid:3857}}),returnFirstValueOnly:'true',interpolation:'RSP_BilinearInterpolation',outFields:'VerticalDatum,Dataset_ID'});
+ // ArcGIS supports GET. Prefer POST for compatibility, then bounded GET fallback
+ // for gateway/network failures. Never retry semantic errors or invent data.
+ let r;
+ try{r=await fetchImpl(elevationSource,{method:'POST',body:params,signal:AbortSignal.timeout(20000)});}catch{}
+ if(!r||[429,500,502,503,504].includes(r.status)){
+  r=await fetchImpl(elevationSource+'?'+params.toString(),{method:'GET',signal:AbortSignal.timeout(20000)});
+ }
+ if(!r.ok)throw Error('Terrain HTTP '+r.status);
+ return r.json();
+}
 export async function fetchTerrain(area,{fetchImpl=globalThis.fetch}={}){
  const points=sampleGrid(area),xy=points.map(merc),values=[];
- for(let start=0;start<xy.length;start+=80){
-  const part=xy.slice(start,start+80);
-  const params=new URLSearchParams({f:'json',geometryType:'esriGeometryMultipoint',geometry:JSON.stringify({points:part,spatialReference:{wkid:3857}}),returnFirstValueOnly:'true',interpolation:'RSP_BilinearInterpolation',outFields:'VerticalDatum,Dataset_ID'});
-  const r=await fetchImpl(elevationSource,{method:'POST',body:params,signal:AbortSignal.timeout(45000)});
-  if(!r.ok)throw Error('Terrain HTTP '+r.status);
-  const d=await r.json();if(d.error||!Array.isArray(d.samples)||d.samples.length!==part.length)throw Error('Incomplete terrain sample response');
+ for(let start=0;start<xy.length;start+=20){
+  const part=xy.slice(start,start+20);
+  const d=await getSamples(fetchImpl,part);if(d.error||!Array.isArray(d.samples)||d.samples.length!==part.length)throw Error('Incomplete terrain sample response');
   const used=new Set();
   for(const p of part){
    const matches=d.samples.map((s,i)=>({s,i})).filter(({s})=>Number.isFinite(s.location?.x)&&Number.isFinite(s.location?.y)&&Math.hypot(p[0]-s.location.x,p[1]-s.location.y)<1);
@@ -43,6 +52,7 @@ export function terrainMesh(grid){
  return {positions,indices};
 }
 export async function buildTerrainReview(options={}){
- const grids=[];for(const area of terrainAreas)grids.push(await fetchTerrain(area,options));
- return {type:'HQ1TerrainReview',version:1,projection:'EPSG:32610',origin:[...origin],source:elevationSource,retrievedAt:new Date().toISOString(),grids,reviewOnly:true,limitations:['Coarse source samples, interpolated triangles; not a survey or continuous high-resolution terrain','Bare earth excludes bridge decks, roads and buildings; no bridge elevations or mountain visibility inferred','Mountain grids are separate source patches, not a continuous regional horizon']};
+ const grids=[],unavailable=[];for(const area of terrainAreas){try{grids.push(await fetchTerrain(area,options));}catch(err){unavailable.push({id:area.id,reason:err.message});}}
+ if(!grids.length)throw Error('All terrain patches unavailable: '+unavailable.map(x=>x.id+' '+x.reason).join('; '));
+ return {type:'HQ1TerrainReview',version:1,projection:'EPSG:32610',origin:[...origin],source:elevationSource,retrievedAt:new Date().toISOString(),grids,unavailable,reviewOnly:true,limitations:['Coarse source samples, interpolated triangles; not a survey or continuous high-resolution terrain','Bare earth excludes bridge decks, roads and buildings; no bridge elevations or mountain visibility inferred','Mountain grids are separate source patches, not a continuous regional horizon']};
 }
