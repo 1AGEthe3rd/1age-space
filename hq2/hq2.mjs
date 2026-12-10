@@ -11,6 +11,7 @@ import {createTreasuryInterior} from './treasury-interior.mjs';
 import {harborSuites,harborZone} from './harbor-model.mjs';
 import {createHarborScene} from './harbor-scene.mjs';
 import {harborReference,harborLinks} from './harbor-geography.mjs';
+import {bridgeSuite,createWilsonBridge} from './wilson-bridge.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
@@ -313,7 +314,7 @@ function enterSuite(suite,{fromMetro=false}={}) {
   if(indoor&&!(fromMetro&&indoor===metro))return;
   if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -423,6 +424,7 @@ function showPlace(row) {
     if(row.id==='oneage-treasury')label('button','Enter virtual Treasury',body).onclick=()=>enterSuite(treasurySuite);
     if(['national-harbor','harbor-waterfront','harbor-capital-wheel'].includes(row.id))label('button','Enter waterfront preview',body).onclick=()=>enterSuite(harborSuites.waterfront);
     if(row.id==='old-town-alexandria')label('button','Enter Old Town waterfront preview',body).onclick=()=>enterSuite(harborSuites.alexandria);
+    if(row.id==='woodrow-wilson-bridge')label('button','Walk virtual bridge trail',body).onclick=()=>enterSuite(bridgeSuite);
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
@@ -635,6 +637,7 @@ function frame(now) {
   if(downtownLighting){downtownLighting.group.visible=!indoor&&inDowntown(camera.position.x,camera.position.z);downtownLighting.update(daylight.intensity);}
   wildlife?.update(dt,camera.position,{active:!indoor&&inMall(camera.position.x,camera.position.z),raining:weatherTick.isRaining(),daylight:daylight.intensity,clear:(x,z)=>surface(x,z)!==null,water:(x,z)=>poolContains(x,z,.5)&&tiles.has(tileId(x,z))});
   skyMesh.position.copy(camera.position);
+  indoor?.trafficTick?.();
   updateWater(now/1000);
   renderer.render(indoor?.scene||scene,camera);
 }

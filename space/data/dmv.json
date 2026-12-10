@@ -775,7 +775,7 @@
       "name": "Woodrow Wilson Bridge",
       "kind": "bridge",
       "source": "wilson-bridge",
-      "statusNote": "Planned I-95/I-495 road and trail connection, not drivable yet. Regional geographic reference recorded; continuous 3D geography is not yet available.",
+      "statusNote": "Independent walkable trail preview. Highway exit signs and live-traffic-ready board included; data connection, shoreline, surveyed placement and driving pending.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia"
     },
