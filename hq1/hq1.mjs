@@ -1,3 +1,5 @@
+import {createWorldMap} from '../world/gameplay/world-map.mjs';
+import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
 import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
 import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
 import {mountPortlandTraffic} from './portland/street-traffic.mjs';
@@ -79,10 +81,10 @@ function renderDistrict() {
   const boxBatches = new Map();
   const unit = new THREE.BoxGeometry(1, 1, 1);
   const surfaceMaterial = streetscapeMaterials();
-  const roadMaterials = new Set();
+  const roadMaterials = new Set(),mapRoadMaterials=new Set(),mapRoads=[],mapFootprints=[];
   const material = (kind,...args) => {
     const value=surfaceMaterial(kind,...args);
-    if(kind==='asphalt')roadMaterials.add(value);
+    if(kind==='asphalt'){roadMaterials.add(value);if(args[0]==='#494b48')mapRoadMaterials.add(value);}
     return value;
   };
   let interiorDoor, signals, activities;
@@ -97,6 +99,7 @@ function renderDistrict() {
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, d);
     parent.add(mesh);
+    if(!preview&&!interior&&parent===scene&&mapRoadMaterials.has(paint)&&h<=.06&&w>=3&&d>=3)mapRoads.push(sceneRoad(x,z,w,d));
     if (!unbatched) {
       if (!boxBatches.has(paint)) boxBatches.set(paint, []);
       boxBatches.get(paint).push(mesh);
@@ -164,7 +167,7 @@ function renderDistrict() {
         const door = buildFacade(builder, building);
         if (building.id) doorTargets.set(building.id, [door]);
       }
-      blockers.push(buildingFootprint(building));
+      const footprint=buildingFootprint(building);blockers.push(footprint);mapFootprints.push(footprint);
     }
     const loader = new THREE.TextureLoader();
     const logo = loader.load('../assets/1age-logo.svg', () => {
@@ -205,9 +208,19 @@ function renderDistrict() {
   const venueTransition=createVenueTransition({enabled:()=>cinematic,reducedMotion:()=>motion.matches,
     navigate:url=>location.assign(url),reset:resetEntranceInput,
     cover:opacity=>{overlay.hidden=opacity<=0;overlay.style.opacity=String(opacity);overlay.style.pointerEvents=opacity>0?'auto':'none';}});
+  let worldMap=null;
+  if(!interior&&!preview){
+    const button=document.createElement('button');button.id='hq1-map';button.type='button';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
+    worldMap=createWorldMap({button,title:'HQ1 · Soul District',credit:'Playable local scene · compressed, not surveyed geography',getStatus:()=> 'Scene distance only · no GPS routing',initialScale:1.15,onInput:()=>{keys.clear();touch=null;}});
+    worldMap.setLayer('hq1-playable',portlandMapLayer(mapRoads,mapFootprints));
+    const header=document.querySelector('header');const measure=()=>document.body.style.setProperty('--hq1-header-bottom',Math.ceil(header.getBoundingClientRect().bottom)+'px');
+    new ResizeObserver(measure).observe(header);measure();
+    worldMap.updatePose(portlandPlayerPose(null,camera.position,yaw));
+  }
+  function updateMap(now){worldMap?.updatePose(portlandPlayerPose(activities?.mapVehiclePose(),camera.position,yaw),now);}
   const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
   function localDestination(url){return localVenueDestination(url,location.href,localPrefs);}
-  function navigateVenue(url){return venueTransition.begin(localDestination(url));}
+  function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
   if(cinematic&&(interior||search.has('return')))venueTransition.reveal();
   // BFCache restoration must not leave the previous page covered or controls locked.
   addEventListener('pageshow',event=>{if(event.persisted)venueTransition.cancel();});
@@ -234,6 +247,11 @@ function renderDistrict() {
   function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
     if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
+    if(worldMap&&!event.repeat&&!document.querySelector('dialog[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable=true]')){
+      if(event.code==='KeyG'){event.preventDefault();worldMap.setOpen(!worldMap.open);return;}
+      if(event.code==='Escape'&&worldMap.open){event.preventDefault();worldMap.setOpen(false);return;}
+    }
+    if(event.target.closest?.('.world-map-panel,.world-map-toggle')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(event.code))return;
     if (document.querySelector('dialog[open]')) return;
     keys.add(event.code);
     if (!event.repeat) activities?.toggle(event.code);
@@ -319,7 +337,7 @@ function renderDistrict() {
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      current=null;entry.hidden=true;updateWeather();renderer.render(scene,camera);return;
+      current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
@@ -351,7 +369,7 @@ function renderDistrict() {
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
-    updateWeather();renderer.render(scene,camera);
+    updateMap(now);updateWeather();renderer.render(scene,camera);
   });
 }
 

@@ -92,6 +92,7 @@ export function createActivities(scene,camera,clear,{cinematic=false}={}) {
     interact(){if(transition.active||releaseGate)return true;if(driving||near){activate();return true;}return false;},
     toggle,
     isCockpit(){return driving&&view===2;},
+    mapVehiclePose(){return driving?{x:car.x,z:car.z,heading:car.heading}:null;},
     clearWalk(x,z){return vehicleWalkable(fleet,x,z);},
     takeExitYaw(){const value=lastExitYaw;lastExitYaw=null;return value;},
     frame(dt,keys,controls,pad,edges,seconds,wet=false){
