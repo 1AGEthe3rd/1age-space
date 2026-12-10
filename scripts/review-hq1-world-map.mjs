@@ -58,8 +58,9 @@ try{
    const beforeDrive=(await pose()).slice(0,2).map(Number);
    await page.keyboard.down('w');
    try{await page.waitForFunction(([x,z])=>{const d=document.querySelector('#hq1-map-panel canvas').dataset;return Math.hypot(+d.playerX-x,+d.playerZ-z)>.2;},beforeDrive,{timeout:15000});}finally{await page.keyboard.up('w');}
-   await page.keyboard.down('s');try{await page.waitForTimeout(1500);}finally{await page.keyboard.up('s');}
-   await page.waitForTimeout(1500);
+   // Both pedals apply braking without engaging automatic reverse.
+   await page.keyboard.down('w');await page.keyboard.down('s');
+   try{await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.getAttribute('aria-label')==='Exit vehicle'&&!b.disabled),undefined,{timeout:15000});}finally{await page.keyboard.up('w');await page.keyboard.up('s');}
    await act(toggle);await act(page.getByRole('button',{name:'Exit vehicle',exact:true}));
    await page.waitForFunction(()=>!document.body.classList.contains('hq1-driving')&&document.querySelector('[data-hq1-vehicle-transition]')?.hidden);
    await page.goto(base+'/hq1/?inside=hq1-alberta-workroom',{waitUntil:'domcontentloaded'});await page.locator('#district canvas').waitFor({state:'visible'});assert.equal(await toggle.count(),0);
