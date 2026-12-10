@@ -1,3 +1,4 @@
+import {growingPlaces} from './growing-places.mjs';
 import {transitLinks} from './transit-data.mjs';
 import {mlkAutoSales,mlkVehicleReferences} from '../../world/mlk-auto-sales.mjs';
 import {mountSportsSection} from '../../world/media/sports-ui.mjs';
@@ -12,7 +13,7 @@ export function mountMerchantPlaces(){
   const make=(tag,value,parent)=>{const el=document.createElement(tag);el.textContent=value;parent.append(el);return el;};
   make('h2','Places',dialog);
   const close=make('button','Close',dialog);close.type='button';close.onclick=()=>dialog.close();
-  const input=make('input','',dialog);input.type='search';input.placeholder='Search HQ1 businesses';input.setAttribute('aria-label','Search HQ1 businesses');
+  const input=make('input','',dialog);input.type='search';input.placeholder='Search Portland places, addresses or categories';input.setAttribute('aria-label','Search Portland places');
   const list=make('section','',dialog);
   const link=(title,href,parent)=>{const a=make('a',title,parent);a.href=href;return a;};
   function render(){
@@ -31,6 +32,17 @@ export function mountMerchantPlaces(){
         const details=make('details','',item);make('summary','Dated vehicle references',details);
         make('p','Reviewed '+mlkAutoSales.reviewedDate+'; verify price and availability with dealer. Virtual fleet not built.',details);
         for(const row of mlkVehicleReferences)make('p',row.name+' · '+row.priceUSD.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),details);
+      }
+    }
+    const growing=growingPlaces(input.value);
+    if(growing.length){
+      const group=make('section','',list);make('h2','Growing Portland · NE MLK corridor',group);
+      make('p','Existing directory candidates, checked November 28, 2026. Construction status describes the virtual world, not real vacancy or operating status.',group);
+      for(const p of growing){
+        const item=make('article','',group);make('h3',p.name,item);make('p',p.address+' · '+p.category,item);
+        make('p',p.stage==='concept-shell'?'Concept shell available — not yet placed in HQ1':'Indexed — virtual construction pending',item);
+        if(p.stage==='concept-shell')link('Explore 3D concept','portland/place-concept.html?id='+encodeURIComponent(p.id),item);
+        if(p.source)link('Source / listing',p.source,item);
       }
     }
     const transit=transitLinks(input.value);if(transit.length){const group=make('section','',list);make('h2','Transportation',group);for(const t of transit){const row=make('article','',group);make('h3',t.name,row);make('p',t.description,row);link('Visit',t.url,row);}}
