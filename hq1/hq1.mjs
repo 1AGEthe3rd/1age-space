@@ -26,6 +26,7 @@ import { approachAt, arrivalFor, interiorFor, neighborhood, returnToVenue, venue
 import { buildFacade, buildStreet, buildWorkroom, buildingFootprint, districtBounds, neighboringBuildings, streetscapeMaterials } from './streetscape.mjs';
 
 import { buildNorthLeftChefSite } from './northleftchef-site.mjs';
+import { NNB_VENUE, besutoTravelState, besutoFromHQ1, isTravelReview } from './besuto-travel.mjs';
 import { applyHQ1VisualQuality } from './visual-quality.mjs';
 
 const host = document.querySelector('#district');
@@ -46,6 +47,20 @@ function renderDistrict() {
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
   const camera = new THREE.PerspectiveCamera(64, 1, .1, 130);
+  const travelState = besutoTravelState(search);
+  const playingBesuto = search.get('avatar') === 'besuto' && !preview;
+  let besuto, travelling = false;
+  const transition = document.querySelector('#venue-transition');
+  function carryInside(url) {
+    if (playingBesuto) {
+      url.searchParams.set('avatar','besuto');
+      url.searchParams.set('headwear',travelState.headwear);
+      url.searchParams.set('lookSensitivity',travelState.lookSensitivity);
+      if (isTravelReview(location)) url.searchParams.set('travelReview','1');
+    }
+    return url.search;
+  }
+  addEventListener('pageshow', () => { travelling=false; transition.hidden=true; });
   const start = interior ? { x:0, z:4.9, heading:0 } : (Object.hasOwn(stops,search.get('stop')) && !search.has('return') ? stops[search.get('stop')] : arrivalFor(search));
   camera.position.set(start.x, 1.75, start.z);
   let yaw = start.heading, pitch = 0;
@@ -136,7 +151,7 @@ function renderDistrict() {
   if (interior) {
     interiorDoor = interior.destination.interior==='javan' ? buildJavanInterior(builder,blockers) : interior.destination.interior==='nlc-radio' ? buildOpenhausRadioRoom(builder,blockers) : interior.destination.interior==='urban-merch' ? buildUrbanKingdomRoom(builder,blockers) : buildWorkroom(builder);
     document.querySelector('h1').textContent = interior.name;
-    document.querySelector('header a').href = returnToVenue(interior);
+    document.querySelector('header a').href = carryInside(new URL(returnToVenue(interior),location.href));
     document.querySelector('header a').textContent = 'Return to HQ1';
   } else {
     buildStreet(builder);
@@ -178,9 +193,26 @@ function renderDistrict() {
   sun.position.set(18,14,11);
   scene.add(sun);
   applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
+  if (playingBesuto) {
+    import('./besuto-player.mjs').then(({addBesutoPlayer})=>addBesutoPlayer(THREE,scene,travelState,start.heading))
+      .then(player=>{besuto=player;})
+      .catch(error=>{hint.textContent=error.message;hint.style.display='';});
+  }
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
   const keys = new Set();
+  const runButton=document.querySelector('#besuto-run');
+  let touchRun=false;
+  if (playingBesuto) {
+    document.body.classList.add('besuto-travel');
+    runButton.addEventListener('pointerdown',event=>{
+      runButton.setPointerCapture(event.pointerId);
+      touchRun=true;
+    });
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+      runButton.addEventListener(event,()=>{touchRun=false;});
+    }
+  }
   const canvas = renderer.domElement;
   let touch = null;
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
@@ -194,12 +226,22 @@ function renderDistrict() {
     }
   }
   function destination(venue) {
-    if (interior) return returnToVenue(interior);
+    if (interior) return carryInside(new URL(returnToVenue(interior),location.href));
+    if (venue.id===NNB_VENUE) return besutoFromHQ1(location,travelState);
     const url = new URL(venueUrl(venue,currentDoor?.id));
-    return venue.destination.interior ? url.search : url.href;
+    return venue.destination.interior ? carryInside(url) : url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if (activities?.interact()) return; if (current) location.assign(destination(current)); }
+  function useEntrance() {
+    if (travelling || activities?.interact() || !current) return;
+    const url=destination(current);
+    if (current.id!==NNB_VENUE) {location.assign(url);return;}
+    travelling=true;transition.hidden=false;keys.clear();
+    setTimeout(()=>location.assign(url),matchMedia('(prefers-reduced-motion: reduce)').matches?0:150);
+  }
+  entry.addEventListener('click',event=>{
+    if(current?.id===NNB_VENUE){event.preventDefault();useEntrance();}
+  });
   addEventListener('keydown', event => {
     if (event.target.closest?.('#oneage-controller')) return;
     if (document.querySelector('dialog[open]')) return;
@@ -209,7 +251,7 @@ function renderDistrict() {
   });
   addEventListener('keyup', event => keys.delete(event.code));
   addEventListener('gamepaddisconnected', () => gamepad.reset());
-  addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
+  addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; touchRun=false; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
     if (preview || touch || event.button !== 0) return;
@@ -231,7 +273,7 @@ function renderDistrict() {
     const targets = current && (interior ? [interiorDoor] : doorTargets.get(current.id));
     if (!click || !targets) return;
     const rect = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(2*(event.clientX-rect.left)/rect.width-1, 1-2*(event.clientY-rect.top)/rect.height),camera);
+    ray.setFromCamera(new THREE.Vector2(2*(event.clientX-rect.left)/rect.width-1, 1-2*(event.clientY-rect.top)/rect.height),besuto?.camera??camera);
     if (ray.intersectObjects(targets).length) useEntrance();
   });
   function resize() {
@@ -276,23 +318,24 @@ function renderDistrict() {
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
-    if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
+    if(document.querySelector('.merchant-places[open]')||travelling){keys.clear();renderer.render(scene,besuto?.camera??camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      current=null;entry.hidden=true;updateWeather();renderer.render(scene,camera);return;
+      besuto?.hide();current=null;entry.hidden=true;updateWeather();renderer.render(scene,camera);return;
     }
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
-    const d = 5.8 * dt / Math.max(1, Math.hypot(x,z));
+    const d = (playingBesuto && (keys.has('ShiftLeft')||keys.has('ShiftRight')||pad.buttons[10]||touchRun) ? 7 : playingBesuto ? 3.5 : 5.8) * dt / Math.max(1, Math.hypot(x,z));
+    const oldX=camera.position.x, oldZ=camera.position.z;
     const bounds = interior ? roomBounds : districtBounds;
     const nextX = THREE.MathUtils.clamp(camera.position.x+(Math.cos(yaw)*x + Math.sin(yaw)*z)*d,bounds.minX,bounds.maxX);
     const nextZ = THREE.MathUtils.clamp(camera.position.z+(-Math.sin(yaw)*x + Math.cos(yaw)*z)*d,bounds.minZ,bounds.maxZ);
     if (clear(nextX,camera.position.z)&&(activities?.clearWalk(nextX,camera.position.z)??true)) camera.position.x = nextX;
     if (clear(camera.position.x,nextZ)&&(activities?.clearWalk(camera.position.x,nextZ)??true)) camera.position.z = nextZ;
-    yaw -= controls.look.x * dt * 1.65;
-    pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3, -.75,.75);
+    yaw -= controls.look.x * dt * 1.65 * (playingBesuto?travelState.lookSensitivity:1);
+    pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3 * (playingBesuto?travelState.lookSensitivity:1), -.75,.75);
     camera.rotation.set(pitch,yaw,0,'YXZ');
     const nearby = interior
       ? (Math.hypot(camera.position.x,camera.position.z-6.45) < 2.2 ? { venue:interior } : null)
@@ -311,7 +354,12 @@ function renderDistrict() {
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
-    updateWeather();renderer.render(scene,camera);
+    besuto?.follow(camera,yaw,pitch,camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
+    if (isTravelReview(location)) window.hq1TravelReview={
+      x:camera.position.x,z:camera.position.z,outfit:travelState.headwear,
+      besuto:!!besuto,venue:current?.id,
+    };
+    updateWeather();renderer.render(scene,besuto?.camera??camera);
   });
 }
 
