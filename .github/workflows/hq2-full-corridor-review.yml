@@ -1,0 +1,44 @@
+name: HQ2 full civilian corridor review package
+on:
+  push:
+    branches: [build/hq2-growing-world-001-20261210]
+    paths: ['scripts/compose_corridor_review.py','scripts/test_compose_corridor_review.py','.github/workflows/hq2-full-corridor-review.yml','hq2/property-review/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/test_compose_corridor_review.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: civilian-corridor-review
+          run-id: 48625804915
+          github-token: ${{ github.token }}
+          path: review-input/properties
+      - uses: actions/download-artifact@v4
+        with:
+          name: regional-highways-review
+          run-id: 48624160785
+          github-token: ${{ github.token }}
+          path: review-input/highways
+      - run: |
+          mkdir -p review-package/hq2/property-review review-package/hq2/region-review review-package/space/shared
+          cp hq2/property-review/{index.html,review.mjs,buildings.mjs} review-package/hq2/property-review/
+          cp hq2/region-review/road-mesh.mjs review-package/hq2/region-review/
+          cp space/shared/three.module.js review-package/space/shared/
+          python scripts/compose_corridor_review.py --properties review-input/properties --highways review-input/highways --output review-package/hq2/property-review
+          printf '%s\n' 'Review only. Serve this folder with python -m http.server, then open /hq2/property-review/. No deployment, driving, or real property listings.' > review-package/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq2-full-civilian-corridor-review
+          path: review-package/
+          retention-days: 7
