@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {combineNeighborhood,bounds} from '../hq1/portland/neighborhood-integration.mjs';
+import {origin} from '../hq1/portland/residential-geography.mjs';
+import {lonLatToUtm10N} from '../hq1/roads/portland/coordinate-transform.mjs';
+const o=lonLatToUtm10N(...origin),x=(bounds.minX+bounds.maxX)/2,z=(bounds.minZ+bounds.maxZ)/2;
+const ring=[[x,z],[x+2,z],[x+2,z+2],[x,z]];
+const buildings={type:'HQ1ResidentialGeography',version:1,reviewOnly:true,projection:'EPSG:32610',origin,buildings:[{id:'fixture',status:'status-unverified',heightMeters:null,polygons:[[ring]]}]};
+const roads={type:'HQ1StreetscapePreview',version:1,reviewOnly:true,drivable:false,metricCrs:'EPSG:32610',originLonLat:origin,originUtm:[o.x,o.y],roads:[{strips:[{positions:[x,0,z,x+1,0,z,x,0,z+3,x+1,0,z+3],indices:[0,2,1,1,2,3]}]}],referenceLines:[{layer:'streetSurface',paths:[[[x,z],[x,z+3]],[[100000,100000],[100001,100001]]]}],sidewalkRings:[],ramps:[]};
+test('combines same origin and keeps unknown status and unresolved height',()=>{const result=combineNeighborhood(buildings,roads);assert.equal(result.summary.buildings,1);assert.equal(result.summary.unknownStatus,1);assert.equal(result.summary.withSourceHeight,0);assert.equal(result.summary.roadStrips,1);assert.equal(result.referenceLines[0].paths.length,1);assert.equal(result.drivable,false);});
+test('rejects mismatches and empty data rather than success',()=>{assert.throws(()=>combineNeighborhood({...buildings,origin:[0,0]},roads));assert.throws(()=>combineNeighborhood(buildings,{...roads,originUtm:[0,0]}));assert.throws(()=>combineNeighborhood({...buildings,buildings:[]},roads));assert.throws(()=>combineNeighborhood(buildings,{...roads,referenceLines:[]}));});
