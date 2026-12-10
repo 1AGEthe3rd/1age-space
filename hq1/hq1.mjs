@@ -33,6 +33,7 @@ import { buildFacade, buildStreet, buildWorkroom, buildingFootprint, districtBou
 
 import { buildNorthLeftChefSite } from './northleftchef-site.mjs';
 import { applyHQ1VisualQuality } from './visual-quality.mjs';
+import { NNB_VENUE, besutoTravelState, besutoFromHQ1, isTravelReview } from './besuto-travel.mjs';
 
 const host = document.querySelector('#district');
 const hint = document.querySelector('#guidance');
@@ -55,6 +56,20 @@ function renderDistrict() {
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
   const camera = new THREE.PerspectiveCamera(64, 1, .1, 130);
+  const playingBesuto=search.get('avatar')==='besuto'&&!preview;
+  const travelState=besutoTravelState(search);
+  let besuto=null;
+  let walkingRenderCamera=camera;
+  const carryBesuto=value=>{
+    if(!playingBesuto)return value;
+    const url=new URL(value,location.href);
+    if(url.origin!==location.origin||url.pathname!==location.pathname)return value;
+    url.searchParams.set('avatar','besuto');
+    url.searchParams.set('headwear',travelState.headwear);
+    url.searchParams.set('lookSensitivity',travelState.lookSensitivity);
+    if(isTravelReview(location))url.searchParams.set('travelReview','1');
+    return url.pathname+url.search+url.hash;
+  };
   const start = interior ? { x:0, z:4.9, heading:0 } : (Object.hasOwn(stops,search.get('stop')) && !search.has('return') ? stops[search.get('stop')] : arrivalFor(search));
   camera.position.set(start.x, 1.75, start.z);
   let yaw = start.heading, pitch = 0;
@@ -188,6 +203,11 @@ function renderDistrict() {
   sun.position.set(18,14,11);
   scene.add(sun);
   applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
+  if(playingBesuto){
+    import('./besuto-player.mjs').then(({addBesutoPlayer})=>addBesutoPlayer(THREE,scene,travelState,start.heading))
+      .then(player=>{besuto=player;})
+      .catch(error=>{hint.textContent='Besuto outfit unavailable: '+error.message;hint.style.display='';});
+  }
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
   const streetTraffic=!interior&&!preview?mountPortlandTraffic(THREE,scene,search,document.querySelector('header > div')):null;
@@ -219,7 +239,7 @@ function renderDistrict() {
   }
   function updateMap(now){worldMap?.updatePose(portlandPlayerPose(activities?.mapVehiclePose(),camera.position,yaw),now);}
   const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
-  function localDestination(url){return localVenueDestination(url,location.href,localPrefs);}
+  function localDestination(url){return carryBesuto(localVenueDestination(url,location.href,localPrefs));}
   function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
   if(cinematic&&(interior||search.has('return')))venueTransition.reveal();
   // BFCache restoration must not leave the previous page covered or controls locked.
@@ -240,6 +260,7 @@ function renderDistrict() {
   }
   function destination(venue) {
     if(interior)return localDestination(returnToVenue(interior));
+    if(venue.id===NNB_VENUE)return besutoFromHQ1(location,travelState);
     const url=new URL(venueUrl(venue,currentDoor?.id));
     return venue.destination.interior?localDestination(url.search):url.href;
   }
@@ -271,8 +292,8 @@ function renderDistrict() {
     walkCinema?.manualLook();
     touch.distance += Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
     if(!activities?.manualCameraLook(event.clientX-touch.x,event.clientY-touch.y)){
-      yaw -= (event.clientX - touch.x) * .004;
-      pitch -= (event.clientY - touch.y) * .004;
+      yaw -= (event.clientX - touch.x) * .004*(playingBesuto?travelState.lookSensitivity:1);
+      pitch -= (event.clientY - touch.y) * .004*(playingBesuto?travelState.lookSensitivity:1);
     }
     touch.x = event.clientX;
     touch.y = event.clientY;
@@ -284,7 +305,7 @@ function renderDistrict() {
     const targets = current && (interior ? [interiorDoor] : doorTargets.get(current.id));
     if (!click || !targets) return;
     const rect = canvas.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(2*(event.clientX-rect.left)/rect.width-1, 1-2*(event.clientY-rect.top)/rect.height),camera);
+    ray.setFromCamera(new THREE.Vector2(2*(event.clientX-rect.left)/rect.width-1, 1-2*(event.clientY-rect.top)/rect.height),walkingRenderCamera);
     if (ray.intersectObjects(targets).length) useEntrance();
   });
   function resize() {
@@ -321,7 +342,7 @@ function renderDistrict() {
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
-    if(venueTransition.active){venueTransition.tick(dt);renderer.render(scene,camera);return;}
+    if(venueTransition.active){venueTransition.tick(dt);renderer.render(scene,walkingRenderCamera);return;}
     const pads=readGamepads();
     const pad=gamepad.sample(pads,document.hasFocus() && !document.hidden);
     const updateWeather=()=>{
@@ -332,23 +353,29 @@ function renderDistrict() {
     signals?.(now/1000);
     wildlife?.tick(now/1000);
     streetTraffic?.tick(dt);
-    if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
+    if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,walkingRenderCamera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
+      besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
-    const d = 5.8 * dt / Math.max(1, Math.hypot(x,z));
+    const strength=Math.min(1,Math.hypot(x,z));
+    const analog=THREE.MathUtils.clamp((strength-.62)/.38,0,1);
+    const hasKey=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].some(key=>keys.has(key));
+    const speed=playingBesuto?(hasKey?(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.51:1.52)*strength:
+      1.52*Math.min(1,strength/.62)+2.99*analog*analog*(3-2*analog)):5.8*strength;
+    const d = speed*dt/Math.max(.0001,Math.hypot(x,z));
+    const oldX=camera.position.x,oldZ=camera.position.z;
     const bounds = interior ? roomBounds : districtBounds;
     const nextX = THREE.MathUtils.clamp(camera.position.x+(Math.cos(yaw)*x + Math.sin(yaw)*z)*d,bounds.minX,bounds.maxX);
     const nextZ = THREE.MathUtils.clamp(camera.position.z+(-Math.sin(yaw)*x + Math.cos(yaw)*z)*d,bounds.minZ,bounds.maxZ);
     if (clear(nextX,camera.position.z)&&(activities?.clearWalk(nextX,camera.position.z)??true)) camera.position.x = nextX;
     if (clear(camera.position.x,nextZ)&&(activities?.clearWalk(camera.position.x,nextZ)??true)) camera.position.z = nextZ;
-    yaw -= controls.look.x * dt * 1.65;
-    pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3, -.75,.75);
+    yaw -= controls.look.x * dt * 1.65 * (playingBesuto?travelState.lookSensitivity:1);
+    pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3 * (playingBesuto?travelState.lookSensitivity:1), -.75,.75);
     // Current playable HQ1 is flat: no invented stair/floor elevation.
     const assist=walkCinema?.tick(dt,{moving:Math.hypot(x,z)>.01,manualLook:!!touch||Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05});
     camera.rotation.set(pitch+(assist?.pitchOffset??0),yaw,0,'YXZ');
@@ -369,7 +396,10 @@ function renderDistrict() {
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
-    updateMap(now);updateWeather();renderer.render(scene,camera);
+    besuto?.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
+    walkingRenderCamera=besuto?.camera??camera;
+    if(isTravelReview(location))window.hq1TravelReview={x:camera.position.x,z:camera.position.z,outfit:travelState.headwear,besuto:!!besuto,venue:current?.id};
+    updateMap(now);updateWeather();renderer.render(scene,walkingRenderCamera);
   });
 }
 
