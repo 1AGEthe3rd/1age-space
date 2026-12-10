@@ -1,5 +1,6 @@
 import * as T from '../space/shared/three.module.js';
 import {layout,harborClear} from './harbor-model.mjs';
+import {isOutdoorHarbor} from '../world/gameplay/weather-regions.mjs';
 export function createHarborScene(zone){
  const plan=layout[zone];if(!plan)throw Error('Unknown harbor zone');
  const scene=new T.Scene(),stations=[],geometry=new T.BoxGeometry(1,1,1),materials=new Map();
@@ -73,6 +74,8 @@ export function createHarborScene(zone){
   sign('INDEPENDENT CONCEPT',0,2.6,-18.4,6);
  }
  for(const st of plan.stations)sign(st.title,st.x,2.7,st.z,2.2,st);
- scene.add(new T.HemisphereLight('#f6f3e7','#7e8b91',2.2));const sun=new T.DirectionalLight('#fff1d8',2.1);sun.position.set(-10,24,15);scene.add(sun);
- return {scene,stations,spawn:plan.spawn,clear:(x,z)=>harborClear(zone,x,z),harborZone:zone};
+ const ambient=new T.HemisphereLight('#f6f3e7','#7e8b91',2.2);scene.add(ambient);const sun=new T.DirectionalLight('#fff1d8',2.1);sun.position.set(-10,24,15);scene.add(sun);
+ const weatherExterior=isOutdoorHarbor(zone)?{scene,sun,ambient}:null;
+ if(weatherExterior)scene.fog=new T.Fog(scene.background,12,180);
+ return {scene,stations,spawn:plan.spawn,clear:(x,z)=>harborClear(zone,x,z),harborZone:zone,weatherExterior};
 }

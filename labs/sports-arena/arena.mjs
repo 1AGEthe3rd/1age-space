@@ -6,10 +6,18 @@ import {buildArenaScenes} from '../../world/media/arena-scene.mjs';
 import {getArenaConfig,supportsSport} from '../../world/media/arena-config.mjs';
 import {sportingVenues} from '../../world/media/sports-venues.mjs';
 import {safeSource} from '../../world/media/playback.mjs';
+import {attachWorldSky} from '../../world/gameplay/city-sky.mjs';
+import {weatherRegions,weatherPreview,withWeatherPreview} from '../../world/gameplay/weather-regions.mjs';
 
 const config=getArenaConfig(document.body.dataset.venue||'portland-moda-center');
 if(!config)throw Error('Unknown arena');
 const session=createArenaSession(),scenes=buildArenaScenes(T,config),keys=new Set();
+const region=config.city==='Washington, D.C.'?weatherRegions.dc:weatherRegions.portland;
+scenes.plaza.fog=new T.Fog(scenes.plaza.background,12,180);
+const weatherStatus=document.createElement('span');weatherStatus.setAttribute('aria-live','polite');
+const notice=document.querySelector('#notice');if(notice){notice.append(' · ',weatherStatus);}
+const weather=attachWorldSky({scene:scenes.plaza,...scenes.plazaLights,...region,status:weatherStatus,preview:weatherPreview(location.search)});
+const back=document.querySelector('header a');if(back)back.setAttribute('href',withWeatherPreview(back.getAttribute('href'),location.search));
 const directoryVenue=sportingVenues.find(v=>v.id==='dc-capital-one-arena');
 const officialSources=(directoryVenue?.sources||[]).filter(source=>safeSource(source.url));
 let sport='basketball';
@@ -58,5 +66,6 @@ renderer.setAnimationLoop(now=>{
  const label=available();action.hidden=!label;if(action.textContent!==label)action.textContent=label;watch.hidden=!session.seat;
  if(sportButton)sportButton.hidden=session.zone!=='hall'||config.sports.length<2;
  title.textContent=config.name+' · '+(session.zone==='plaza'?'Public plaza':sport==='basketball'?'Basketball':'Hockey');
+ weather(dt,camera,session.zone!=='plaza');
  renderer.render(scenes[session.zone],camera);
 });

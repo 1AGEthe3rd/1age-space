@@ -1,4 +1,5 @@
 import {attachWorldSky} from '../world/gameplay/city-sky.mjs';
+import {weatherRegions,weatherPreview,withWeatherPreview} from '../world/gameplay/weather-regions.mjs';
 import {roadContains} from '../world/gameplay/road-geometry.mjs';
 import {createDCDriver,fitsCityRoad,gatewayDemo} from './world-driving.mjs';
 import {shouldPrepareVehicle} from './vehicle-access.mjs';
@@ -399,7 +400,7 @@ function showPlace(row) {
   } else {
     label('p',row.address ? row.kind+' · '+row.address : row.district + (row.railStop ? ' · '+railName(row)+' platform' : row.arrival ? ' · Public exterior' : ' · Planned destination'),body);
     if(row.railStop) label('button','Enter '+railName(row)+' platform',body).onclick=()=>enterMetro(row);
-    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena','./arena/',body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
+    if(row.id==='capital-one-arena'){label('p','Independent arena preview; walk through the approximate Gallery Place block before entering. Street geometry is not surveyed.',body);link('Enter virtual arena',withWeatherPreview('./arena/',location.search),body);label('button','Enter Gallery Place Green Line platform',body).onclick=()=>enterMetro(record('gallery-place-green'));}
     if(row.id==='navy-yard-half-street') label('button','Enter Green Line platform',body).onclick=()=>enterMetro(record('navy-yard-ballpark'));
     const suite=suites.find(item=>item.parent===row.id);
     if(suite) {
@@ -593,7 +594,7 @@ function frame(now) {
     }
   }
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
-  weatherTick(dt,camera,Boolean(indoor),driver?.cockpit??false);
+  weatherTick(dt,camera,Boolean(indoor&&!indoor.weatherExterior),driver?.cockpit??false,indoor?.weatherExterior||null);
   if(!indoor){
     const uniforms=skyMesh.material.uniforms;
     uniforms.skyColor.value.copy(scene.background);
@@ -700,10 +701,8 @@ async function start() {
   scene.add(light);
   skyMesh=skyDome();
   daylight=light;
-  const requestedWeather=new URLSearchParams(location.search).get('weatherPreview');
-  const preview=['rain','clear','snow','cloud'].includes(requestedWeather)?requestedWeather:null;
-  weatherTick=attachWorldSky({scene,sun:light,ambient,station:'KDCA',latitude:38.86,longitude:-76.99,
-    timeZone:'America/New_York',status:weatherLabel,roadMaterials:cityRoadMaterials,sampleSplash:rainSplash,preview});
+  const preview=weatherPreview(location.search);
+  weatherTick=attachWorldSky({scene,sun:light,ambient,...weatherRegions.dc,status:weatherLabel,roadMaterials:cityRoadMaterials,sampleSplash:rainSplash,preview});
   streetscape();
   const station=record('anacostia-metro');
   const [sx,sz]=station.arrival;
