@@ -14,8 +14,9 @@ export function createVenueTransition({navigate,cover,reset=()=>{},enabled=()=>t
  return {begin,cancel,reveal(){if(enabled()&&!reducedMotion()&&transition.reveal()){reset();cover(1);return true;}return false;},
  tick(dt){
   if(departedAt!==null){if(clock()-departedAt>timeout)cancel();else cover(1);return;}
-  if(reducedMotion()&&transition.active){transition.tick(.1);return;} 
-  const alpha=transition.tick(dt);cover(departedAt!==null?1:alpha);
+  if(reducedMotion()&&transition.active){cancel();return;}
+  const wasActive=transition.active,alpha=transition.tick(dt);cover(departedAt!==null?1:alpha);
+  if(wasActive&&!transition.active&&departedAt===null)reset();
  },
  get active(){return transition.active||departedAt!==null;}};
 }
