@@ -1,0 +1,48 @@
+name: HQ1 highway signs and lane query repair
+on:
+  pull_request:
+    branches:
+      - feature/hq1-transportation-003-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-highway-review.test.mjs tests/hq1-highway-sign-review.test.mjs
+      - run: node --check hq1/portland/highway-sign-view.mjs
+  highway-retry:
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-highways.mjs "$RUNNER_TEMP/hq1-highway-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-highway-review
+          path: ${{ runner.temp }}/hq1-highway-review.json
+          retention-days: 30
+  signs:
+    needs: compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-signs.mjs "$RUNNER_TEMP/hq1-highway-sign-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-highway-sign-review
+          path: ${{ runner.temp }}/hq1-highway-sign-review.json
+          retention-days: 30

@@ -48,3 +48,45 @@ export function createSignalFixtures(T,records,roads){
  function update(seconds){for(const h of heads)paint(h,simulatedSignalPhase(seconds,h.offset));}
  update(0);return {group,heads,update,setPhase};
 }
+
+// Reusable illustrative equipment assembly. Caller must supply reviewed real-world placement
+// before treating any dimensions, head orientation or mounting as reconstructed infrastructure.
+export function createSignalAssembly(T,{layout='vertical',mount='mast',pedestrian=false,turnArrow=false,lighting=false}={}){
+ if(!['vertical','horizontal'].includes(layout)||!['mast','pole'].includes(mount))throw Error('Unsupported fixture layout');
+ const group=new T.Group(),m=materials(T),ownedGeo=[],ownedMat=[],heads=[];
+ group.userData={fixtureStatus:'illustrative-unmeasured',phaseStatus:'simulated',controlStatus:'visual-only'};
+ function mesh(geo,mat,x,y,z){ownedGeo.push(geo);const o=new T.Mesh(geo,mat);o.position.set(x,y,z);group.add(o);return o;}
+ const box=(w,h,d,mat,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),mat,x,y,z);
+ mesh(new T.CylinderGeometry(.09,.16,5.8,10),m.pole,0,2.9,0);
+ if(mount==='mast'){box(5.2,.17,.18,m.pole,2.5,5.65,0);box(.24,.45,.24,m.pole,4.7,5.4,0);}
+ const x=mount==='mast'?4.7:0,y=mount==='mast'?4.9:4.3,vertical=layout==='vertical';
+ box(vertical?.4:1.13,vertical?1.13:.4,.28,m.dark,x,y,0);
+ for(const [i,k] of ['red','yellow','green'].entries()){
+  const hx=x+(vertical?0:(i-1)*.35),hy=y+(vertical?(1-i)*.35:0);
+  const lens=mesh(new T.SphereGeometry(.135,12,8),m.unlit[k],hx,hy,.16);lens.scale.z=.4;
+  const hood=mesh(new T.CylinderGeometry(.166,.166,.20,12,1,true),m.dark,hx,hy,.25);hood.rotation.x=Math.PI/2;
+  heads.push({k,lens});
+ }
+ if(pedestrian){
+  box(.32,.48,.23,m.dark,0,2.2,.08);
+  const red=new T.MeshBasicMaterial({color:0xff4d2f});ownedMat.push(red);
+  // Stylized steady don't-walk hand, no implied pedestrian release.
+  box(.11,.12,.02,red,0,2.18,.205);for(let i=0;i<4;i++)box(.018,.10,.02,red,-.04+i*.027,2.28,.205);
+  const thumb=box(.025,.08,.02,red,-.065,2.18,.205);thumb.rotation.z=-.5;
+ }
+ if(turnArrow){
+  // Unlit demonstration arrow housing; never implies a dedicated turn at a mapped site.
+  const ax=x+(vertical?.52:0),ay=y+(vertical?0:-.5);
+  box(.4,.4,.27,m.dark,ax,ay,0);
+  const gray=new T.MeshBasicMaterial({color:0x52665d});ownedMat.push(gray);
+  box(.18,.035,.02,gray,ax,ay,.15);const a=box(.105,.035,.02,gray,ax-.07,ay+.035,.15);a.rotation.z=-Math.PI/4;
+  const b=box(.105,.035,.02,gray,ax-.07,ay-.035,.15);b.rotation.z=Math.PI/4;
+ }
+ if(lighting){
+  box(.16,.13,1.3,m.pole,0,5.86,.55);const lamp=new T.MeshStandardMaterial({color:0xffe8b5,emissive:0xffe8b5,emissiveIntensity:.5});ownedMat.push(lamp);box(.27,.10,.55,lamp,0,5.73,1.2);
+ }
+ let last=null;
+ function update(seconds){const phase=Number.isFinite(seconds)?simulatedSignalPhase(seconds):'red';if(phase===last)return;last=phase;for(const h of heads)h.lens.material=h.k===phase?m.lit[h.k]:m.unlit[h.k];}
+ update(0);
+ return {group,heads,update,dispose(){group.removeFromParent();ownedGeo.forEach(g=>g.dispose());ownedMat.forEach(m=>m.dispose());}};
+}

@@ -1,0 +1,27 @@
+name: HQ1 MLK MAX pedestrian review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-regional-environment-004-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-mlk-max-pedestrian.test.mjs
+      - run: python3 scripts/extract-hq1-max-stops.py "$RUNNER_TEMP/hq1-max-stops.json"
+      - run: node scripts/export-mlk-max-review.mjs "$RUNNER_TEMP/hq1-max-stops.json" "$RUNNER_TEMP/hq1-mlk-max-review.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-mlk-max-review
+          path: |
+            ${{ runner.temp }}/hq1-max-stops.json
+            ${{ runner.temp }}/hq1-mlk-max-review.json
+          retention-days: 30

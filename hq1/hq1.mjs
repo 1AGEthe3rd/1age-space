@@ -1,3 +1,9 @@
+import {createWorldMap} from '../world/gameplay/world-map.mjs';
+import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
+import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
+import {createWalkCinema} from '../world/gameplay/cinematic-camera.mjs';
+import {mountPortlandTraffic} from './portland/street-traffic.mjs';
+import {createAnimalWildlife} from './portland/animal-wildlife.mjs';
 import {javanReviewViews} from './portland/javan-visuals.mjs';
 import {demoFleet} from './portland/demo-fleet.mjs';
 import {createVan} from './portland/van.mjs';
@@ -39,9 +45,12 @@ const roomBounds = { minX:-4.76, maxX:4.76, minZ:-6.77, maxZ:6.68 };
 if (preview) document.body.classList.add('project-preview');
 
 function renderDistrict() {
+  const cinematic=!preview&&search.get('cinema')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const walkCinema=cinematic?createWalkCinema():null;
   const visualProfile = preview && search.get('quality') === 'cinematic' ? 'cinematic' : 'balanced';
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: visualProfile === 'cinematic' ? 'high-performance' : 'low-power' });
   host.append(renderer.domElement);
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
@@ -72,10 +81,10 @@ function renderDistrict() {
   const boxBatches = new Map();
   const unit = new THREE.BoxGeometry(1, 1, 1);
   const surfaceMaterial = streetscapeMaterials();
-  const roadMaterials = new Set();
+  const roadMaterials = new Set(),mapRoadMaterials=new Set(),mapRoads=[],mapFootprints=[];
   const material = (kind,...args) => {
     const value=surfaceMaterial(kind,...args);
-    if(kind==='asphalt')roadMaterials.add(value);
+    if(kind==='asphalt'){roadMaterials.add(value);if(args[0]==='#494b48')mapRoadMaterials.add(value);}
     return value;
   };
   let interiorDoor, signals, activities;
@@ -90,6 +99,7 @@ function renderDistrict() {
     mesh.position.set(x, y, z);
     mesh.scale.set(w, h, d);
     parent.add(mesh);
+    if(!preview&&!interior&&parent===scene&&mapRoadMaterials.has(paint)&&h<=.06&&w>=3&&d>=3)mapRoads.push(sceneRoad(x,z,w,d));
     if (!unbatched) {
       if (!boxBatches.has(paint)) boxBatches.set(paint, []);
       boxBatches.get(paint).push(mesh);
@@ -146,7 +156,7 @@ function renderDistrict() {
     const albertaSignal=buildShowrooms(builder,blockers);
     const killingsworthSignal=buildKillingsworth(builder);
     signals=seconds=>{albertaSignal(seconds);killingsworthSignal(seconds);};
-    if (!preview) activities=createActivities(scene,camera,clear);
+    if (!preview) activities=createActivities(scene,camera,clear,{cinematic});
     else if(Object.hasOwn(javanReviewViews,view))for(const p of demoFleet)createVan(scene,p.x,p.z,p.heading,p.color,p);
     for (const building of [...neighboringBuildings, ...jarrettBlock, ...churchFrontages, ...neighborhood.venues]) {
       if (building.appearance.style === 'nlc') {
@@ -157,7 +167,7 @@ function renderDistrict() {
         const door = buildFacade(builder, building);
         if (building.id) doorTargets.set(building.id, [door]);
       }
-      blockers.push(buildingFootprint(building));
+      const footprint=buildingFootprint(building);blockers.push(footprint);mapFootprints.push(footprint);
     }
     const loader = new THREE.TextureLoader();
     const logo = loader.load('../assets/1age-logo.svg', () => {
@@ -180,12 +190,47 @@ function renderDistrict() {
   applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
+  const streetTraffic=!interior&&!preview?mountPortlandTraffic(THREE,scene,search,document.querySelector('header > div')):null;
+  const wildlife=!interior && !preview && search.get('animals')==='1' ? createAnimalWildlife(scene,{origin:{x:0,z:-24}}) : null;
   const keys = new Set();
   const canvas = renderer.domElement;
   let touch = null;
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
   let current, currentDoor, last = 0;
   const gamepad = new PadReader();
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const overlay=document.createElement('div');overlay.dataset.hq1VenueTransition='';
+  overlay.setAttribute('aria-hidden','true');overlay.hidden=true;
+  overlay.style.cssText='position:fixed;inset:0;background:#10191e;z-index:1100;pointer-events:none;opacity:0';
+  document.body.append(overlay);
+  const neutral=()=>({move:{x:0,y:0},look:{x:0,y:0}});
+  function resetEntranceInput(){keys.clear();gamepad.reset();touch=null;controls=neutral();walkCinema?.reset();}
+  const venueTransition=createVenueTransition({enabled:()=>cinematic,reducedMotion:()=>motion.matches,
+    navigate:url=>location.assign(url),reset:resetEntranceInput,
+    cover:opacity=>{overlay.hidden=opacity<=0;overlay.style.opacity=String(opacity);overlay.style.pointerEvents=opacity>0?'auto':'none';}});
+  let worldMap=null;
+  if(!interior&&!preview){
+    const button=document.createElement('button');button.id='hq1-map';button.type='button';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
+    worldMap=createWorldMap({button,title:'HQ1 · Soul District',credit:'Playable local scene · compressed, not surveyed geography',getStatus:()=> 'Scene distance only · no GPS routing',initialScale:1.15,onInput:()=>{keys.clear();touch=null;}});
+    worldMap.setLayer('hq1-playable',portlandMapLayer(mapRoads,mapFootprints));
+    const header=document.querySelector('header');const measure=()=>document.body.style.setProperty('--hq1-header-bottom',Math.ceil(header.getBoundingClientRect().bottom)+'px');
+    new ResizeObserver(measure).observe(header);measure();
+    worldMap.updatePose(portlandPlayerPose(null,camera.position,yaw));
+  }
+  function updateMap(now){worldMap?.updatePose(portlandPlayerPose(activities?.mapVehiclePose(),camera.position,yaw),now);}
+  const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
+  function localDestination(url){return localVenueDestination(url,location.href,localPrefs);}
+  function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
+  if(cinematic&&(interior||search.has('return')))venueTransition.reveal();
+  // BFCache restoration must not leave the previous page covered or controls locked.
+  addEventListener('pageshow',event=>{if(event.persisted)venueTransition.cancel();});
+  addEventListener('pagehide',resetEntranceInput);
+  motion.addEventListener?.('change',()=>{if(motion.matches)venueTransition.cancel();});
+  function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
+    if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
+  entry.addEventListener('click',followLink);
+  const railLink=document.querySelector('#rail-link');railLink.href=localDestination(railLink.getAttribute('href'));railLink.addEventListener('click',followLink);
+  if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
     try {
       return navigator.getGamepads?.() ?? [];
@@ -194,14 +239,19 @@ function renderDistrict() {
     }
   }
   function destination(venue) {
-    if (interior) return returnToVenue(interior);
-    const url = new URL(venueUrl(venue,currentDoor?.id));
-    return venue.destination.interior ? url.search : url.href;
+    if(interior)return localDestination(returnToVenue(interior));
+    const url=new URL(venueUrl(venue,currentDoor?.id));
+    return venue.destination.interior?localDestination(url.search):url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if (activities?.interact()) return; if (current) location.assign(destination(current)); }
+  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
-    if (event.target.closest?.('#oneage-controller')) return;
+    if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
+    if(worldMap&&!event.repeat&&!document.querySelector('dialog[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable=true]')){
+      if(event.code==='KeyG'){event.preventDefault();worldMap.setOpen(!worldMap.open);return;}
+      if(event.code==='Escape'&&worldMap.open){event.preventDefault();worldMap.setOpen(false);return;}
+    }
+    if(event.target.closest?.('.world-map-panel,.world-map-toggle')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(event.code))return;
     if (document.querySelector('dialog[open]')) return;
     keys.add(event.code);
     if (!event.repeat) activities?.toggle(event.code);
@@ -212,15 +262,18 @@ function renderDistrict() {
   addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
-    if (preview || touch || event.button !== 0) return;
+    if (preview || venueTransition.active || touch || event.button !== 0) return;
     touch = { id:event.pointerId, x:event.clientX, y:event.clientY, distance:0 };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', event => {
     if (touch?.id !== event.pointerId) return;
+    walkCinema?.manualLook();
     touch.distance += Math.hypot(event.clientX - touch.x, event.clientY - touch.y);
-    yaw -= (event.clientX - touch.x) * .004;
-    pitch -= (event.clientY - touch.y) * .004;
+    if(!activities?.manualCameraLook(event.clientX-touch.x,event.clientY-touch.y)){
+      yaw -= (event.clientX - touch.x) * .004;
+      pitch -= (event.clientY - touch.y) * .004;
+    }
     touch.x = event.clientX;
     touch.y = event.clientY;
   });
@@ -268,6 +321,7 @@ function renderDistrict() {
   renderer.setAnimationLoop(now => {
     const dt = Math.min(.05, (now - (last || now)) / 1000);
     last = now;
+    if(venueTransition.active){venueTransition.tick(dt);renderer.render(scene,camera);return;}
     const pads=readGamepads();
     const pad=gamepad.sample(pads,document.hasFocus() && !document.hidden);
     const updateWeather=()=>{
@@ -276,12 +330,14 @@ function renderDistrict() {
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
+    wildlife?.tick(now/1000);
+    streetTraffic?.tick(dt);
     if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      current=null;entry.hidden=true;updateWeather();renderer.render(scene,camera);return;
+      current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
@@ -293,7 +349,9 @@ function renderDistrict() {
     if (clear(camera.position.x,nextZ)&&(activities?.clearWalk(camera.position.x,nextZ)??true)) camera.position.z = nextZ;
     yaw -= controls.look.x * dt * 1.65;
     pitch = THREE.MathUtils.clamp(pitch - controls.look.y * dt * 1.3, -.75,.75);
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    // Current playable HQ1 is flat: no invented stair/floor elevation.
+    const assist=walkCinema?.tick(dt,{moving:Math.hypot(x,z)>.01,manualLook:!!touch||Math.abs(controls.look.x)+Math.abs(controls.look.y)>.05});
+    camera.rotation.set(pitch+(assist?.pitchOffset??0),yaw,0,'YXZ');
     const nearby = interior
       ? (Math.hypot(camera.position.x,camera.position.z-6.45) < 2.2 ? { venue:interior } : null)
       : approachAt(camera.position.x,camera.position.z);
@@ -311,7 +369,7 @@ function renderDistrict() {
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
-    updateWeather();renderer.render(scene,camera);
+    updateMap(now);updateWeather();renderer.render(scene,camera);
   });
 }
 

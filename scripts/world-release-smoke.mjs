@@ -24,6 +24,22 @@ async function run(name,viewport,check){
 }
 try{
   await run('portland',{width:1280,height:800},async(page,open,shot)=>{
+    await open('/hq1/');
+    await page.getByRole('heading',{name:'Portland HQ1',exact:true}).waitFor();
+    assert.equal(await page.getByLabel('Ambient traffic mode').count(),0);
+    await shot('default-hq1');
+    await open('/hq1/?return=hq1-nnb-gym');
+    const entry=page.locator('#venue-entry');
+    await entry.waitFor({state:'visible',timeout:30000});
+    const destination=new URL(await entry.getAttribute('href'));
+    assert.equal(destination.origin,'https://nonamebesuto.com');
+    assert.equal(destination.searchParams.get('from'),'hq1');
+    assert.equal(destination.searchParams.get('venue'),'hq1-nnb-gym');
+    await shot('nnb-return-exterior');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Search Portland places').fill('');
+    await page.getByRole('heading',{name:/Residential · 1AGE Homes/}).waitFor({timeout:30000});
+    await shot('places');
     await open('/hq1/?stop=javan-lot&weatherPreview=rain');
     await page.waitForFunction(()=>document.querySelector('#weather')?.textContent.includes('Weather test'),{},{timeout:30000});
     await shot('rain');
@@ -43,6 +59,14 @@ try{
     const link=page.getByRole('link',{name:'Continue to external flight search'});
     assert.equal(await link.getAttribute('href'),'https://www.skyscanner.net/flights');
     await shot('travel-counter');
+  });
+  await run('homes',{width:390,height:844},async(page,open,shot)=>{
+    await open('/homes/');
+    await page.getByRole('button',{name:'Discover homes',exact:true}).click();
+    await page.getByLabel('City',{exact:true}).selectOption('us-or-portland');
+    await page.locator('#results article').first().waitFor({state:'visible',timeout:30000});
+    assert.match(await page.locator('#results').innerText(),/Availability unknown/);
+    await shot('discovery-pilot');
   });
   await run('washington',{width:390,height:844},async(page,open,shot)=>{
     await open('/hq2/?weatherPreview=rain&drivePreview=1');

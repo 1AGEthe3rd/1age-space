@@ -14,7 +14,7 @@ export function createStairScene(T){
  function box(x,y,z,w,h,d,m){const mesh=new T.Mesh(cube,m);mesh.position.set(x,y,z);mesh.scale.set(w,h,d);scene.add(mesh);}
  box(0,-.15,5,s.width,.3,6,floor);
  const total=s.steps*s.rise;
- for(let i=0;i<s.steps;i++){const h=(i+1)*s.rise,z=s.lowerZ-(i+.5)*s.run;box(0,h/2-.005,z,s.width,h,s.run,stone);box(0,h+.008,z+s.run/2-.023,s.width,.016,.046,edge);}
+ for(let i=0;i<s.steps;i++){const h=(i+1)*s.rise,z=s.lowerZ-(i+.5)*s.run;box(0,h/2,z,s.width,h,s.run,stone);box(0,h+.008,z+s.run/2-.023,s.width,.016,.046,edge);}
  box(0,total-.15,(s.back+s.upperZ)/2,s.width,.3,s.upperZ-s.back,floor);
  for(const x of [-s.width/2-.1,s.width/2+.1]){box(x,3,-1,.2,8,18,wall);for(let i=0;i<=s.steps;i+=4){const z=s.lowerZ-i*s.run,h=i*s.rise;box(x*.89,h+.5,z,.07,1,.07,metal);}}
  for(const x of [-1.86,1.86]){

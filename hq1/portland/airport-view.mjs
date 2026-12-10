@@ -1,3 +1,6 @@
+import {createTransitCinema} from '../../world/gameplay/transit-cinema.mjs';
+import {attachWorldSky} from '../../world/gameplay/city-sky.mjs';
+import {airportWeatherRegion,airportParticleAllowed,weatherPreview,withWeatherPreview} from '../../world/gameplay/weather-regions.mjs';
 import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {PadReader} from '../../space/shared/gamepad-model.mjs';
@@ -8,8 +11,6 @@ import {detailPassengerCabin} from './passenger-cabin.mjs';
 import {createDcaLife} from './dca-life.mjs';
 import {createVirtualFlightBoard} from '../../world/gameplay/travel-flight-board.mjs';
 import {createTravelCounter} from '../../world/gameplay/travel-counter.mjs';
-import {attachWorldSky} from '../../world/gameplay/city-sky.mjs';
-import {airportWeatherRegion,airportParticleAllowed,weatherPreview,withWeatherPreview} from '../../world/gameplay/weather-regions.mjs';
 
 export function enterAirport(origin){
   const trip=createJourney(origin),scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.08,1600);
@@ -109,39 +110,43 @@ export function enterAirport(origin){
   if(origin==='pdx')camera.position.set(pdxSpawn.x,pdxSpawn.y,pdxSpawn.z);
   else camera.position.set(dcaSpawn.x,dcaSpawn.y,dcaSpawn.z);
   const keys=new Set(),reader=new PadReader();let input={move:{x:0,y:0},look:{x:0,y:0}};
-  subscribeInput(v=>input=v);
+  let pointer=null;
+  const cinema=createTransitCinema({reset:()=>{keys.clear();reader.reset();input={move:{x:0,y:0},look:{x:0,y:0}};pointer=null;}});
+  for(const link of [back,groundLink])link.addEventListener('click',cinema.follow);
+  back.href=cinema.destination(back.getAttribute('href'));
+  subscribeInput(v=>{if(!cinema.active)input=v;});
   const travelCounter=createTravelCounter({origin:airportCode,onVirtualRoute:()=>{keys.clear();reader.reset();travelButton.blur();action.focus({preventScroll:true});}});
-  travelButton.onclick=()=>{if(trip.status==='terminal'){keys.clear();reader.reset();travelCounter.open();}};
+  travelButton.onclick=()=>{if(!cinema.active&&trip.status==='terminal'){keys.clear();reader.reset();travelCounter.open();}};
   const modalOpen=()=>Boolean(document.querySelector('dialog[open]'));
   addEventListener('pagehide',event=>{if(!event.persisted){travelCounter.dispose();flightBoard.dispose();boardGeometry.dispose();}});
   function nearGate(){return origin==='pdx'?nearPdxGate(camera.position.x,camera.position.z):nearDcaGate(camera.position.x,camera.position.z);}
   function board(){
-    if(modalOpen())return;
-    if(trip.status==='terminal'&&nearGate()&&trip.board()){
-      terminal.visible=false;plane.visible=true;camera.position.set(0,1.45,2);yaw=0;pitch=0;windowView=false;
+    if(cinema.active||modalOpen())return;
+    if(trip.status==='terminal'&&nearGate()){
+      cinema.begin(()=>{if(trip.status!=='terminal'||!nearGate()||!trip.board())return;
+        terminal.visible=false;plane.visible=true;camera.position.set(0,1.45,2);yaw=0;pitch=0;windowView=false;camera.rotation.set(pitch,yaw,0,'YXZ');});
     }else if(trip.status==='boarded'){trip.depart();}
-    else if(trip.status==='arrived'){
-      location.assign(withWeatherPreview('?airport='+trip.destination,location.search));
-    }
+    else if(trip.status==='arrived'){cinema.navigate(withWeatherPreview('?airport='+trip.destination,location.search));}
   }
   function switchView(){
-    if(modalOpen())return;
+    if(cinema.active||modalOpen())return;
     if(trip.status==='terminal'||trip.status==='arrived')return;
     windowView=!windowView;
     camera.position.set(windowView?1.38:0,1.45,windowView?2.05:2);
     yaw=windowView?-Math.PI/2:0;pitch=windowView?-.13:0;
   }
   action.onclick=board;view.onclick=switchView;
-  addEventListener('keydown',e=>{if(modalOpen()||e.target?.closest?.('button,a,input,select'))return;keys.add(e.code);if(!e.repeat&&e.code==='KeyE')board();if(!e.repeat&&e.code==='KeyV')switchView();});
+  addEventListener('keydown',e=>{if(cinema.active||modalOpen()||e.target?.closest?.('button,a,input,select'))return;keys.add(e.code);if(!e.repeat&&e.code==='KeyE')board();if(!e.repeat&&e.code==='KeyV')switchView();});
   addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();reader.reset();});
-  const canvas=renderer.domElement;let pointer=null;
-  canvas.onpointerdown=e=>{if(e.button!==0||pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};
+  const canvas=renderer.domElement;
+  canvas.onpointerdown=e=>{if(cinema.active||e.button!==0||pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.004;pitch-=(e.clientY-pointer.y)*.004;pointer.x=e.clientX;pointer.y=e.clientY;};
   canvas.onlostpointercapture=()=>pointer=null;
   function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   resize();addEventListener('resize',resize);
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
+    if(cinema.tick(dt)){renderer.render(scene,camera);return;}
     let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
     const modal=modalOpen();if(modal)keys.clear();
     const pad=reader.sample(pads,!modal&&!document.hidden&&document.hasFocus());
@@ -181,7 +186,7 @@ export function enterAirport(origin){
     action.textContent=trip.status==='terminal'?'Board free demo':trip.status==='boarded'?'Depart':trip.status==='arrived'?'Leave aircraft':'In flight';
     action.disabled=flying||(trip.status==='terminal'&&!nearGate());
     view.hidden=!aboard||trip.status==='arrived';
-    groundLink.hidden=aboard;groundLink.href=withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search);groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
+    groundLink.hidden=aboard;groundLink.href=cinema.destination(withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search));groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
     back.hidden=aboard;travelButton.hidden=aboard;
     if(!aboard)flightBoard.paint();
     airportWeather.setRegion(airportWeatherRegion(origin,trip.destination,phase.name));

@@ -1,0 +1,8 @@
+# HQ1 Residential 001
+Stacked on Growing Places 002 (#80). Restores the existing Homes 001–004 prototype files from ca2f6841dd8421a68095c4331fdf581b1847f93d, without merging its diverged branch or overwriting other city code. Restores standalone packaging script and tests; no domain or DNS changes.
+
+HQ1 Places now includes residential typologies and Portland public provider records from the existing Homes catalog. Maple Mallory is a dated public discovery record only, not a virtual tour or a vacancy listing. Homes preview is reachable from HQ1; the domain is not deployed by this build.
+
+A separate walkable original block includes single-family house, duplex, townhouses, apartments, sidewalks and street. Geometry and dimensions are illustrative, not actual surveyed addresses. Uses existing shared joystick inputs, keyboard and pointer, building/bounds collision, Portland weather module and regional crows. No private property entrance, household identities, real leases, payments or actual occupancy. Current weather fetches use the same city configuration as HQ1; cross-scene exact state continuity not tested. No new server costs.
+
+Review /hq1/portland/residential-block.html, /homes/ and HQ1 Places search. Test desktop and mobile controls, rendering, weather, round trips, and source catalog. The next pass should source actual public generalized footprints and land-use records, distinguish mixed-use buildings, and validate geographic calibration before placing any structures in the continuous city. Preserve private residential data and do not infer tenant identities. No merge or publication authorized.

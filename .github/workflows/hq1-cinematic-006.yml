@@ -1,0 +1,47 @@
+name: HQ1 cinematic venue transition review
+on:
+  pull_request:
+    branches:
+      - feature/hq1-cinematic-005-20261210
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-venue-transition.test.mjs tests/hq1-handoff-002.test.mjs tests/hq1-stair-walk.test.mjs tests/hq1-cinematic-driving.test.mjs
+      - run: node --check hq1/hq1.mjs
+  browser-review:
+    needs: compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/hq1-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/hq1-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual HQ1 entry and exit review
+        env:
+          PLAYWRIGHT_ROOT: ${{ runner.temp }}/hq1-browser
+          HQ1_SCREENSHOTS: ${{ runner.temp }}/hq1-venue-screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hq1-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/hq1/ >/dev/null && break; sleep 1; done
+          node scripts/review-hq1-venue-transition.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq1-venue-transition-screenshots
+          path: ${{ runner.temp }}/hq1-venue-screenshots
+          if-no-files-found: warn
+          retention-days: 30
