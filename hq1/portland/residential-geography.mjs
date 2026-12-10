@@ -13,7 +13,7 @@ export function classifyUse(use){
 }
 export function sourceHeight(feet,provenance){
  if(typeof feet!=='number'||!Number.isFinite(feet)||feet<3||feet>500||typeof provenance!=='string'||!provenance.trim())return null;
- return feet*.3048;
+ return feet*(1200/3937);
 }
 function polygonList(g){
  if(g?.type==='Polygon')return [g.coordinates];
@@ -68,12 +68,15 @@ export async function fetchResidentialGeography({fetchImpl=globalThis.fetch}={})
   const p=f.properties??{},id=p.BLDG_ID;
   if(typeof id!=='string'||!id.trim()||ids.has(id))throw Error('Missing or duplicate building ID');
   ids.add(id);
-  if(p.BLDG_STAT!=='Existing'){unresolved.push({id,reason:'non-existing-or-unknown-status'});continue;}
+  const rawStatus=String(p.BLDG_STAT??'').trim().toLowerCase();
+  if(['proposed','demolished'].includes(rawStatus)){unresolved.push({id,reason:'explicit-'+rawStatus});continue;}
+  const status=rawStatus==='existing'?'source-existing-or-under-construction':'status-unverified';
   try{
    const polygons=projectFootprint(f.geometry);
-   buildings.push({id,sourceObjectId:p.OBJECTID??f.id,category:classifyUse(p.BLDG_USE),heightMeters:sourceHeight(p.AVG_HEIGHT,p.HEIGHT_SRC),heightSource:typeof p.HEIGHT_SRC==='string'?p.HEIGHT_SRC:null,stories:Number.isInteger(p.NUM_STORY)&&p.NUM_STORY>0?p.NUM_STORY:null,polygons});
+   buildings.push({id,sourceObjectId:p.OBJECTID??f.id,category:classifyUse(p.BLDG_USE),status,heightMeters:sourceHeight(p.AVG_HEIGHT,p.HEIGHT_SRC),heightSource:typeof p.HEIGHT_SRC==='string'?p.HEIGHT_SRC:null,stories:Number.isInteger(p.NUM_STORY)&&p.NUM_STORY>0?p.NUM_STORY:null,polygons});
   }catch(e){unresolved.push({id,reason:e.message});}
  }
+ if(!buildings.length)throw Error('No usable building geometry; review source status and geometry');
  const counts={};for(const b of buildings)counts[b.category]=(counts[b.category]??0)+1;
  return {type:'HQ1ResidentialGeography',version:1,source,metadata,origin:[...origin],projection:'EPSG:32610',axes:'east-x north-negative-z',pilot:{...pilot},retrievedAt:new Date().toISOString(),sourceCount:count.count,buildings,unresolved,counts,reviewOnly:true};
 }
