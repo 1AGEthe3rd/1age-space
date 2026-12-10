@@ -2,9 +2,9 @@ import * as T from '../../space/shared/three.module.js';
 import {buildReviewRoads} from './road-mesh.mjs';
 const $=id=>document.getElementById(id);
 try{
- const areas=['dumfries','woodbridge','college-park'],requested=new URLSearchParams(location.search).get('area'),area=areas.includes(requested)?requested:'dumfries';$('area').value=area;$('area').addEventListener('change',()=>{location.search=new URLSearchParams({area:$('area').value}).toString();});
+ const areas=['dumfries','woodbridge','college-park','laurel','baltimore'],requested=new URLSearchParams(location.search).get('area'),area=areas.includes(requested)?requested:'dumfries';$('area').value=area;$('area').addEventListener('change',()=>{location.search=new URLSearchParams({area:$('area').value}).toString();});
  const response=await fetch('./'+area+'.json');if(!response.ok)throw new Error('Unable to load review geography');const data=await response.json();$('title').textContent=(data.title||'I-95 · Dumfries · Exit 152')+' | Geographic review';$('source').textContent='GitHub Actions artifact '+data.artifact;
- const [left,top,right,bottom]=data.bounds,cx=(left+right)/2,cz=(top+bottom)/2; $('pan').min=top;$('pan').max=bottom;$('pan').value=cz;
+ const [left,top,right,bottom]=data.bounds,cx=(left+right)/2,cz=(top+bottom)/2; $('pan').min=top;$('pan').max=bottom;$('pan').value=cz;$('zoom').max=Math.max(1500,Math.ceil(Math.max(right-left,bottom-top)*1.6));$('zoom').value=Math.min(Number($('zoom').max),Math.max(1000,Math.max(right-left,bottom-top)*1.2));
  const scene=new T.Scene();scene.background=new T.Color('#b4c8d8');
  const camera=new T.PerspectiveCamera(46,innerWidth/innerHeight,1,5000),renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);$('view').appendChild(renderer.domElement);
  const ground=new T.Mesh(new T.PlaneGeometry(right-left,bottom-top),new T.MeshStandardMaterial({color:'#667c58'}));ground.rotation.x=-Math.PI/2;ground.position.set(cx,0,cz);scene.add(ground);

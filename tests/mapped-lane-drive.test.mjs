@@ -5,8 +5,8 @@ test('accelerates, brakes, stays inside the lane bounds, stops at acquired bound
 test('no lane changes into a nearby simulated vehicle',()=>{const s=createLaneSession(route);s.traffic[0].distance=s.player.distance+4;s.traffic[0].lane=0;assert.equal(s.changeLane(-1),false);});
 
 import {drivingRoutes,drivingRoute} from '../hq2/drive-review/routes.mjs';
-test('six configured routes preserve source direction, valid lane geometry and bounded ends',()=>{
- assert.equal(drivingRoutes.length,6);assert.equal(drivingRoute('invalid').id,'woodbridge-a');
+test('ten configured routes preserve source direction, valid lane geometry and bounded ends',()=>{
+ assert.equal(drivingRoutes.length,10);assert.equal(drivingRoute('invalid').id,'woodbridge-a');
  for(const config of drivingRoutes){
   const data=JSON.parse(readFileSync(new URL('../hq2/region-review/'+config.area+'.json',import.meta.url)));
   const route=mappedCarriageway(data.roads,config.wayId);assert.ok(route&&route.length>150,config.id);

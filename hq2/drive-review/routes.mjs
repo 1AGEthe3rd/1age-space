@@ -42,7 +42,11 @@ export const drivingRoutes=Object.freeze([
     "wayId": 121069283,
     "label": "College Park · I-95 / I-495 westward",
     "exit": "25"
-  }
+  },
+  {"id":"laurel-a","area":"laurel","wayId":699146606,"label":"Laurel · I-95 northbound","exit":"33"},
+  {"id":"laurel-b","area":"laurel","wayId":874045376,"label":"Laurel · I-95 southbound","exit":"33"},
+  {"id":"baltimore-a","area":"baltimore","wayId":952023910,"label":"Baltimore approach · I-95 northbound","exit":"50"},
+  {"id":"baltimore-b","area":"baltimore","wayId":24665480,"label":"Baltimore approach · I-95 southbound","exit":"50"}
 ].map(Object.freeze));
 export function drivingRoute(id){return drivingRoutes.find(r=>r.id===id)||drivingRoutes[0];}
 export function drivingRouteForArea(area){return drivingRoutes.find(r=>r.area===area)||drivingRoutes[0];}

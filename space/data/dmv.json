@@ -946,7 +946,7 @@
       "district": "Maryland",
       "cityId": "us-md-prince-georges",
       "source": "corridor-md",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Separate I-95 sample near Exit 33. Two source-backed lane-guided carriageway previews; no continuous travel, ramp driving, verified elevation or local business/housing coverage in this sample."
     },
     {
       "id": "corridor-north-laurel",
@@ -1000,7 +1000,7 @@
       "district": "Maryland",
       "cityId": "us-md-baltimore",
       "source": "corridor-md",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Separate Baltimore approach sample near Exit 50, not the downtown Exit 53 destination. Two source-backed lane-guided carriageway previews; no continuous travel, ramp driving, verified elevation or local business/housing coverage in this sample."
     },
     {
       "id": "corridor-springfield",

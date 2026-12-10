@@ -466,9 +466,9 @@ function showPlace(row) {
         }
       }
     }
-    const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park'}[row.id];
+    const reviewArea={'corridor-dumfries':'dumfries','corridor-prince-william-parkway':'woodbridge','corridor-woodbridge':'woodbridge','corridor-college-park':'college-park','corridor-laurel':'laurel','corridor-baltimore':'baltimore'}[row.id];
     if(reviewArea)link('Open mapped highway geographic review','./region-review/?area='+reviewArea,body);
-    if(reviewArea){const routeId={'woodbridge':'woodbridge-a','dumfries':'dumfries-a','college-park':'college-park-a'}[reviewArea];link('Try mapped highway driving pilot','./drive-review/?route='+routeId,body);}
+    if(reviewArea){const routeId={'woodbridge':'woodbridge-a','dumfries':'dumfries-a','college-park':'college-park-a','laurel':'laurel-a','baltimore':'baltimore-a'}[reviewArea];link('Try mapped highway driving pilot','./drive-review/?route='+routeId,body);}
     const propertyArea={'corridor-potomac-mills':'woodbridge','corridor-woodbridge':'woodbridge','corridor-prince-william-parkway':'woodbridge','corridor-college-park':'college-park'}[row.id];
     if(propertyArea)link('Open civilian property geographic review','./property-review/?area='+propertyArea,body);
     if(row.statusNote) label('p',row.statusNote,body);
