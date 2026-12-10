@@ -1,21 +1,23 @@
+import {cinematicDriveTarget,smoothValue} from '../../world/gameplay/cinematic-camera.mjs';
 import {createVan} from './van.mjs';
 import {playCabinet} from './arcade.mjs';
 import {createDrivePad} from './drive-pad.mjs';
 import {demoFleet,nearestAccessibleVehicle,vehicleWalkable} from './demo-fleet.mjs';
-import {drivingInput,driveToggle,driveCamera,controllerDriveCodes} from '../../world/gameplay/driving-session.mjs';
+import {drivingInput,driveToggle,driveCamera,constrainChase,controllerDriveCodes} from '../../world/gameplay/driving-session.mjs';
 import {createDriveAudio} from './drive-audio.mjs';
 
-export function createActivities(scene,camera,clear) {
+export function createActivities(scene,camera,clear,{cinematic=false}={}) {
   const fleet=[createVan(scene,4.3,84,0,'#48756c'),createVan(scene,-4.3,78,Math.PI,'#905d46'),
     ...demoFleet.map(p=>createVan(scene,p.x,p.z,p.heading,p.color,p))];
   let selected=fleet[0],car=selected.car;
   let driving=false,near='',lastExitYaw=null,view=0;
   const look={yaw:0,pitch:0};
+  let stoppedBlend=0;
   const views=['chase','bonnet','cockpit'];
   const audio=createDriveAudio();
   const ui=createDrivePad(activate,toggle),pedals=ui.pedals;
   function cameraMode(){
-    view=(view+1)%views.length;look.yaw=look.pitch=0;
+    view=(view+1)%views.length;look.yaw=look.pitch=0;look.chase=null;stoppedBlend=0;
     selected.setCockpit(view===2);
   }
   function activate(){
@@ -29,7 +31,7 @@ export function createActivities(scene,camera,clear) {
     }else if(near==='van'){
       const target=nearestAccessibleVehicle(fleet,camera.position.x,camera.position.z,clear);
       if(!target)return;
-      selected=target;car=target.car;driving=true;car.speed=0;view=0;look.yaw=look.pitch=0;ui.reset();
+      selected=target;car=target.car;driving=true;car.speed=0;view=0;look.yaw=look.pitch=0;look.chase=null;stoppedBlend=0;ui.reset();
     }
     else if(near==='game')playCabinet();
   }
@@ -43,7 +45,17 @@ export function createActivities(scene,camera,clear) {
   for(const event of ['blur','orientationchange','gamepaddisconnected','pagehide'])addEventListener(event,reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
   addEventListener('pagehide',event=>{if(!event.persisted)audio.dispose();});
-  function placeCamera(dt,controls){driveCamera(camera,car,view,look,controls,dt);}
+  function placeCamera(dt,controls){
+    driveCamera(camera,car,view,look,controls,dt,cinematic?{clear}:{});
+    if(!cinematic||view!==0||look.manual||matchMedia('(prefers-reduced-motion: reduce)').matches){stoppedBlend=0;return;}
+    stoppedBlend=smoothValue(stoppedBlend,Math.abs(car.speed)<.5?1:0,dt,2.5);
+    if(stoppedBlend<.01)return;
+    // Existing van forward is -Z; the shared cinematic target uses +Z.
+    const target=cinematicDriveTarget({...car,heading:car.heading+Math.PI},car.speed,stoppedBlend);
+    const a=stoppedBlend*.7,desired={x:camera.position.x+(target.x-camera.position.x)*a,y:camera.position.y+(target.y-camera.position.y)*a,z:camera.position.z+(target.z-camera.position.z)*a};
+    const safe=constrainChase(car,desired,clear);camera.position.set(safe.x,safe.y,safe.z);
+    camera.lookAt(car.x,1.05,car.z);
+  }
   return {
     interact(){if(driving||near){activate();return true;}return false;},
     toggle,
