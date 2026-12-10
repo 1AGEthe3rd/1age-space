@@ -10,6 +10,7 @@ import {treasurySuite} from './treasury-model.mjs';
 import {createTreasuryInterior} from './treasury-interior.mjs';
 import {harborSuites,harborZone} from './harbor-model.mjs';
 import {createHarborScene} from './harbor-scene.mjs';
+import {harborReference,harborLinks} from './harbor-geography.mjs';
 import * as THREE from '../space/shared/three.module.js';
 import {subscribeInput} from '../space/shared/gamepad.mjs';
 import {emptyInput,PadReader} from '../space/shared/gamepad-model.mjs';
@@ -425,6 +426,20 @@ function showPlace(row) {
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
+    const geoRef=harborReference(row.id==='harbor-waterfront'?'national-harbor':row.id);
+    if(geoRef){
+      label('p','Geographic reference: '+geoRef.latitude.toFixed(5)+', '+geoRef.longitude.toFixed(5)+' · '+geoRef.quality,body);
+      link('Map reference',geoRef.source,body);
+      const connections=harborLinks(row.id==='harbor-waterfront'?'national-harbor':row.id);
+      if(connections.length){
+        label('p','Planned regional connections — not available as continuous journeys yet:',body);
+        const list=label('ul','',body);
+        for(const c of connections){
+          const other=c.from===row.id||row.id==='harbor-waterfront'&&c.from==='national-harbor'?c.to:c.from;
+          const dest=record(other);if(dest)label('li',dest.name+' · '+c.mode,list);
+        }
+      }
+    }
     if(row.statusNote) label('p',row.statusNote,body);
     if(row.protectionZoneId) label('p','Public exploration in designated areas. Reserved from acquisition in 1AGE Space.',body);
     if(row.kind==='education') {

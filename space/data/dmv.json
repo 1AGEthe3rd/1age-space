@@ -97,7 +97,10 @@
     "alexandria-transit": "https://www.alexandriava.gov/GettingAround",
     "king-street-trolley": "https://www.alexandriava.gov/public-transportation/king-street-trolley",
     "alexandria-waterfront": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-1-10",
-    "wilson-bridge": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-11-19"
+    "wilson-bridge": "https://www.alexandriava.gov/historic-sites/african-american-heritage-trail-south-waterfront-route-stops-11-19",
+    "harbor-official-hotels": "https://www.nationalharbor.com/where-to-stay/",
+    "harbor-tanger": "https://www.nationalharbor.com/directory/tanger-national-harbor/",
+    "harbor-marina": "https://www.nationalharbor.com/directory/national-harbor-marina/"
   },
   "destinations": [
     {
@@ -341,7 +344,7 @@
       "kind": "neighborhood",
       "address": "165 Waterfront Street, National Harbor, Maryland",
       "source": "national-harbor-official",
-      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route."
+      "statusNote": "Original schematic walkable waterfront preview; no surveyed tiles or actual route. Regional geographic reference recorded; continuous 3D geography is not yet available."
     },
     {
       "id": "rosslyn",
@@ -364,7 +367,7 @@
       "cityId": "us-va-alexandria",
       "kind": "neighborhood",
       "source": "alexandria-waterfront",
-      "statusNote": "Original schematic waterfront preview; surveyed streets and buildings pending."
+      "statusNote": "Original schematic waterfront preview; surveyed streets and buildings pending. Regional geographic reference recorded; continuous 3D geography is not yet available."
     },
     {
       "id": "anacostia-house",
@@ -676,7 +679,7 @@
       "address": "101 MGM National Avenue, Oxon Hill, Maryland",
       "kind": "resort and casino landmark",
       "source": "mgm-national-harbor",
-      "statusNote": "Real-world resort record with independent 1AGE resort concept; no MGM affiliation, replica or monetary wagering.",
+      "statusNote": "Real-world resort record with independent 1AGE resort concept; no MGM affiliation, replica or monetary wagering. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
@@ -694,7 +697,7 @@
       "name": "The Capital Wheel",
       "kind": "attraction",
       "source": "national-harbor-official",
-      "statusNote": "Miniature landmark preview; ride not implemented.",
+      "statusNote": "Miniature landmark preview; ride not implemented. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
@@ -703,7 +706,7 @@
       "name": "Gaylord National Resort",
       "kind": "hotel and convention center",
       "source": "national-harbor-official",
-      "statusNote": "Resort exterior and public spaces planned.",
+      "statusNote": "Resort exterior and public spaces planned. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-md-prince-georges",
       "district": "National Harbor, Maryland"
     },
@@ -734,7 +737,7 @@
       "name": "King St–Old Town · Yellow Line",
       "kind": "station",
       "source": "alexandria-transit",
-      "statusNote": "Compressed platform connected to schematic station approach.",
+      "statusNote": "Compressed platform connected to schematic station approach. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia",
       "railStop": "King St-Old Town",
@@ -763,7 +766,7 @@
       "name": "Jones Point Park",
       "kind": "park",
       "source": "wilson-bridge",
-      "statusNote": "Planned public waterfront trail.",
+      "statusNote": "Planned public waterfront trail. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia"
     },
@@ -772,9 +775,78 @@
       "name": "Woodrow Wilson Bridge",
       "kind": "bridge",
       "source": "wilson-bridge",
-      "statusNote": "Planned I-95/I-495 road and trail connection, not drivable yet.",
+      "statusNote": "Planned I-95/I-495 road and trail connection, not drivable yet. Regional geographic reference recorded; continuous 3D geography is not yet available.",
       "cityId": "us-va-alexandria",
       "district": "Alexandria, Virginia"
+    },
+    {
+      "id": "harbor-tanger",
+      "name": "Tanger National Harbor",
+      "kind": "shopping district",
+      "address": "6800 Oxon Hill Road, Oxon Hill, Maryland",
+      "source": "harbor-tanger",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending. Regional geographic reference recorded; continuous 3D geography is not yet available."
+    },
+    {
+      "id": "harbor-marina",
+      "name": "National Harbor Marina",
+      "kind": "marina",
+      "source": "harbor-marina",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending. Regional geographic reference recorded; continuous 3D geography is not yet available."
+    },
+    {
+      "id": "harbor-westin",
+      "name": "The Westin National Harbor",
+      "kind": "hotel",
+      "address": "171 Waterfront Street, National Harbor, Maryland",
+      "source": "harbor-official-hotels",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
+    },
+    {
+      "id": "harbor-ac-hotel",
+      "name": "AC Hotel National Harbor",
+      "kind": "hotel",
+      "address": "156 Waterfront Street, National Harbor, Maryland",
+      "source": "harbor-official-hotels",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
+    },
+    {
+      "id": "harbor-hyatt-place",
+      "name": "Hyatt Place National Harbor",
+      "kind": "hotel",
+      "address": "123 Waterfront Street, National Harbor, Maryland",
+      "source": "harbor-official-hotels",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
+    },
+    {
+      "id": "harbor-hampton",
+      "name": "Hampton Inn & Suites National Harbor",
+      "kind": "hotel",
+      "address": "250 Waterfront Street, National Harbor, Maryland",
+      "source": "harbor-official-hotels",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
+    },
+    {
+      "id": "harbor-residence-inn",
+      "name": "Residence Inn by Marriott",
+      "kind": "hotel",
+      "address": "192 Waterfront Street, National Harbor, Maryland",
+      "source": "harbor-official-hotels",
+      "cityId": "us-md-prince-georges",
+      "district": "National Harbor, Maryland",
+      "statusNote": "Public reference record. Georeferenced exterior, building footprint and walkable access pending."
     }
   ],
   "connections": [
