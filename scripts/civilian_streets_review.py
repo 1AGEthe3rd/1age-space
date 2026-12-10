@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Review-only civilian street and surface parking acquisition. No private/restricted access."""
-import argparse,json,urllib.parse,urllib.request
+import argparse,json,time,urllib.parse,urllib.request,urllib.error
 from pathlib import Path
 from shapely.geometry import LineString,Polygon,box
 from regional_highways import project,lines,ENDPOINT
@@ -35,11 +35,23 @@ def pack(elements,bounds,origin):
     return {"localRoads":roads,"parking":parking,"localStreetStatus":"acquired-review-only"}
 def fetch(bounds):
     bbox=",".join(map(str,bounds))
-    query=f'[out:json][timeout:90];(way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|service|primary_link|secondary_link|tertiary_link)$"]({bbox});way["amenity"="parking"]({bbox}););out body geom;'
-    req=urllib.request.Request(ENDPOINT,data=urllib.parse.urlencode({"data":query}).encode(),headers={"User-Agent":"1AGE World civilian street review"})
-    with urllib.request.urlopen(req,timeout=120) as response:data=json.load(response)
-    if data.get("remark") or not isinstance(data.get("elements"),list):raise RuntimeError("Incomplete source response")
-    return data["elements"]
+    # Separate smaller requests; retry transient gateway failures without aggressive polling.
+    clauses=[f'way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street|service|primary_link|secondary_link|tertiary_link)$"]({bbox});',f'way["amenity"="parking"]({bbox});']
+    elements={}
+    for clause in clauses:
+        query=f'[out:json][timeout:60];{clause}out body geom;'
+        payload=urllib.parse.urlencode({"data":query})
+        for attempt in range(2):
+            try:
+                req=urllib.request.Request(ENDPOINT if attempt==0 else ENDPOINT+"?"+payload,data=payload.encode() if attempt==0 else None,headers={"User-Agent":"1AGE World civilian street review"})
+                with urllib.request.urlopen(req,timeout=75) as response:data=json.load(response)
+                if data.get("remark") or not isinstance(data.get("elements"),list):raise RuntimeError("Incomplete source response")
+                for el in data["elements"]:elements[(el["type"],el["id"])]=el
+                break
+            except (urllib.error.URLError,TimeoutError,RuntimeError):
+                if attempt:raise
+                time.sleep(3)
+    return list(elements.values())
 def main(folder):
     report={}
     for area,region in (("woodbridge","woodbridge"),("college-park","college_park")):

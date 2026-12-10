@@ -1036,7 +1036,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Civilian building sample review available. Separate bounded lane-guided I-95 driving pilot on one mapped carriageway; no regional travel or exit navigation yet."
     },
     {
       "id": "corridor-prince-william-parkway",
@@ -1045,7 +1045,7 @@
       "district": "Virginia",
       "cityId": "us-va-prince-william",
       "source": "corridor-va",
-      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route."
+      "statusNote": "Planned highway interchange, commercial properties and residential streets. Approximate community reference only; no walkable geometry or active property listings. Source-backed highway review available; not a driveable route. Separate bounded lane-guided I-95 driving pilot on one mapped carriageway; no regional travel or exit navigation yet."
     },
     {
       "id": "corridor-dale-city",
