@@ -1,3 +1,4 @@
+import {createAnimalWildlife} from './portland/animal-wildlife.mjs';
 import {javanReviewViews} from './portland/javan-visuals.mjs';
 import {demoFleet} from './portland/demo-fleet.mjs';
 import {createVan} from './portland/van.mjs';
@@ -180,6 +181,7 @@ function renderDistrict() {
   applyHQ1VisualQuality({renderer,scene,sun,profile:visualProfile,devicePixelRatio});
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
+  const wildlife=!interior && !preview && search.get('animals')==='1' ? createAnimalWildlife(scene,{origin:{x:0,z:-24}}) : null;
   const keys = new Set();
   const canvas = renderer.domElement;
   let touch = null;
@@ -276,6 +278,7 @@ function renderDistrict() {
       weather?.(dt,camera,(Math.abs(wx+17)<5 && Math.abs(wz-84)<9)||(Math.abs(wx-17)<5 && Math.abs(wz+228)<9),activities?.isCockpit()??false);
     };
     signals?.(now/1000);
+    wildlife?.tick(now/1000);
     if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,camera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
