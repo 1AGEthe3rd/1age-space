@@ -1,3 +1,4 @@
+import {unavailableBoard} from '../../world/gameplay/oregon-traffic.mjs';
 import {origin} from './residential-geography.mjs';
 import {lonLatToUtm10N} from '../roads/portland/coordinate-transform.mjs';
 import {highwayExtent} from '../roads/portland/highway-review.mjs';
@@ -35,7 +36,7 @@ export function exitReviewLines(record){
  // Exit inventory descriptions are not necessarily literal face legends.
  return ['EXIT '+record.number,...record.destination.match(/.{1,48}(?:\s|$)|\S{1,48}/g).map(s=>s.trim()).filter(Boolean).slice(0,4)];
 }
-export function boardReviewLines(){return ['PORTLAND AREA','LIVE DATA UNAVAILABLE','CHECK TRIPCHECK / 511'];}
+export function boardReviewLines(){return [...unavailableBoard];}
 export async function buildSignReview(options={}){
  const layers={},unresolved=[],sourceCounts={};for(const [kind,s] of Object.entries(signSources)){
   const c=await fetchNativeCollection({url:s.url,where:s.where,fields:s.fields,envelope:highwayExtent,kind:'point',maxCount:30000,pageSize:500,...options});
