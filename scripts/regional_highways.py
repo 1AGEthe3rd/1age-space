@@ -8,7 +8,7 @@ ORIGIN=(-76.98865,38.86735)
 METERS=(86810,-111000)
 TILE=320
 # Bounds in south, west, north, east order; separate bounded requests.
-REGIONS={"md_south":(38.77,-77.055,39.045,-76.83),"md_central":(39.045,-77.0,39.19,-76.68),"md_north":(39.19,-76.91,39.32,-76.59),"va":(38.54,-77.36,38.84,-77.015)}
+REGIONS={"md_south_lower":(38.77,-77.055,38.91,-76.83),"md_south_upper":(38.91,-77.055,39.045,-76.83),"md_central":(39.045,-77.0,39.19,-76.68),"md_north":(39.19,-76.91,39.32,-76.59),"va":(38.54,-77.36,38.84,-77.015)}
 ENDPOINT="https://overpass-api.de/api/interpreter"
 def fetch(bounds):
     bbox=",".join(map(str,bounds))

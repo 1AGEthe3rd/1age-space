@@ -1262,6 +1262,15 @@
       "sourceUrl": "https://www.thenmusa.org/visit/",
       "claimEligible": false,
       "statusNote": "Standalone walkable original exterior study based on published architectural character; dimensions and grounds provisional. No museum interior or installation access."
+    },
+    {
+      "id": "community-design-lab",
+      "name": "1AGE Community Design Lab",
+      "kind": "original design environment",
+      "district": "Virtual concept · not a real geographic location",
+      "cityId": "us-va-fairfax",
+      "claimEligible": false,
+      "statusNote": "Walkable fictional civilian neighborhood design for reusable housing, recreation, retail and community-center modules. No real base layout, property ownership or inventory."
     }
   ],
   "connections": [
