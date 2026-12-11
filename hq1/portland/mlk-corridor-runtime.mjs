@@ -52,6 +52,35 @@ export function junctionWayfinding(roads,network,surface,clear){
  }
  return out;
 }
+// Independent demonstration cycle only: not a live or surveyed Portland signal plan.
+// No movement permissions or traffic routing are derived from these phases.
+export function simulatedSignalPhase(seconds){
+ const t=Number.isFinite(seconds)?((seconds%30)+30)%30:0;
+ if(t<12)return {vehicle:'green',pedestrian:'wait'};
+ if(t<15)return {vehicle:'amber',pedestrian:'wait'};
+ if(t<17)return {vehicle:'red',pedestrian:'wait'};
+ if(t<25)return {vehicle:'red',pedestrian:'walk'};
+ return {vehicle:'red',pedestrian:'wait'};
+}
+// Inventory points are not verified pole positions. Find a bounded clear sidewalk
+// preview location near each point; skip assets for which none is available.
+export function signalPreviewSites(records,surface,clear){
+ const out=[];
+ for(const r of records??[]){
+  if(!Array.isArray(r.point)||r.point.length!==2||!r.point.every(Number.isFinite)||!['intersection','pedestrian'].includes(r.type))continue;
+  let point=null;
+  for(let d=2;d<=14&&!point;d+=1)for(let i=0;i<16;i++){
+   const angle=i*Math.PI/8,p=[r.point[0]+Math.cos(angle)*d,r.point[1]+Math.sin(angle)*d];
+   if(clear(...p)&&surface(...p)==='source sidewalk'&&out.every(v=>Math.hypot(p[0]-v.point[0],p[1]-v.point[1])>=1)){point=p;break;}
+  }
+  if(point)out.push({id:r.id,type:r.type,point,sourcePoint:r.point,status:'simulated signal display; pole location and real timing unverified'});
+ }
+ return out;
+}
+export function rampInventoryPreviews(records,surface,clear){
+ return (records??[]).filter(r=>Array.isArray(r.point)&&r.point.length===2&&r.point.every(Number.isFinite)&&clear(...r.point)&&surface(...r.point)==='source sidewalk').map(r=>({id:r.id,point:r.point,status:'inventory marker only; ramp slope and accessibility unverified'}));
+}
+
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -68,6 +97,8 @@ export function corridorRuntime(bundle){
  const crossingPreviews=(bundle.crosswalks??[]).map(r=>({...r,segments:crossingPreviewSegments(r,surface)})).filter(r=>r.segments.length);
  const crossingIndex=makeSpatialIndex(crossingPreviews,r=>r.segments.flat());
  const wayfinding=junctionWayfinding(roads,network,surface,clear),wayfindingIndex=makeSpatialIndex(wayfinding,r=>[r.point]);
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,clear,step,surface,spawn};
+ const signalSites=signalPreviewSites(bundle.signals,surface,clear),signalIndex=makeSpatialIndex(signalSites,r=>[r.point]);
+ const rampPreviews=rampInventoryPreviews(bundle.ramps,surface,clear),rampIndex=makeSpatialIndex(rampPreviews,r=>[r.point]);
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,clear,step,surface,spawn};
 }
 export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
