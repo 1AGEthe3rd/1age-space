@@ -1,3 +1,4 @@
+import {corridorReference,corridorReturn,corridorTopology} from './corridor-connection.mjs';
 import {residentialProfile,roofPlan,facadeFaces,neighborhoodStops} from './mlk-residential-detail.mjs';
 import {commercialProfile,cartPods} from './mlk-commercial.mjs';
 import * as T from '../../space/shared/three.module.js';
@@ -10,7 +11,11 @@ const $=id=>document.getElementById(id),status=$('corridor-status'),select=$('co
 const neutral=()=>emptyInput();
 try{
  const response=await fetch('./data/mlk-corridor.json');if(!response.ok)throw Error('Source bundle unavailable');
- const data=await response.json(),world=corridorRuntime(data);
+ const data=await response.json(),world=corridorRuntime(data),topology=corridorTopology(data.roads),params=new URLSearchParams(location.search);
+ document.querySelector('header a').href=corridorReturn(location.search);
+ const coverage=document.createElement('button');coverage.id='corridor-coverage';coverage.textContent='Coverage';coverage.style.pointerEvents='auto';document.querySelector('header').append(coverage);
+ const report=document.createElement('dialog');report.id='corridor-coverage-report';report.style.cssText='max-width:min(86vw,400px);max-height:70dvh;overflow:auto;background:#102a28;color:#e7f3e8;border:1px solid #71958a;padding:18px;border-radius:10px';const heading=document.createElement('h2');heading.textContent='NE MLK source coverage';report.append(heading);
+ const note=document.createElement('p');note.textContent=topology.components.length+' separate ground-level centerline components. These are not verified pedestrian routes. Grade-separated or unresolved connections are not joined.';report.append(note);for(const [i,c] of topology.components.entries()){const row=document.createElement('p');row.textContent='Component '+(i+1)+' · '+c.roadIds.length+' road records · '+(c.meters/1000).toFixed(2)+' km of centerline';report.append(row);}const close=document.createElement('button');close.textContent='Close coverage';close.onclick=()=>report.close();report.append(close);document.body.append(report);coverage.onclick=()=>{reset();report.showModal();};report.addEventListener('close',reset);
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));$('district').append(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color('#becdd4');scene.fog=new T.Fog('#becdd4',75,230);
  const camera=new T.PerspectiveCamera(64,1,.1,300);
@@ -109,10 +114,11 @@ try{
  function nearbyPlace(){let best=null,distance=6;for(const m of destinations){const d=Math.hypot(m.spawn.x-position.x,m.spawn.z-position.z);if(d<distance){best=m;distance=d;}}return best;}
  function updatePlace(){const m=nearbyPlace();placeLink.hidden=!m||!cartPods[m.id];sourceLink.hidden=!m||!/^https:\/\//.test(m.source??'');if(m){if(sourceLink.hidden)sourceLink.removeAttribute('href');else sourceLink.href=m.source;if(cartPods[m.id]){placeLink.href='./mlk-cart-pod.html?pod='+encodeURIComponent(m.id);placeLink.textContent='Explore '+m.label+' (virtual layout)';}}}
  select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
- go(destinations.find(m=>m.id===new URLSearchParams(location.search).get('place'))??destinations.find(m=>m.id==='javan-imports')??destinations[0]);
+ const requested=destinations.find(m=>m.id===params.get('place'));if(params.get('from')==='nnb-neighborhood'&&!destinations.some(m=>m.id===corridorReference.id))throw Error('NNB reference sidewalk unavailable; return to existing neighborhood');
+ go(requested??destinations.find(m=>m.id==='javan-imports')??destinations[0]);if(params.get('from')==='nnb-neighborhood')status.textContent+=' · transferred from NNB; not continuous geography';
  subscribeInput(v=>input=v);
  const canvas=renderer.domElement;canvas.tabIndex=0;
- addEventListener('keydown',e=>{if(e.target?.matches('select,input,textarea'))return;if(e.code==='KeyG'&&!e.repeat){map.setOpen(!map.open);return;}if(e.code==='Escape'&&map.open){map.setOpen(false);return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}});
+ addEventListener('keydown',e=>{if(report.open||e.target?.matches('select,input,textarea'))return;if(e.code==='KeyG'&&!e.repeat){map.setOpen(!map.open);return;}if(e.code==='Escape'&&map.open){map.setOpen(false);return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}});
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
  canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY};};
  canvas.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.004;pitch-=(e.clientY-pointer.y)*.004;pointer.x=e.clientX;pointer.y=e.clientY;};canvas.onlostpointercapture=()=>pointer=null;
@@ -120,7 +126,7 @@ try{
  let last=0;renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
  yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.4,-.8,.8);
  const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x,z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y,s=5.8*dt/Math.max(1,Math.hypot(x,z));
- position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();camera.position.set(position.x,1.75,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();camera.position.set(position.x,1.75,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
  const surface=world.surface(position.x,position.z);let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · illustrative façades; private homes exterior only';
