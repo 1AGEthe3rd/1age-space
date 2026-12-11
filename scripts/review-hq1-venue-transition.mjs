@@ -19,11 +19,16 @@ try{
    await link.waitFor({state:'visible',timeout:30000});
    await page.waitForFunction(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
    assert.match(await link.getAttribute('href'),/inside=hq1-javan-imports/);
+   await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.javanDoor==='closed');
+   await page.screenshot({path:join(out,spec.name+'-javan-closed.png')});
+   await page.evaluate(()=>{const c=document.querySelector('#district canvas');sessionStorage.removeItem('javan-open');new MutationObserver(()=>{if(c.dataset.javanDoor==='open')sessionStorage.setItem('javan-open','1');}).observe(c,{attributes:true,attributeFilter:['data-javan-door']});});
    if(spec.touch)await link.tap();else await page.keyboard.press('e');
    await page.waitForURL(u=>u.searchParams.get('inside')==='hq1-javan-imports',{timeout:30000});
    await page.locator('#district canvas').waitFor({state:'visible',timeout:30000});
    await page.waitForFunction(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
    assert.equal(new URL(page.url()).searchParams.get('cinema'),'1');
+   assert.equal(await page.evaluate(()=>sessionStorage.getItem('javan-open')),'1','both sliding leaves opened before navigation');
+   const catalog=page.locator('#javan-catalog');await catalog.waitFor({state:'visible'});await catalog.click();await page.getByRole('dialog',{name:'Javan vehicle references'}).waitFor({state:'visible'});await page.screenshot({path:join(out,spec.name+'-javan-catalog.png')});await page.getByRole('button',{name:'Close',exact:true}).click();
    await page.screenshot({path:join(out,spec.name+'-javan.png')});
    await page.locator('header a').first().click();
    await page.waitForURL(u=>u.searchParams.get('return')==='hq1-javan-imports'&&!u.searchParams.has('inside'),{timeout:30000});
