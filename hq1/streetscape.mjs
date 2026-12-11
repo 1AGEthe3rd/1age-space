@@ -77,7 +77,7 @@ export const neighboringBuildings = [
   { position:{ x:-28.2,z:1.3 }, orientation:0, appearance:{ width:10.4,depth:8.4,height:5.8,color:'#a08161',accent:'#474d44',style:'workshop' } },
 ]);
 
-export function buildFacade({ box, sign, scene, material }, building) {
+export function buildFacade({ box, sign, scene, material }, building, {interactiveDoor=null}={}) {
   const { position, orientation, appearance, name } = building;
   const { width:w, depth:d, height:h, color, accent, style } = appearance;
   const group = new THREE.Group();
@@ -118,10 +118,12 @@ export function buildFacade({ box, sign, scene, material }, building) {
   }
   add(0,3.42,front-1.1,w-.32,.12,d-2.1,'#beb4a0');
   add(0,2.96,front-.73,center,.17,.18,accent);
+  if(!interactiveDoor){
   add(0,1.47,front-.73,center-.36,2.73,.05,glass,{unbatched:true});
   for (const x of [-center*.44,0,center*.44]) add(x,1.48,front-.66,.06,2.84,.08,accent);
   for (const y of [.20,.44,2.85]) add(0,y,front-.66,center-.31,.06,.09,accent);
   for (const x of [-.16,.16]) add(x,1.15,front-.59,.04,.23,.08,'#c7ad86');
+  }
   add(0,.11,front-.41,center-.11,.10,.99,'#a5a197');
   add(0,.16,front-1,center-.57,.025,.71,'#4a4c47');
   if (h > 7) {
@@ -149,6 +151,7 @@ export function buildFacade({ box, sign, scene, material }, building) {
     add(0,3.31,front+.34,w-.19,.16,.81,accent);
     add(0,3.19,front+.71,w-.20,.12,.08,accent);
   }
+  if(interactiveDoor)return interactiveDoor({box,group,front,accent,glass}).target;
   return box(0,1.45,front-.68,center-.22,2.8,.15,
     new THREE.MeshBasicMaterial({visible:false}), { parent:group, unbatched:true });
 }

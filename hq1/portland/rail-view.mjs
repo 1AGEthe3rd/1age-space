@@ -1,3 +1,4 @@
+import {stationSource,stationProfile} from './station-detail.mjs';
 import {createTransitCinema} from '../../world/gameplay/transit-cinema.mjs';
 import {insideKentonStudio,kentonStation} from './kenton.mjs';
 import * as T from '../../space/shared/three.module.js';
@@ -21,6 +22,8 @@ export function enterRail(line='yellow'){
   const transfer=document.createElement('a');transfer.hidden=true;controls.append(transfer);
   const arena=document.createElement('a');arena.href='../world/arena/?venue=portland-moda-center';arena.textContent='Moda Center';arena.hidden=true;controls.append(arena);
   const info=document.createElement('a');info.href='https://www.trimet.org/transitcenters/rosequarter.htm';info.target='_blank';info.rel='noopener noreferrer';info.textContent='Official transit information';info.hidden=true;controls.append(info);
+  const neighborhoodInfo=document.createElement('a');neighborhoodInfo.href='https://www.portland.gov/neighborhoods/north/kenton';neighborhoodInfo.target='_blank';neighborhoodInfo.rel='noopener noreferrer';neighborhoodInfo.textContent='Kenton neighborhood';neighborhoodInfo.hidden=true;controls.append(neighborhoodInfo);
+  const libraryInfo=document.createElement('a');libraryInfo.href='https://multcolib.org/hours-and-locations/kenton-library';libraryInfo.target='_blank';libraryInfo.rel='noopener noreferrer';libraryInfo.textContent='Kenton Library · 8226 N Denver';libraryInfo.hidden=true;controls.append(libraryInfo);
   document.body.append(controls);
   function toggle(){
     if(cinema.active||rail.riding||(!rail.aboard&&!nearDoor()))return;
@@ -71,7 +74,9 @@ export function enterRail(line='yellow'){
       b.textContent=(line==='red'?(d===1?'Airport':'City'):(d===1?'North':'South'))+(rail.adjacent(d)?' · '+rail.adjacent(d):'');
     }
     const atRose=!rail.aboard&&!rail.riding&&['Rose Quarter TC','Interstate/Rose Quarter'].includes(rail.name);
-    arena.hidden=info.hidden=!atRose;
+    arena.hidden=!atRose;info.hidden=rail.aboard||rail.riding;info.href=atRose?'https://www.trimet.org/transitcenters/rosequarter.htm':stationSource;
+    neighborhoodInfo.hidden=libraryInfo.hidden=rail.aboard||rail.riding||rail.name!==kentonStation;
+    canvas.dataset.station=rail.name;canvas.dataset.stationContext=stationProfile(rail.name)?.context??'';canvas.dataset.railAboard=String(rail.aboard);canvas.dataset.walkX=String(camera.position.x);canvas.dataset.walkZ=String(camera.position.z);
     const destination=platformConnection(line,rail.name,rail.aboard,rail.riding);
     transfer.hidden=!destination;if(destination){transfer.href=cinema.destination(destination[0]);transfer.textContent=destination[1];}
     r.render(rail.scene,camera);
