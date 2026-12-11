@@ -62,7 +62,9 @@ export async function acquireCorridor(options={}){
  const ramps=await sourceCollection('ramps',area,'OBJECTID',options);
  const streetlights=await sourceCollection('streetlights',area,'OBJECTID',options);
  const data=buildCorridor({seed,roads,surfaces,sidewalks,buildings,crosswalks,signals,ramps,streetlights});
- const addresses=await sourceCollection('addresses',area,'OBJECTID,ADDRESS_ID,ADDRESS_NUMBER,ADDRESS_FULL,BUILDING_ID,IS_MAIN_ADDRESS',{...options,where:"STREET_PREFIX_DIRECTION = 'NE' AND STREET_NAME LIKE 'MARTIN LUTHER KING%' AND ADDRESS_NUMBER IN (5601,2021)"});
+ const known=mlkBusinesses.map(b=>({...b,number:Number(b.address.match(/^\d+/)?.[0])})).filter(b=>Number.isInteger(b.number));
+ const numbers=[...new Set([5601,2021,...known.map(b=>b.number)])];
+ const addresses=await sourceCollection('addresses',area,'OBJECTID,ADDRESS_ID,ADDRESS_NUMBER,ADDRESS_FULL,BUILDING_ID,IS_MAIN_ADDRESS,UNIT',{...options,where:"STREET_PREFIX_DIRECTION = 'NE' AND UPPER(STREET_NAME) LIKE 'MARTIN LUTHER KING%' AND ADDRESS_NUMBER IN ("+numbers.join(',')+")"});
  data.venueAnchors=[];
  for(const [number,id,label] of [[5601,'nlc','NorthLeftChef virtual location'],[2021,'nnb','No Name Besuto virtual location']]){
  const candidates=addresses.features.filter(f=>f.properties.ADDRESS_NUMBER===number&&f.geometry?.type==='Point');
@@ -73,6 +75,17 @@ export async function acquireCorridor(options={}){
  const anchor={id,label,address:p.ADDRESS_FULL,point,coordinates:selected.geometry.coordinates,addressId:p.ADDRESS_ID,sourceFeatureId:p.OBJECTID,buildingId:p.BUILDING_ID,footprintIds:footprints.map(b=>b.id),source:addresses.source,status:'Official address point; entrance and parking unverified'};
  data.venueAnchors.push(anchor);
  data.markers.push({...anchor,category:'Virtual venue address'});
+ }
+ data.businessAddressAudit=[];
+ for(const b of known){
+ const candidates=addresses.features.filter(f=>f.properties.ADDRESS_NUMBER===b.number&&f.geometry?.type==='Point');
+ const unit=b.address.match(/#([\w-]+)/)?.[1];
+ const matches=unit?candidates.filter(f=>String(f.properties.UNIT??'').toUpperCase()===unit.toUpperCase()):candidates.filter(f=>f.properties.IS_MAIN_ADDRESS===1);
+ const selected=matches.length===1?matches[0]:!unit&&candidates.length===1?candidates[0]:null;
+ if(!selected){data.businessAddressAudit.push({id:b.id,address:b.address,status:'unresolved',candidateCount:candidates.length});data.markers=data.markers.filter(m=>m.id!==b.id);continue;}
+ const p=selected.properties,point=project(selected.geometry.coordinates);
+ const anchor={id:b.id,label:b.name,address:b.address,point,coordinates:selected.geometry.coordinates,addressId:p.ADDRESS_ID,sourceFeatureId:p.OBJECTID,buildingId:p.BUILDING_ID,source:addresses.source,listingSource:b.source,category:b.category,status:'Official address matched; business occupancy and entrance unverified'};
+ data.businessAddressAudit.push(anchor);data.markers=data.markers.filter(m=>m.id!==b.id);data.markers.push(anchor);
  }
  data.sources.addresses={url:addresses.source,count:addresses.count};
  data.summary.markers=data.markers.length;
