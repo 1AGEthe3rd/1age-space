@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
-import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments} from '../hq1/portland/mlk-corridor-runtime.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding} from '../hq1/portland/mlk-corridor-runtime.mjs';
 const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
 const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
 test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
@@ -33,4 +33,20 @@ test('source crossing previews index only the modeled road portion and do not af
  const w=corridorRuntime(b);assert.deepEqual(w.crossingPreviews.map(r=>r.id),[99]);
  assert.ok(w.crossingPreviews[0].segments.every(([a,b])=>a[0]>=0&&b[0]<6));
  assert.equal(w.crossingIndex.near(2,5).length,1);assert.equal(w.surface(7,5),'source sidewalk');
+});
+
+test('wayfinding uses connected source street names and only clear sidewalk positions',()=>{
+ const roads=[{id:1,mlk:true,name:'NE MLK BLVD'},{id:2,mlk:false,name:'NE SKIDMORE ST'}];
+ const network={joins:[{id:'node-1',mlk:true,roadIds:[1,2],point:[0,0]}]};
+ const result=junctionWayfinding(roads,network,()=> 'source sidewalk',()=>true);
+ assert.equal(result.length,1);assert.deepEqual(result[0].names,['NE MLK BLVD','NE SKIDMORE ST']);
+ assert.deepEqual(result[0].point,[4,0]);
+ assert.deepEqual(junctionWayfinding(roads,network,()=> 'unverified ground',()=>true),[]);
+ assert.deepEqual(junctionWayfinding(roads,network,()=> 'source sidewalk',()=>false),[]);
+});
+test('signal and ramp inventory points retain map classification without changing roads',()=>{
+ const b={...bundle,signals:[{id:10,point:[1,2],type:'intersection'}],ramps:[{id:11,point:[3,4]}]};
+ const markers=corridorMapLayer(b).markers;
+ assert.deepEqual(markers.filter(m=>m.kind).map(m=>[m.kind,m.point]),[['signal',[1,2]],['ramp',[3,4]]]);
+ assert.equal(corridorRuntime(b).roads.length,1);
 });
