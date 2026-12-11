@@ -4,3 +4,5 @@ const job={id:'j',businessId:'a',title:'Test role',status:'open',verified:true,s
 const run=openings=>nearbyEmployment({position,businesses,openings,now});
 test('only nearby verified active jobs appear',()=>{assert.equal(run([job,{...job,id:'k',businessId:'b'}]).length,1);assert.equal(run([job,job])[0].openings.length,1);});
 test('expired, stale, unverified and unsafe links are hidden',()=>{for(const change of [{expiresAt:'2026-12-10'},{verifiedAt:'2026-12-09'},{verified:false},{sourceUrl:'javascript:alert(1)'},{status:'closed'},{businessId:'unknown'}])assert.deepEqual(run([{...job,...change}]),[]);});
+
+test('malformed records and duplicate entrances do not break discovery',()=>{assert.equal(nearbyEmployment({position,businesses:[null,businesses[0],businesses[0]],openings:[null,job],now}).length,1);});
