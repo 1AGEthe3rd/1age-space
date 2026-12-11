@@ -18,6 +18,16 @@ export function createArrival(venue){
  for(let x=-11;x<=11;x+=4)box(x,.055,13,2,.01,.12,'#e2d8ad');
  for(const x of [-26,26])for(let z=9;z<=29;z+=4)box(x,.06,z,5,.012,.09,'#ddd9cb');
  }
+ if(venue.id==='spirit-mountain'){
+ // Original low-rise lodge concept, not a reconstruction of the operator building.
+ for(const x of [-15,15]){const roof=box(x,11,-12,25,.65,15,'#59483b');roof.rotation.x=.24;const rear=box(x,11,-24,25,.65,12,'#59483b');rear.rotation.x=-.24;}
+ for(const x of [-10,-6,6,10])box(x,3,3,.85,6,.85,'#8a684c',true);
+ box(0,6.2,2,24,.7,11,'#66503d');
+ for(const x of [-22,22])box(x,.2,16,8,.4,12,'#6b8051',true);
+ }
+ if(venue.id==='ilani'){
+ for(const x of [-24,24])for(const z of [6,18,29]){box(x,.25,z,3,.5,3,'#9c9a87',true);box(x,1.6,z,.22,2.8,.22,'#745b42');box(x,3,z,1.9,1.7,1.9,'#46644c');}
+ }
  const doors=[box(-1.1,1.6,-1.8,2.2,3.2,.15,'#668e9c'),box(1.1,1.6,-1.8,2.2,3.2,.15,'#668e9c')];
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#243a36';ctx.fillRect(0,0,1024,160);ctx.fillStyle='#fff';ctx.font='48px system-ui';ctx.textAlign='center';ctx.fillText(venue.name+' · 1AGE concept',512,95,990);const tex=new T.CanvasTexture(canvas);const sign=new T.Mesh(new T.PlaneGeometry(12,1.875),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,6.9,6.1);scene.add(sign);
  scene.add(new T.HemisphereLight('#fff8ed','#738178',2));const sun=new T.DirectionalLight('#fff3d9',2);sun.position.set(12,20,10);scene.add(sun);
