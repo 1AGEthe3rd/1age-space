@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {buildRoadNetwork} from '../world/gameplay/connected-road-network.mjs';
+const n=(id,x,z=0)=>({id,x,z});
+test('joins directed bridge and ramp only at shared source nodes',()=>{const a=n('a',0),b=n('b',100),c=n('c',200),d=n('d',300);const g=buildRoadNetwork([{id:1,nodes:[a,b],oneway:'yes'},{id:2,nodes:[b,c],oneway:'yes',bridge:true},{id:3,nodes:[c,d],oneway:'no'}]);assert.equal(g.route('a','d').length,300);assert.equal(g.route('a','d').edges[1].bridge,true);assert.equal(g.route('d','a'),null);});
+test('coincident but unrelated source nodes never connect',()=>{const g=buildRoadNetwork([{id:1,nodes:[n('a',0),n('b',100)],oneway:'no'},{id:2,nodes:[n('c',100),n('d',200)],oneway:'no'}]);assert.equal(g.route('a','d'),null);});
+test('reverse one-way direction',()=>{const g=buildRoadNetwork([{id:1,nodes:[n('a',0),n('b',100)],oneway:'-1'}]);assert.equal(g.route('a','b'),null);assert.equal(g.route('b','a').length,100);});

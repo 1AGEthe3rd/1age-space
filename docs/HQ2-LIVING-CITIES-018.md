@@ -1,0 +1,2 @@
+# Build 018 — connected road foundation
+Add directed source-node graph and shortest path validation. Preserve bridge/layer metadata, reject invalid edges and do not join coincident coordinates without shared source node IDs. Synthetic unit fixtures only. No actual Wilson Bridge geometry imported; no playable connection yet. Next acquire source ways and node IDs for both Beltway carriageways, I-295, MD-210, local Alexandria approaches and resort access, validate legal turns and elevation before connecting renderer and vehicle. No deployment.
