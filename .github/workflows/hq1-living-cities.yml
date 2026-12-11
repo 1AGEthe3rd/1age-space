@@ -1,0 +1,47 @@
+name: HQ1 universal building interaction review
+on:
+  pull_request:
+    branches: [main, feature/hq1-mlk-completion-001-20261210]
+    paths:
+      - 'hq1/hq1.mjs'
+      - 'hq1/streetscape.mjs'
+      - 'hq1/portland/workroom-interaction.mjs'
+      - 'world/gameplay/animated-door.mjs'
+      - 'world/gameplay/building-door.mjs'
+      - 'tests/hq1-living-cities.test.mjs'
+      - 'scripts/review-hq1-building-interaction.mjs'
+      - '.github/workflows/hq1-living-cities.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gameplay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-living-cities.test.mjs tests/hq1-mlk-corridor.test.mjs && node --check hq1/hq1.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/hq1-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/hq1-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual door and furnished interior gameplay
+        env:
+          PLAYWRIGHT_ROOT: ${{ runner.temp }}/hq1-browser
+          HQ1_SCREENSHOTS: ${{ runner.temp }}/hq1-building-screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hq1-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/hq1/ >/dev/null && break; sleep 1; done
+          node scripts/review-hq1-building-interaction.mjs
+          node scripts/review-hq1-stair-walk.mjs
+          node scripts/review-hq1-venue-transition.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq1-living-cities-screenshots
+          path: ${{ runner.temp }}/hq1-building-screenshots
+          if-no-files-found: warn
