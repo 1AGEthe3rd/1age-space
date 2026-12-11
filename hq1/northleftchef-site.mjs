@@ -1,3 +1,4 @@
+import {buildVenueDoorLeaf} from '../world/gameplay/venue-door.mjs';
 import * as THREE from '../space/shared/three.module.js';
 
 export const nlcSite = {
@@ -20,7 +21,7 @@ export const nlcDoors = [
   arrival:{ x:nlcSite.position.x + door.offset, z:nlcSite.position.z + nlcSite.frontage + 3.4, heading:Math.PI },
 }));
 
-export function buildNorthLeftChefSite({ box, sign, scene, material }) {
+export function buildNorthLeftChefSite({ box, sign, scene, material }, {doorInteractions=null}={}) {
   const { position:{x,z}, width:w, depth:d, height:h, frontage:f } = nlcSite;
   box(0,-.36,-94,78,.56,44,'#716d5a');
   const asphalt=material('asphalt','#504d47',8,12);
@@ -91,6 +92,13 @@ export function buildNorthLeftChefSite({ box, sign, scene, material }) {
     for (const index of [0,1,2]) {
       const left=edges[index], right=edges[index+1], width=right-left;
       const xx=x+(left+right)/2;
+      if(index===1&&doorInteractions){
+        const built=buildVenueDoorLeaf(THREE,{box,scene,x:door.x,z:z+f,width,height:2.76,glass:glazing,frame,band:red});
+        doorInteractions.set(door.id,built);
+        // Opaque shadow backing belongs to the separate-scene threshold, not a fake interior.
+        box(door.x,1.59,z+f-.9,width,2.76,.09,'#252723');
+        continue;
+      }
       box(xx,1.59,z+f,width,2.76,.04,glazing,{unbatched:true});
       const mullions=index===1?1:3;
       for (let side=0;side<=mullions;side++) box(x+left+width*side/mullions,1.59,z+f+.044,.055,2.81,.07,frame);
@@ -99,11 +107,12 @@ export function buildNorthLeftChefSite({ box, sign, scene, material }) {
       // Dark lower kick rail and warm red horizontal glazing band from the storefront reference.
       box(xx,.24,z+f+.047,width,.12,.08,frame);
     }
-    box(door.x+.45,1.08,z+f+.11,.05,.25,.05,'#beb199');
+    if(!doorInteractions)box(door.x+.45,1.08,z+f+.11,.05,.25,.05,'#beb199');
     box(door.x,2.64,z+f-1.1,3.85,.044,.10,'#f7e2bb',{glow:true});
   }
   sign('NORTHLEFTCHEF',scene,x-w*.25,3.25,z+f+.14,5.8,{color:'#ede3cf',background:'#30302b'});
   sign('MUSIC STUDIO',scene,x+w*.25,3.25,z+f+.14,5.7,{color:'#ede3cf',background:'#30302b'});
+  if(doorInteractions)return nlcDoors.map(door=>doorInteractions.get(door.id).leaf);
   return nlcDoors.map(door => box(door.x,1.52,z+f+.12,1.36,2.78,.10,
     new THREE.MeshBasicMaterial({visible:false}),{unbatched:true}));
 }
