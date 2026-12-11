@@ -28,6 +28,20 @@ export function createArrival(venue){
  if(venue.id==='ilani'){
  for(const x of [-24,24])for(const z of [6,18,29]){box(x,.25,z,3,.5,3,'#9c9a87',true);box(x,1.6,z,.22,2.8,.22,'#745b42');box(x,3,z,1.9,1.7,1.9,'#46644c');}
  }
+ if(venue.id==='chinook-winds'){
+ // Original coastal arrival concept; no surveyed shoreline or building placement.
+ scene.background=new T.Color('#a5bbc8');
+ box(0,-.25,-65,180,.2,60,'#527f98');
+ box(0,-.12,-39,100,.18,12,'#c5b99a');
+ for(const x of [-15,15]){
+ box(x,8.5,-12,24,1,20,'#e1ddd0');
+ box(x,11,-17,21,5,11,'#b9c9cc');
+ for(let i=0;i<7;i++)box(x-9+i*3,11,-11.43,2.1,2.7,.08,'#476e85');
+ }
+ box(0,6.4,2,22,.5,12,'#d4dedc');
+ for(const x of [-10,10])box(x,3.1,5,.45,6.2,.45,'#597c8b',true);
+ for(const x of [-24,24])for(const z of [10,22]){box(x,.2,z,5,.4,3,'#b8ac94',true);for(let i=0;i<5;i++)box(x-1.6+i*.8,.65,z,.15,.9,.15,'#81945f');}
+ }
  const doors=[box(-1.1,1.6,-1.8,2.2,3.2,.15,'#668e9c'),box(1.1,1.6,-1.8,2.2,3.2,.15,'#668e9c')];
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=160;const ctx=canvas.getContext('2d');ctx.fillStyle='#243a36';ctx.fillRect(0,0,1024,160);ctx.fillStyle='#fff';ctx.font='48px system-ui';ctx.textAlign='center';ctx.fillText(venue.name+' · 1AGE concept',512,95,990);const tex=new T.CanvasTexture(canvas);const sign=new T.Mesh(new T.PlaneGeometry(12,1.875),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,6.9,6.1);scene.add(sign);
  scene.add(new T.HemisphereLight('#fff8ed','#738178',2));const sun=new T.DirectionalLight('#fff3d9',2);sun.position.set(12,20,10);scene.add(sun);
