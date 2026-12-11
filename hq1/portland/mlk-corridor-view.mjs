@@ -1,3 +1,4 @@
+import {trainingRoleForPlace} from './employment-preview.mjs';
 import {mountTraining} from './employment-ui.mjs';
 import {nearbyWork,driveStep} from './living-economy.mjs';
 import {continuityAudit,excludedGradeAudit} from './corridor-continuity-audit.mjs';
@@ -198,7 +199,7 @@ function updateWork(){const job=nearbyWork(destinations,workListings,position,{d
  function go(m){if(!m?.spawn)return;vehicle=null;driveButton.textContent='Drive';position={...m.spawn};eyeHeight=walkEyeHeight(NaN,world.surface(position.x,position.z),0);yaw=m.yaw??0;pitch=0;reset();tileKey='';updateScene();map.updatePose({...position,heading:yaw});select.value=m.id;status.textContent=m.label+' · '+m.status;}
  function nearbyPlace(){let best=null,distance=6;for(const m of destinations){const d=Math.hypot(m.spawn.x-position.x,m.spawn.z-position.z);if(d<distance){best=m;distance=d;}}return best;}
  function updatePlace(){const m=nearbyPlace();placeLink.hidden=!m||!cartPods[m.id];sourceLink.hidden=!m||!/^https:\/\//.test(m.source??'');if(m){if(sourceLink.hidden)sourceLink.removeAttribute('href');else sourceLink.href=m.source;if(cartPods[m.id]){placeLink.href='./mlk-cart-pod.html?pod='+encodeURIComponent(m.id);placeLink.textContent='Explore '+m.label+' (virtual layout)';}}}
- const training=mountTraining({nearVenue:()=>{if(vehicle||params.get('trainingPreview')!=='1')return null;const m=nearbyPlace();const label=m?.label?.toLowerCase()??'';return label.includes('northleftchef')?'nlc-studio-training':label.includes('no name besuto')?'nnb-gym-training':null;},onOpen:reset,onClose:reset});
+ const training=mountTraining({nearVenue:()=>{if(vehicle||params.get('trainingPreview')==='0')return null;return trainingRoleForPlace(nearbyPlace());},onOpen:reset,onClose:reset});
  select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
  const requested=destinations.find(m=>m.id===params.get('place'));if(params.get('from')==='nnb-neighborhood'&&!destinations.some(m=>m.id===corridorReference.id))throw Error('NNB reference sidewalk unavailable; return to existing neighborhood');
  go(requested??destinations.find(m=>m.id==='javan-imports')??destinations[0]);if(params.get('from')==='nnb-neighborhood')status.textContent+=' · transferred from NNB; not continuous geography';
