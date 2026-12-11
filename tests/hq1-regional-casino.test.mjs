@@ -12,3 +12,6 @@ test('directed highway audit respects reverse and explicit bidirectional ways',(
 
 import {projectHighwayPoint,highwayPreviewSegments} from '../hq1/regional-highway.mjs';
 test('highway preview uses metric coordinates without inventing elevation',()=>{const origin=[-122.67,45.55];assert.deepEqual(projectHighwayPoint(origin,origin).map(Math.abs),[0,0]);const s=highwayPreviewSegments([{id:1,points:[origin,[-122.67,45.551]],bridge:'yes'}],origin);assert.equal(s.length,1);assert.ok(s[0].b[1]<-110&&s[0].b[1]>-112);assert.equal(s[0].elevation,null);assert.equal(s[0].bridge,true);});
+
+import {highwaySurfacePreview} from '../hq1/regional-highway.mjs';
+test('flat highway strips preserve source endpoints and estimated lane width',()=>{const origin=[-122.67,45.55];const ways=[{id:1,highway:'motorway',lanes:'3',points:[origin,[-122.67,45.551]]},{id:2,highway:'motorway_link',points:[origin,[-122.669,45.55]]}];const [a,b]=highwaySurfacePreview(ways,origin);assert.ok(Math.abs(a.width-10.8)<1e-9);assert.equal(a.widthStatus,'lane-count estimate');assert.equal(b.width,3.6);assert.equal(b.widthStatus,'illustrative default');assert.equal(a.elevation,null);assert.ok(Math.abs(Math.hypot(a.corners[0][0]-a.corners[1][0],a.corners[0][1]-a.corners[1][1])-a.width)<1e-8);});
