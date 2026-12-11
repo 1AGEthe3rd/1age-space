@@ -17,6 +17,16 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  assert.match(await page.locator('#corridor-infrastructure-summary').innerText(),/[1-9][0-9]* source signal locations · [1-9][0-9]* source curb ramp locations/);assert.ok(Number(await canvas.getAttribute('data-wayfinding-count'))>0);assert.ok(Number(await canvas.getAttribute('data-crossing-preview-count'))>0);
  assert.ok(Number(await canvas.getAttribute('data-signal-preview-count'))>0);assert.ok(Number(await canvas.getAttribute('data-ramp-preview-count'))>0);
  assert.ok(Number(await canvas.getAttribute('data-streetlight-count'))>0);
+ await select.selectOption('activity-review-1');
+ await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.surface==='source sidewalk'&&+d.ambientPedestrians>0&&+d.ambientPedestrians<=6&&+d.ambientVehicleRoutes>0;});
+ const actorPose=await canvas.getAttribute('data-ambient-pedestrian-pose');
+ await page.waitForFunction(p=>{const d=document.querySelector('#district canvas').dataset;return d.ambientPedestrianPose&&d.ambientPedestrianPose!==p;},actorPose);
+ await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return +d.ambientVehicles>0&&+d.ambientVehicles<=4;},{},{timeout:35000});
+ await page.screenshot({path:join(out,spec.name+'-ambient-activity.png')});
+ await page.getByRole('button',{name:'Switch to nighttime'}).click();
+ await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.lighting==='night'&&+d.ambientPedestrians<=2&&+d.ambientVehicles<=2;});
+ await page.screenshot({path:join(out,spec.name+'-ambient-night.png')});
+ await page.getByRole('button',{name:'Switch to daytime'}).click();
  await select.selectOption('streetlight-review-1');await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.surface==='source sidewalk'&&+d.streetlightVisible>0&&d.lighting==='day';});
  await page.screenshot({path:join(out,spec.name+'-streetlight-day.png')});
  await page.getByRole('button',{name:'Switch to nighttime'}).click();await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.lighting==='night'&&+d.activeStreetlights>0&&+d.activeStreetlights<=4;});
