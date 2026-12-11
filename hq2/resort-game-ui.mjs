@@ -92,8 +92,9 @@ export function openResortGame({kind,host,title,station,dialog}){
   let turns=0;
   btn('Spin wheel',()=>{const r=spinWheel(prediction);turns+=3;disc.style.transform='rotate('+(turns*360-r.index*step-step/2)+'deg)';number.textContent=String(r.number);live.textContent=r.number+' '+r.color+' · '+(r.correct?'Correct prediction':'Prediction missed');station?.userData?.showRoulette?.(r);},choices);
  }else{
+  add('p','Independent free symbol-matching cabinet '+(station?.userData?.reelId||'')+'. No stakes or rewards.',panel);
   const strip=add('div','',panel);strip.className='resort-reels';const cells=Array.from({length:3},()=>add('span','—',strip));
-  btn('Spin reels',()=>{const r=spinReels();r.symbols.forEach((s,i)=>{cells[i].textContent=s;});live.textContent=r.result;station?.userData?.showResult?.(r.symbols.join(' | '));});
+  btn('Spin reels',()=>{const r=spinReels();r.symbols.forEach((s,i)=>{cells[i].textContent=s;});live.textContent=r.result;station?.userData?.showReels?.(r);});
  }
  dialog.showModal();return true;
 }

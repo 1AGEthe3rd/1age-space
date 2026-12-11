@@ -240,6 +240,17 @@ try{
     await closeResort();
     // Return to the main aisle, then approach poker from its unobstructed south side.
     await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    // Walk to an independently animated free reel cabinet, then restore walking pose.
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=2,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Reel match',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Reel match',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.resortSeated==='true');
+    await page.getByRole('button',{name:'Spin reels',exact:true}).click();
+    const expectedSymbols=await page.locator('.resort-reels span').allTextContents();
+    await page.waitForFunction(expected=>{const d=document.querySelector('#district canvas')?.dataset;const states=JSON.parse(d?.resortReelStates||'[]');return states.length===4&&states.filter(v=>v.symbols.length===3).length===1&&states.some(v=>!v.moving&&JSON.stringify(v.symbols)===JSON.stringify(expected));},expectedSymbols);
+    await shot('mgm-reel-match-seated');
+    await closeResort();
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
     await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=5.8,{},{timeout:20000});}finally{await page.keyboard.up('s');}
     await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Roulette',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
     await page.getByRole('button',{name:'Play Roulette',exact:true}).click();

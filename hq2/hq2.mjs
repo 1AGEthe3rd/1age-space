@@ -748,8 +748,9 @@ function frame(now) {
     if(state){data.resortCards=String(state.count);data.resortDealing=String(state.moving);data.resortPokerPhase=state.phase;
       if(state.blackjack){data.resortBlackjackCards=String(state.blackjack.count);data.resortBlackjackDealing=String(state.blackjack.moving);}
       if(state.roulette){data.resortRouletteMoving=String(state.roulette.moving);data.resortRouletteNumber=state.roulette.number===null?'':String(state.roulette.number);}
+      if(state.reels)data.resortReelStates=JSON.stringify(state.reels);
     }
-  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber'])delete renderer.domElement.dataset[key];}
+  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber','resortReelStates'])delete renderer.domElement.dataset[key];}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {

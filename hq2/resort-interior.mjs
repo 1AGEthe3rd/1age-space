@@ -1,10 +1,11 @@
+import {createReelBank,createLobbyFigures} from './resort-reel-visual.mjs';
 import {createBlackjackVisual,createRouletteVisual} from './casino-table-visual.mjs';
 import {createHoldemVisual} from './poker-table-visual.mjs';
 import * as T from '../space/shared/three.module.js';
 import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
 export function createResortInterior(){
- const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null,blackjackVisual=null,rouletteVisual=null;
+ const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null,blackjackVisual=null,rouletteVisual=null,reelBank=null,lobbyFigures=null;
  scene.background=new T.Color('#e3ded2');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.69}));return materials.get(color);}
  function box(x,y,z,w,h,d,color,solid=false){
@@ -58,6 +59,13 @@ export function createResortInterior(){
  // Hotel reception, wellness and theater public lobby concepts.
  counter(-14,22,5);reference('hotel',-10,20,0,3.6);
  box(-18,.52,18,2.5,1.04,.95,'#5c716a',true);plant(-19,24);
+ // Small original reception details; kept away from the aisle and Draw approach.
+ box(-14,1.30,22,.18,.15,.22,'#c6aa76');
+ box(-12.6,1.28,22,.4,.10,.25,'#e4d5be');
+ box(-20.4,.46,21,1.35,.92,.78,'#5c716a',true);
+ box(-20.4,.91,21,1.4,.08,.82,'#beaa89');
+ box(-17,2.10,29.5,5.8,2.3,.15,'#9c8468');
+ for(let i=0;i<3;i++)box(-18.8+i*1.8,2.10,29.38,1.45,1.68,.08,['#536b70','#a68d6d','#63786f'][i]);
  counter(15,23,4);reference('wellness',10,20,Math.PI/2,3.6);
  box(18,.54,18,3,1.08,.85,'#75877a',true);plant(20,24);
  reference('theater',10,-17,Math.PI/2,3.8);counter(17,-22,4.5);box(18.7,2.2,-27,3.8,4.4,.22,'#6c5b52',true);
@@ -85,12 +93,11 @@ export function createResortInterior(){
  box(-12.8,.45,4.4,2.9,.9,1.5,'#675b50',true);box(-12.8,.95,4.4,3.0,.10,1.6,'#31694f');
  rouletteVisual=createRouletteVisual({scene,x:-13.5,z:4.4});
  const rouletteStation=gameStation('roulette',-12.8,5.6);rouletteStation.userData.showRoulette=rouletteVisual.show;
- for(let z=-2;z<=5;z+=2){
-  box(-18.2,1.1,z,1.0,2.2,.90,'#4c5253',true);box(-17.67,1.55,z,.05,.64,.72,'#8da3a0');
-  for(const dz of [-.21,0,.21])box(-17.63,1.55,z+dz,.025,.32,.16,'#e7d9ae');
-  box(-17.48,1.05,z,.31,.07,.78,'#a5926c');
+ reelBank=createReelBank({scene,blocks});
+ for(const [i,cabinet] of reelBank.cabinets.entries()){
+  const station=sign('Play '+gameNames.reels,-16.25,1.68,[-2,0,2,4][i],1.55,null,Math.PI/2);
+  station.userData.resortGame='reels';station.userData.resortSeat=cabinet.seat;station.userData.showReels=cabinet.show;station.userData.reelId=cabinet.id;stations.push(station);
  }
- gameStation('reels',-16.8,1.0);
  // Original poker tables with persistent community-card display in the room.
  function pokerTable(kind,x,z){
   box(x,.43,z,3.0,.86,1.7,'#5a493d',true);box(x,.9,z,3.12,.12,1.82,'#376650');
@@ -121,6 +128,7 @@ export function createResortInterior(){
  pokerTable('stud',-15.0,15.5);
  sign('POKER · FREE TABLE PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
+ lobbyFigures=createLobbyFigures(scene,blocks);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
- return {scene,stations,spawn:25,tickResort:dt=>({...holdemVisual?.tick(dt),blackjack:blackjackVisual?.tick(dt),roulette:rouletteVisual?.tick(dt)}),clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
+ return {scene,stations,spawn:25,tickResort:dt=>{lobbyFigures?.tick(dt);return {...holdemVisual?.tick(dt),blackjack:blackjackVisual?.tick(dt),roulette:rouletteVisual?.tick(dt),reels:reelBank?.tick(dt)};},clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
 }
