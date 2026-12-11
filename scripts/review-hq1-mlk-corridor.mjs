@@ -35,6 +35,6 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  }
  await page.getByRole('link',{name:'Return to NNB neighborhood'}).click();await page.locator('#venue-entry').waitFor({state:'visible',timeout:45000});
  assert.match(await page.locator('#venue-entry').getAttribute('href'),/venue=hq1-nnb-gym/);assert.deepEqual(errors,[]);
- console.log(spec.name+': actual corridor walk, map, known-place arrivals and existing NNB return passed');
+ console.log(spec.name+': actual corridor walk, map, both food-cart pod layouts, public reference panels and existing NNB return passed');
  }finally{await ctx.close();}
 }}finally{await browser.close();}
