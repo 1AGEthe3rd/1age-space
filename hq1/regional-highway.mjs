@@ -12,3 +12,6 @@ export function highwayPreviewSegments(ways,origin){return ways.flatMap(w=>w.poi
 
 // Illustrative flat strips only, using tagged lane count where available; no inferred bridge height.
 export function highwaySurfacePreview(ways,origin){const result=[];for(const w of ways){const lanes=Number(w.lanes);const tagged=Number.isInteger(lanes)&&lanes>0&&lanes<=12;const width=tagged?lanes*3.6:(w.highway==='motorway_link'?3.6:7.2);for(const s of highwayPreviewSegments([w],origin)){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],length=Math.hypot(dx,dz),nx=-dz/length*width/2,nz=dx/length*width/2;result.push({...s,width,widthStatus:tagged?'lane-count estimate':'illustrative default',corners:[[s.a[0]+nx,s.a[1]+nz],[s.a[0]-nx,s.a[1]-nz],[s.b[0]-nx,s.b[1]-nz],[s.b[0]+nx,s.b[1]+nz]]});}}return result;}
+
+// Flat preview containment only. Not suitable for vehicle collision or grade-separated travel.
+export function highwayPreviewContains(strip,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;const dx=strip.b[0]-strip.a[0],dz=strip.b[1]-strip.a[1],l2=dx*dx+dz*dz;if(l2<=0)return false;const px=x-strip.a[0],pz=z-strip.a[1],t=(px*dx+pz*dz)/l2;return t>=0&&t<=1&&Math.abs(px*dz-pz*dx)/Math.sqrt(l2)<=strip.width/2;}
