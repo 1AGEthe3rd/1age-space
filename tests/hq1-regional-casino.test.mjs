@@ -28,3 +28,6 @@ test('studio training requires application approval and venue presence, never pa
 
 import {trainingRoleForPlace} from '../hq1/portland/employment-preview.mjs';
 test('studio training participation can be independently disabled',()=>{assert.equal(trainingRoleForPlace({label:'NorthLeftChef'}),'nlc-studio-training');assert.equal(trainingRoleForPlace({label:'NorthLeftChef'},{'nlc-studio-training':false}),null);assert.equal(trainingRoleForPlace({label:'No Name Besuto'}),'nnb-gym-training');assert.equal(trainingRoleForPlace({label:'Unrelated business'}),null);});
+
+import {restoreTraining,repeatTraining} from '../hq1/portland/employment-preview.mjs';
+test('training restore discards interrupted shifts and never trusts payable flags',()=>{const id='nlc-studio-training';const s=restoreTraining([{roleId:id,status:'on-shift',started:100,payable:true}]).get(id);assert.equal(s.status,'training-approved');assert.equal(s.started,null);assert.equal(s.payable,false);const completed=restoreTraining([{roleId:id,status:'completed',started:100,ended:200,completed:['Prepare virtual equipment','fake'],payable:true}]).get(id);assert.equal(completed.completed.length,1);assert.equal(repeatTraining(completed).status,'training-approved');assert.equal(restoreTraining([{roleId:id,status:'completed',started:200,ended:100}]).size,0);});
