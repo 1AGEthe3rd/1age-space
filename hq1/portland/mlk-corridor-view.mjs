@@ -1,3 +1,4 @@
+import {nearbyWork} from './living-economy.mjs';
 import {continuityAudit,excludedGradeAudit} from './corridor-continuity-audit.mjs';
 import {joinRing,roadBends} from './corridor-joins.mjs';
 import {corridorReference,corridorReturn,corridorTopology} from './corridor-connection.mjs';
@@ -179,6 +180,10 @@ try{
  for(const r of world.businessRoutes){const [x,z]=r.b;let spawn=null;for(let d=3;d<=9&&!spawn;d++)for(let i=0;i<16;i++){const a=i*Math.PI/8,p=[x+Math.cos(a)*d,z+Math.sin(a)*d];if(world.clear(...p)&&world.surface(...p)==='source sidewalk'){spawn={x:p[0],z:p[1]};break;}}if(!spawn)continue;destinations.push({id:'business-walk-review-1',label:'Business walking routine review',point:r.b,spawn,yaw:Math.atan2(spawn.x-x,spawn.z-z),status:'simulated sidewalk visit near '+r.destination+'; entrance and operating hours unverified'});break;}
  if(!destinations.length)throw Error('No source sidewalk arrival');
  for(const m of destinations){if(cartPods[m.id])sign(markerGroup,m.label+' · pod address',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
+ const work=document.createElement('a');work.hidden=true;work.id='nearby-work';work.style.cssText='position:fixed;top:35%;left:50%;transform:translateX(-50%);z-index:4;background:#102c26ed;color:#9fffd1;border:1px solid #65dfad;padding:12px;border-radius:10px;text-decoration:none';document.body.append(work);
+// No active jobs until a trusted Work listing feed is connected.
+const workListings=[];
+function updateWork(){const job=nearbyWork(destinations,workListings,position);work.hidden=!job;if(job){work.textContent='1AGE Work · '+job.title+' · '+job.place;work.href=job.url;}else work.removeAttribute('href');}
  const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
  const sourceLink=document.createElement('a');sourceLink.id='corridor-place-source';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.hidden=true;sourceLink.textContent='Public source';document.querySelector('header').append(sourceLink);
  const button=document.createElement('button');button.id='corridor-map';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
@@ -203,6 +208,6 @@ try{
  if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();const activeLights=lighting.mode==='night'?nearbyLightSites(world.streetlightIndex.near(position.x,position.z,45),position):[];localLights.forEach((light,i)=>{const r=activeLights[i];light.intensity=r?lighting.local:0;if(r)light.position.set(r.point[0],6.85,r.point[1]);});canvas.dataset.activeStreetlights=String(activeLights.length);const phase=simulatedSignalPhase(now/1000);updateActivity(now,dt,phase);for(const g of visible.values()){const s=g.userData.signal;if(!s)continue;for(const [key,mesh] of Object.entries(s.lamps))mesh.visible=key===phase.vehicle;s.walk.visible=phase.pedestrian==='walk';s.wait.visible=!s.walk.visible;}canvas.dataset.simVehicle=phase.vehicle;canvas.dataset.simPedestrian=phase.pedestrian;const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · illustrative façades; private homes exterior only';
- updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;canvas.dataset.eyeHeight=String(eyeHeight);map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
+ updatePlace();updateWork();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;canvas.dataset.eyeHeight=String(eyeHeight);map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
  });
 }catch(e){status.textContent='Geographic corridor unavailable — '+e.message+' · existing HQ1 remains available.';console.error(e);}
