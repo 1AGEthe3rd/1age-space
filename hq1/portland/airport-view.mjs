@@ -129,7 +129,14 @@ export function enterAirport(origin){
   const modalOpen=()=>Boolean(document.querySelector('dialog[open]'));
   addEventListener('pagehide',event=>{if(!event.persisted){travelCounter.dispose();flightBoard.dispose();boardGeometry.dispose();}});
   function nearGate(){return origin==='pdx'?nearPdxGate(camera.position.x,camera.position.z):nearDcaGate(camera.position.x,camera.position.z);}
+  function nearPersonalShip(){return spaceship?.exited && Math.hypot(camera.position.x-spaceship.state.x,camera.position.z-spaceship.state.z)<5;}
+  function groundWalkable(x,z){
+    if(!spaceship?.exited)return origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
+    const terminalAccess=origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
+    return terminalAccess || (Math.abs(x)<=23 && Math.abs(z)<=590);
+  }
   function board(){
+    if(nearPersonalShip()){spaceship.exited=false;const s=spaceship.state;camera.position.set(s.x+Math.sin(s.yaw)*8,4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');return;}
     if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
     if(spaceship && !spaceship.exited){spaceship.exited=true;const s=spaceship.state;camera.position.set(s.x+3.5,1.65,s.z);yaw=s.yaw;pitch=0;return;}
     if(cinema.active||modalOpen())return;
@@ -187,11 +194,11 @@ export function enterAirport(origin){
       const c=Math.cos(yaw),s=Math.sin(yaw),inTerminal=trip.status==='terminal';
       const nx=camera.position.x+(x*c+z*s)*step,nz=camera.position.z+(z*c-x*s)*step;
       if(inTerminal&&origin==='pdx'){
-        if(pdxWalkable(nx,camera.position.z))camera.position.x=nx;
-        if(pdxWalkable(camera.position.x,nz))camera.position.z=nz;
+        if(groundWalkable(nx,camera.position.z))camera.position.x=nx;
+        if(groundWalkable(camera.position.x,nz))camera.position.z=nz;
       }else if(inTerminal){
-        if(dcaWalkable(nx,camera.position.z))camera.position.x=nx;
-        if(dcaWalkable(camera.position.x,nz))camera.position.z=nz;
+        if(groundWalkable(nx,camera.position.z))camera.position.x=nx;
+        if(groundWalkable(camera.position.x,nz))camera.position.z=nz;
       }else{
         camera.position.x=T.MathUtils.clamp(nx,-.38,.38);
         camera.position.z=T.MathUtils.clamp(nz,-9,9);
@@ -211,6 +218,7 @@ export function enterAirport(origin){
     if(status.textContent!==nextStatus)status.textContent=nextStatus;
     action.textContent=trip.status==='terminal'?'Board free demo':trip.status==='boarded'?'Depart':trip.status==='arrived'?'Leave aircraft':'In flight';
     action.disabled=flying||(trip.status==='terminal'&&!nearGate());
+    if(nearPersonalShip() && trip.status==='terminal'){action.textContent='Board spaceship';action.disabled=false;}
     view.hidden=!aboard||trip.status==='arrived';
     groundLink.hidden=aboard;groundLink.href=cinema.destination(withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search));groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
     back.hidden=aboard;travelButton.hidden=aboard;
