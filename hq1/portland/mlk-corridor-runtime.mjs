@@ -12,6 +12,13 @@ export function makeSpatialIndex(records,points,{size=80}={}){
  }
  return {near(x,z,radius=0){const found=new Set();for(let i=Math.floor((x-radius)/size);i<=Math.floor((x+radius)/size);i++)for(let j=Math.floor((z-radius)/size);j<=Math.floor((z+radius)/size);j++)for(const v of cells.get(i+':'+j)??[])found.add(v);return [...found];},cellSize:size};
 }
+// Visual preview thickness, not a surveyed curb or ADA grade.
+export const sidewalkPreview={base:.025,top:.125};
+export function walkEyeHeight(previous,surface,dt){
+ const target=1.75+(surface==='source sidewalk'?sidewalkPreview.top:surface==='approximate street surface'?.03:0);
+ if(!Number.isFinite(previous))return target;
+ return previous+(target-previous)*(1-Math.exp(-12*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
+}
 export const groundRoadWidth=r=>r.mlk?12:6; // explicitly illustrative, not surveyed lane width.
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
@@ -28,4 +35,4 @@ export function corridorRuntime(bundle){
  function spawn(marker){const p=marker?.point;if(!valid(p))return null;for(let d=0;d<=80;d+=.75){for(let i=0;i<24;i++){const a=i*Math.PI/12,x=p[0]+d*Math.cos(a),z=p[1]+d*Math.sin(a);if(clear(x,z)&&surface(x,z)==='source sidewalk')return {x,z};}}return null;}
  return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,clear,step,surface,spawn};
 }
-export function corridorMapLayer(bundle){return {roads:bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
+export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
