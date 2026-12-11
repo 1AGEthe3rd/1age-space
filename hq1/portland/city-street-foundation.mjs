@@ -1,4 +1,5 @@
+import {PORTLAND_GIS_SOURCES} from '../roads/portland/source-registry.mjs';
 import {project} from './mlk-corridor-data.mjs';
 import {acquireStreetInventory} from '../../world/geography/street-inventory.mjs';
-export const source='https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/1412/query';
+export const source=PORTLAND_GIS_SOURCES.centerlines.queryUrl;
 export function acquireCityStreets(fetchImpl=fetch){return acquireStreetInventory({source,project,fetchImpl,projection:'EPSG:32610',origin:[-122.66,45.55],scope:'Portland area geocoding layer; municipal boundary coverage not yet independently verified',normalize:p=>({name:p.FULL_NAME||[p.PREFIX,p.STREETNAME,p.FTYPE,p.SUFFIX].filter(Boolean).join(' '),nodes:[p.PDX_F_NODE??null,p.PDX_T_NODE??null],levels:[p.F_ZLEV??null,p.T_ZLEV??null],structure:p.STRUC_TYPE??null,direction:p.DIRECTION??null,type:p.TYPE??null,classification:p.CFCC??null})});}
