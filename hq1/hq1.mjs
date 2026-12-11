@@ -1,3 +1,4 @@
+import {buildDoubleVenueDoor} from '../world/gameplay/double-venue-door.mjs';
 import {workroomId,createWorkroomInteraction,buildWorkroomDoor} from './portland/workroom-interaction.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
@@ -95,7 +96,8 @@ function renderDistrict() {
   // Enable continuous interaction in the existing original demonstration storefront only.
   const workroomVenue=neighborhood.venues.find(v=>v.id===workroomId);
   const workroom=!preview&&!interior?createWorkroomInteraction(workroomVenue):null;
-  let workroomDoor=null;
+  let workroomDoor=null,nnbDoor=null;
+  const animateNNB=!preview&&!interior;
   const doorTargets = new Map();
   const nlcDoorsAnimated=!preview&&!interior?new Map():null;
   const nlcId='hq1-northleftchef';
@@ -186,7 +188,8 @@ function renderDistrict() {
       } else if (building.appearance.style === 'openhaus') {
         doorTargets.set('hq1-openhaus-radio',[buildOpenhaus(builder, building, blockers)]);
       } else {
-        const interactiveDoor=workroom&&building.id===workroomId?spec=>(workroomDoor=buildWorkroomDoor(THREE,spec,workroom)):null;
+        const interactiveDoor=workroom&&building.id===workroomId?spec=>(workroomDoor=buildWorkroomDoor(THREE,spec,workroom)):
+          animateNNB&&building.id===NNB_VENUE?spec=>(nnbDoor=buildDoubleVenueDoor(THREE,spec,building)):null;
         const door = buildFacade(builder, building,{interactiveDoor});
         if (building.id) doorTargets.set(building.id, [door]);
       }
@@ -256,7 +259,7 @@ function renderDistrict() {
   motion.addEventListener?.('change',()=>{if(motion.matches)venueTransition.cancel();});
   function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
     if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
-  entry.addEventListener('click',event=>{if((workroom&&current?.id===workroomId)||(nlcDoorsAnimated&&current?.id===nlcId)){event.preventDefault();useEntrance();return;}followLink(event);});
+  entry.addEventListener('click',event=>{if((workroom&&current?.id===workroomId)||(nlcDoorsAnimated&&current?.id===nlcId)||(nnbDoor&&current?.id===NNB_VENUE)){event.preventDefault();useEntrance();return;}followLink(event);});
   const railLink=document.querySelector('#rail-link');railLink.href=localDestination(railLink.getAttribute('href'));railLink.addEventListener('click',followLink);
   if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
@@ -275,6 +278,7 @@ function renderDistrict() {
   subscribeInput(input => { controls = input; });
   function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return;
     if(workroom&&current?.id===workroomId){workroom.entry.interact(camera.position.x,camera.position.z);return;}
+    if(nnbDoor&&current?.id===NNB_VENUE){nnbDoor.gate.activate(camera.position);return;}
     if(nlcDoorsAnimated&&current?.id===nlcId){
       const built=nlcDoorsAnimated.get(currentDoor?.id);if(!built)return;
       if(built.gate.activate(camera.position.x,camera.position.z)==='enter')navigateVenue(destination(current));return;
@@ -372,7 +376,7 @@ function renderDistrict() {
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
+      nnbDoor?.gate.cancel();besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     workroomDoor?.tick(dt,[{x:camera.position.x,z:camera.position.z,radius:.34}],motion.matches);
     for(const [id,built] of nlcDoorsAnimated??[]){built.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset[id==='cafe'?'nlcCafeDoor':'nlcStudioDoor']=built.gate.state;}
@@ -400,6 +404,13 @@ function renderDistrict() {
       : workroom?.entry.withinReach(camera.position.x,camera.position.z)?{venue:workroomVenue}:approachAt(camera.position.x,camera.position.z);
     const near = workroom&&nearby?.venue?.id===workroomId&&!workroom.entry.withinReach(camera.position.x,camera.position.z)?null:nearby?.venue;
     const door = nearby?.door;
+    if(nnbDoor){
+      if(near?.id!==NNB_VENUE)nnbDoor.gate.cancel();
+      const enter=nnbDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);
+      canvas.dataset.nnbDoor=nnbDoor.gate.state;
+      canvas.dataset.nnbDoorPending=String(nnbDoor.gate.pending);
+      if(enter&&near?.id===NNB_VENUE){navigateVenue(destination(near));}
+    }
     if (near !== current || door !== currentDoor) {
       current = near;
       currentDoor = door;
@@ -414,6 +425,7 @@ function renderDistrict() {
     }
     if(workroom){const state=workroom.entry.door.state;canvas.dataset.workroomState=state;canvas.dataset.workroomInside=String(workroom.inside(camera.position.x,camera.position.z));canvas.dataset.walkX=String(camera.position.x);canvas.dataset.walkZ=String(camera.position.z);
       if(current?.id===workroomId){const label=workroom.entry.door.target?'Close Alberta Workroom door':'Open Alberta Workroom door';if(entry.textContent!==label)entry.textContent=label;hint.textContent='Original virtual workroom · '+state+' · walk through when open';}}
+    if(nnbDoor&&current?.id===NNB_VENUE){const state=nnbDoor.gate.state;const label=state==='opening'?'Opening NNB doors…':'Enter No Name Besuto';if(entry.textContent!==label)entry.textContent=label;hint.textContent='No Name Besuto · '+state+' · separate gym scene';}
     if(nlcDoorsAnimated&&current?.id===nlcId){const built=nlcDoorsAnimated.get(currentDoor?.id);if(built){const state=built.gate.state,label=currentDoor.id==='cafe'?'café':'studio';
       const text=state==='open'?'Enter NorthLeftChef '+label:state==='opening'?'Opening '+label+' door…':'Open NorthLeftChef '+label+' door';if(entry.textContent!==text)entry.textContent=text;
       hint.textContent='NorthLeftChef '+label+' · '+state+' · separate venue scene';}}
