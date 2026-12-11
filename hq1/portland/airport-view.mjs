@@ -136,6 +136,7 @@ export function enterAirport(origin){
     return terminalAccess || (Math.abs(x)<=23 && Math.abs(z)<=590);
   }
   function board(){
+    if(spaceship?.state.landed && !spaceship.exited && keys.has('Space')){spaceship.depart();return;}
     if(nearPersonalShip()){spaceship.exited=false;const s=spaceship.state;camera.position.set(s.x+Math.sin(s.yaw)*8,4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');return;}
     if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
     if(spaceship && !spaceship.exited){spaceship.exited=true;const s=spaceship.state;camera.position.set(s.x+3.5,1.65,s.z);yaw=s.yaw;pitch=0;return;}
@@ -175,14 +176,15 @@ export function enterAirport(origin){
       const s=spaceship.state;
       personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
       camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
-      status.textContent=`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
+      status.textContent=spaceship.readyForOrbit()?'Orbital ascent boundary reached · transition pending':`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
       action.textContent='Confirm landing';action.disabled=false;
       view.hidden=true;groundLink.hidden=true;
       renderer.render(scene,camera);return;
     }
     if(spaceship && !spaceship.exited){
+      if(keys.has('Space') || input.move.y<-.75){spaceship.depart();return;}
       const s=spaceship.state;personalShip.position.set(s.x,0,s.z);personalShip.rotation.y=s.yaw;
-      status.textContent='Spaceship parked';action.textContent='Exit spaceship';action.disabled=false;
+      status.textContent='Spaceship parked · Space / forward to take off';action.textContent='Exit spaceship';action.disabled=false;
       renderer.render(scene,camera);return;
     }
     trip.tick(dt);const phase=trip.sample();
