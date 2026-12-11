@@ -81,6 +81,20 @@ export function rampInventoryPreviews(records,surface,clear){
  return (records??[]).filter(r=>Array.isArray(r.point)&&r.point.length===2&&r.point.every(Number.isFinite)&&clear(...r.point)&&surface(...r.point)==='source sidewalk').map(r=>({id:r.id,point:r.point,status:'inventory marker only; ramp slope and accessibility unverified'}));
 }
 
+
+// Use exact inventory positions only. Unknown mounting hardware is preview scenery;
+// no source asset is relocated onto a road or into a building.
+export function streetlightPreviewSites(records,surface,clear){
+ return (records??[]).filter(r=>Array.isArray(r.point)&&r.point.length===2&&r.point.every(Number.isFinite)&&clear(...r.point)&&surface(...r.point)==='source sidewalk').map(r=>({id:r.id,point:r.point,status:'illustrative fixture at inventory point'}));
+}
+export function nearbyLightSites(sites,position,{limit=4,radius=45}={}){
+ if(!Number.isFinite(position?.x)||!Number.isFinite(position?.z))return [];
+ return sites.map(r=>({r,d:Math.hypot(r.point[0]-position.x,r.point[1]-position.z)})).filter(v=>v.d<=radius).sort((a,b)=>a.d-b.d||String(a.r.id).localeCompare(String(b.r.id))).slice(0,limit).map(v=>v.r);
+}
+export function corridorLighting(mode){
+ return mode==='night'?{mode:'night',sky:'#101d30',hemisphere:.42,sun:.08,local:60,emissive:2.8}:{mode:'day',sky:'#becdd4',hemisphere:2.15,sun:2.4,local:0,emissive:0};
+}
+
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -99,6 +113,7 @@ export function corridorRuntime(bundle){
  const wayfinding=junctionWayfinding(roads,network,surface,clear),wayfindingIndex=makeSpatialIndex(wayfinding,r=>[r.point]);
  const signalSites=signalPreviewSites(bundle.signals,surface,clear),signalIndex=makeSpatialIndex(signalSites,r=>[r.point]);
  const rampPreviews=rampInventoryPreviews(bundle.ramps,surface,clear),rampIndex=makeSpatialIndex(rampPreviews,r=>[r.point]);
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,clear,step,surface,spawn};
+ const streetlightSites=streetlightPreviewSites(bundle.streetlights,surface,clear),streetlightIndex=makeSpatialIndex(streetlightSites,r=>[r.point]);
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,clear,step,surface,spawn};
 }
 export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
