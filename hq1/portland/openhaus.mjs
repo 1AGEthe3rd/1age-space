@@ -1,14 +1,16 @@
+import {buildPlazaFinishes} from './plaza-finishes.mjs';
+import {createVenueDoor} from '../../world/gameplay/venue-door.mjs';
 import {buildPlazaDetails} from './plaza-details.mjs';
 import * as THREE from '../../space/shared/three.module.js';
 
 // Plaza-facing elevation reconstructed from founder footage. Scene distances are compressed.
-export function buildOpenhaus({box, sign, scene, material}, {position, appearance}, blockers) {
+export function buildOpenhaus({box, sign, scene, material}, {position, appearance}, blockers, {onDoor=null}={}) {
   const {width, height, depth} = appearance;
   const {x, z} = position;
   const face = z + depth / 2;
   const charcoal = '#373a3a';
   const concrete = material('paving', '#b5b4ab', 5, 2);
-  const add = (dx, y, dz, w, h, d, paint) => box(x+dx, y, face+dz, w, h, d, paint);
+  const add = (dx, y, dz, w, h, d, paint,opts={}) => box(x+dx, y, face+dz, w, h, d, paint,opts);
   const obstacle = (dx, dz, w, d) => blockers.push({x:x+dx-w/2, z:face+dz-d/2, w, d});
   // Footage shows a covered recessed entry. Keep the conservative building
   // collision envelope until the real covered passage is surveyed.
@@ -16,7 +18,12 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   add(-6.5,height/2,-depth/2-1.1,6.5,height,depth-2.2,concrete);
   add(0,4.26,-.24,width,1.08,.55,concrete);
   add(0,height,-depth/2,width+.15,.13,depth+.16,charcoal);
-  add(-6.4,2.02,-.77,6.5,3.86,.12,charcoal);
+  if(onDoor){
+    // Open a visual recess in the fixed backing panel at the authored moving leaf.
+    // The exterior collision envelope and separate studio navigation stay unchanged.
+    for(const [a,b] of [[-9.65,-8.475],[-6.425,-3.15]])add((a+b)/2,2.02,-.77,b-a,3.86,.12,charcoal);
+    add(-7.45,3.40,-.77,2.05,1.10,.12,charcoal);
+  }else add(-6.4,2.02,-.77,6.5,3.86,.12,charcoal);
   add(-6.4,3.69,-.04,6.65,.37,.55,charcoal);
   add(-6.35,3.63,.78,6.7,.18,2.1,'#53605e');
   add(-6.35,3.527,.78,6.55,.025,2.0,'#087b73');
@@ -25,8 +32,30 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   add(-9.48,.30,.03,.43,.60,.65,charcoal);
   add(-6.4,.15,-.38,6.5,.12,.85,'#928578');
   // Rendered entrance remains fixed; use an unbatched hit target for pointer entry.
-  add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
-  const door=box(x-7.45,1.46,face-.59,2.05,2.78,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
+  let door;
+  if(onDoor){
+    // Retain the footage-informed recessed threshold and conservative solid building envelope.
+    // The radio workspace is an original separate scene, not a surveyed interior.
+    const width=2.05,height=2.78,dx=x-7.45,dz=face-.67;
+    const gate=createVenueDoor({x:dx,z:dz,width,height,reach:2.65});
+    const pivot=new THREE.Group();pivot.position.set(dx-width/2,0,dz);scene.add(pivot);
+    const leaf=(a,y,b,w,h,d,c)=>box(a,y,b,w,h,d,c,{parent:pivot,unbatched:true});
+    const glass=new THREE.MeshStandardMaterial({color:'#789590',roughness:.3,metalness:.12,transparent:true,opacity:.48,depthWrite:false});
+    leaf(width/2,1.46,0,width,height,.085,glass);
+    // Stable pointer target remains accessible after the leaf rotates away.
+    door=box(dx,1.46,dz+.08,width,height,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
+    for(const a of [.045,width-.045])leaf(a,1.46,0,.09,height,.12,charcoal);
+    for(const y of [.115,2.805])leaf(width/2,y,0,width,.09,.12,charcoal);
+    leaf(width/2,.45,.045,width,.55,.075,'#586d6a');
+    leaf(width-.21,1.13,.10,.055,.31,.13,'#c4c8b7');
+    // Fixed jamb, threshold and shaded backing remain architectural approximations.
+    for(const a of [-1.075,1.075])add(-7.45+a,1.46,-.67,.10,2.86,.21,charcoal);
+    add(-7.45,.10,-.56,2.19,.09,.32,'#929b94');
+    onDoor({gate,tick(dt,player,reduced){pivot.rotation.y=gate.tick(dt,player,reduced);}});
+  }else{
+    add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
+    door=box(x-7.45,1.46,face-.59,2.05,2.78,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
+  }
   add(-width/2+.22,1.95,-.24,.44,3.9,.6,charcoal);
   const glass = '#83a49e';
   add(3.15,1.9,-.04,12.35,3.6,.26,charcoal);
@@ -106,6 +135,7 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   add(1.9,.34,1.89,2.90,.36,.045,'#a47a55');
   add(1.9,.61,1.62,3.14,.08,.52,'#8a7159');
   obstacle(1.9,1.62,3.14,.55);
-  buildPlazaDetails({box,material}, {x,face,width});
+  buildPlazaDetails({box,material}, {x,face,width,animatedDoor:!!onDoor});
+  buildPlazaFinishes({box},{x,face,width});
   return door;
 }

@@ -1,3 +1,4 @@
+import {buildSlidingVenueDoor} from '../../world/gameplay/sliding-venue-door.mjs';
 import {chainLinkSegments} from './javan-visuals.mjs';
 import {javanLot} from './javan-lot.mjs';
 import {albertaBlocks} from './alberta-blocks.mjs';
@@ -13,7 +14,7 @@ export const stops = {
   'javan-lot':{x:-14.2,z:104,heading:Math.PI/2},
   retro:{x:9.1,z:-228,heading:-Math.PI/2}
 };
-export function buildShowrooms({box,sign,scene,material},blockers) {
+export function buildShowrooms({box,sign,scene,material},blockers,{onJavanDoor=null}={}) {
   const road=material('asphalt','#494b48',4,32), walk=material('paving','#c6bfb0',3,32);
   for(const [begin,end] of [[26,120],[-260,-180]]) {
     const z=(begin+end)/2, length=end-begin;
@@ -91,7 +92,12 @@ export function buildShowrooms({box,sign,scene,material},blockers) {
   box(-11.72,1.02,95.8,.08,2.04,.08,'#465753');
   // Modest frontage accents remain in the existing building envelope.
   for(const z of [77,91])box(-11.81,2.88,z,.08,.09,1.1,'#d0c8ac',{glow:true});
-  box(-11.82,1.03,84,.07,.09,.55,'#a8b5af');
+  if(onJavanDoor){
+    const entrance=buildSlidingVenueDoor(T,{box,scene,x:-11.79,z:84,orientation:Math.PI/2,width:2.6,height:2.62});
+    // Keep the authored storefront boundary solid; only the dedicated scene entrance grants access.
+    blockers.push({x:-12.13,z:82.65,w:.26,d:2.7});
+    onJavanDoor(entrance);
+  }else box(-11.82,1.03,84,.07,.09,.55,'#a8b5af');
   // This is an original virtual test-drive lot, not a surveyed dealership floor plan.
   for(const z of [51,68,99,111,-193,-208,-249]){
     for(const side of [-1,1]){
