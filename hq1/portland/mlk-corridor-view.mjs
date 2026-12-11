@@ -7,7 +7,7 @@ import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {emptyInput} from '../../space/shared/gamepad-model.mjs';
 import {createWorldMap} from '../../world/gameplay/world-map.mjs';
-import {corridorRuntime,corridorMapLayer,groundRoadWidth,sidewalkPreview,walkEyeHeight} from './mlk-corridor-runtime.mjs';
+import {corridorRuntime,corridorMapLayer,groundRoadWidth,sidewalkPreview,walkEyeHeight,simulatedSignalPhase} from './mlk-corridor-runtime.mjs';
 import {distanceToSegment} from './mlk-corridor-data.mjs';
 const $=id=>document.getElementById(id),status=$('corridor-status'),select=$('corridor-places');
 const neutral=()=>emptyInput();
@@ -24,6 +24,7 @@ try{
  const grade=excludedGradeAudit(data.roads,world.network),gradeSummary=document.createElement('p');gradeSummary.id='corridor-grade-summary';gradeSummary.textContent=grade.excluded.length+' excluded MLK grade records · '+grade.possibleMultiGroupRecords.length+' records contact multiple ground groups. Elevation and access unverified.';report.insertBefore(gradeSummary,close);
  const walkSummary=document.createElement('p');walkSummary.id='corridor-walk-summary';walkSummary.textContent=data.sidewalks.length+' source sidewalk records · '+(data.crosswalks?.length??0)+' source crosswalk line records on map. Sidewalk thickness illustrative; paint layout, curb ramps and accessibility unverified.';report.insertBefore(walkSummary,close);
  const infra=document.createElement('p');infra.id='corridor-infrastructure-summary';infra.textContent=(data.signals?.length??0)+' source signal locations · '+(data.ramps?.length??0)+' source curb ramp locations · '+world.wayfinding.length+' illustrative street-name sign positions. Zoom map for blue signals and green ramps. No verified signal timing or ramp grade.';report.insertBefore(infra,close);
+ const demo=document.createElement('p');demo.id='corridor-signal-demo-summary';demo.textContent=world.signalSites.length+' animated signal displays · '+world.rampPreviews.length+' sidewalk ramp inventory markers. Simulated phases only, not live traffic control or verified ramp geometry.';report.insertBefore(demo,close);
 
  const markingSummary=document.createElement('p');markingSummary.id='corridor-marking-summary';markingSummary.textContent=world.crossingPreviews.length+' source records with modeled street marking previews. Line position from municipal inventory; width illustrative; grade, paint pattern and access unverified.';report.insertBefore(markingSummary,close);
 
@@ -53,6 +54,12 @@ try{
  function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,sidewalkPreview.top-sidewalkPreview.base,'#b9b6ac',sidewalkPreview.base);return g;}
  function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
  function streetSignGroup(r){const g=new T.Group(),[x,z]=r.point;box(g,x,1.55,z,.075,3.1,.075,'#8a9694');r.names.forEach((name,i)=>sign(g,name,x,2.7+i*.34,z,i*Math.PI/2,2.6));g.userData.wayfinding=true;return g;}
+ function signalGroup(r){const g=new T.Group(),[x,z]=r.point;
+ box(g,x,1.6,z,.11,3.2,.11,'#7c8584');box(g,x,3.15,z,.40,.88,.25,'#222a29');
+ const lamps={};for(const [key,y,color] of [['red',3.43,'#ff3939'],['amber',3.15,'#ffbd31'],['green',2.87,'#38ef72']]){lamps[key]=box(g,x,y,z+.14,.23,.20,.035,color);lamps[key].visible=false;}
+ const walk=new T.Group(),wait=new T.Group();sign(walk,'WALK',x,2.40,z+.16,0,.72);sign(wait,'WAIT',x,2.40,z+.16,0,.72);g.add(walk,wait);sign(g,'SIMULATION',x,2.06,z+.14,0,1.15);
+ g.userData.signal={lamps,walk,wait};g.userData.signalPreview=true;return g;}
+ function rampGroup(r){const g=new T.Group(),[x,z]=r.point;box(g,x,sidewalkPreview.top+.018,z,.25,.025,.25,'#d9a549');g.userData.rampPreview=true;return g;}
  function pitchedRoof(g,roof,profile){
  const [a,b,c,d]=roof.corners,[r,s]=roof.ridge,base=roof.wallHeight+.055,top=roof.ridgeHeight+.055;
  const v=(p,y)=>[p[0],y,p[1]],A=v(a,base),B=v(b,base),C=v(c,base),D=v(d,base),R=v(r,top),S=v(s,top);
@@ -115,10 +122,10 @@ try{
  }
  }
  return g;}
- function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['j',world.junctionIndex,junctionGroup],['c',world.crossingIndex,crossingGroup],['s',world.walkIndex,sidewalkGroup],['w',world.wayfindingIndex,streetSignGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
+ function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['j',world.junctionIndex,junctionGroup],['c',world.crossingIndex,crossingGroup],['s',world.walkIndex,sidewalkGroup],['w',world.wayfindingIndex,streetSignGroup],['t',world.signalIndex,signalGroup],['p',world.rampIndex,rampGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
  for(const [id,g] of visible)if(!desired.has(id)){scene.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh&&m.geometry!==cube)m.geometry.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose();}});visible.delete(id);}
  for(const [id,{r,build}] of desired)if(!visible.has(id)){const g=build(r);visible.set(id,g);scene.add(g);}
- ground.position.x=position.x;ground.position.z=position.z;renderer.domElement.dataset.junctionCount=String(world.network.joins.length);renderer.domElement.dataset.wayfindingCount=String(world.wayfinding.length);renderer.domElement.dataset.wayfindingVisible=String([...visible.values()].filter(g=>g.userData.wayfinding).length);renderer.domElement.dataset.crossingVisible=String([...visible.values()].filter(g=>g.userData.crossing).length);renderer.domElement.dataset.crossingPreviewCount=String(world.crossingPreviews.length);renderer.domElement.dataset.residentialVisible=String([...visible.values()].filter(g=>g.userData.residential).length);
+ ground.position.x=position.x;ground.position.z=position.z;renderer.domElement.dataset.junctionCount=String(world.network.joins.length);renderer.domElement.dataset.signalPreviewCount=String(world.signalSites.length);renderer.domElement.dataset.rampPreviewCount=String(world.rampPreviews.length);renderer.domElement.dataset.signalVisible=String([...visible.values()].filter(g=>g.userData.signalPreview).length);renderer.domElement.dataset.wayfindingCount=String(world.wayfinding.length);renderer.domElement.dataset.wayfindingVisible=String([...visible.values()].filter(g=>g.userData.wayfinding).length);renderer.domElement.dataset.crossingVisible=String([...visible.values()].filter(g=>g.userData.crossing).length);renderer.domElement.dataset.crossingPreviewCount=String(world.crossingPreviews.length);renderer.domElement.dataset.residentialVisible=String([...visible.values()].filter(g=>g.userData.residential).length);
  }
  const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
@@ -129,6 +136,9 @@ try{
  destinations.push({id:'crossing-review-1',label:'Crosswalk marking review',point,spawn,yaw:Math.atan2(spawn.x-point[0],spawn.z-point[1]),status:'public sidewalk view of source line preview; crossing access unverified'});break;
  }
 
+ for(const r of world.signalSites){const [x,z]=r.point;let spawn=null;
+ for(let d=2;d<=8&&!spawn;d++)for(let i=0;i<16;i++){const angle=i*Math.PI/8,p=[x+Math.cos(angle)*d,z+Math.sin(angle)*d];if(world.clear(...p)&&world.surface(...p)==='source sidewalk'){spawn={x:p[0],z:p[1]};break;}}
+ if(!spawn)continue;destinations.push({id:'signal-review-1',label:'Simulated signal review',point:r.point,spawn,yaw:Math.atan2(spawn.x-x,spawn.z-z),status:'illustrative signal display; not live timing or crossing guidance'});break;}
  if(!destinations.length)throw Error('No source sidewalk arrival');
  for(const m of destinations){if(cartPods[m.id])sign(markerGroup,m.label+' · pod address',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
  const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
@@ -152,7 +162,7 @@ try{
  let last=0;renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
  yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.4,-.8,.8);
  const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x,z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y,s=5.8*dt/Math.max(1,Math.hypot(x,z));
- if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
+ if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();const phase=simulatedSignalPhase(now/1000);for(const g of visible.values()){const s=g.userData.signal;if(!s)continue;for(const [key,mesh] of Object.entries(s.lamps))mesh.visible=key===phase.vehicle;s.walk.visible=phase.pedestrian==='walk';s.wait.visible=!s.walk.visible;}canvas.dataset.simVehicle=phase.vehicle;canvas.dataset.simPedestrian=phase.pedestrian;const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · illustrative façades; private homes exterior only';
  updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;canvas.dataset.eyeHeight=String(eyeHeight);map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
