@@ -3,8 +3,8 @@ import {createVenueDoor} from '../world/gameplay/venue-door.mjs';
 import {nlcDoors,nlcSite} from '../hq1/northleftchef-site.mjs';
 import {neighborhood,venueUrl,arrivalFor} from '../hq1/venues.mjs';
 test('each NLC door has independent physical animation and preserves the exact return contract',()=>{
- const doors=nlcDoors.map(d=>createVenueDoor({x:d.x,z:nlcSite.position.z+nlcSite.frontage,width:1.42,reach:2.65}));
- const player={x:nlcDoors[0].x,z:nlcDoors[0].z+1,radius:.34};
+ const doors=nlcDoors.map(d=>createVenueDoor({x:d.x,z:nlcSite.position.z-nlcSite.frontage,width:1.42,reach:2.65}));
+ const player={x:nlcDoors[0].x,z:nlcDoors[0].z-1,radius:.34};
  assert.equal(doors[0].activate(player.x,player.z),'opening');assert.equal(doors[1].activate(player.x,player.z),'unavailable');
  assert.equal(doors[0].activate(player.x,player.z),'opening');
  for(let i=0;i<20;i++)doors.forEach(d=>d.tick(.05,player));assert.equal(doors[0].state,'open');assert.equal(doors[1].state,'closed');
