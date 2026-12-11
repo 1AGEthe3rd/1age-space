@@ -16,9 +16,19 @@ export function createSpaceshipArrival(search, airport) {
       const runway = Math.abs(state.x)<=20 && Math.abs(state.z)<=550;
       state.y = Math.max(runway?1:8,Math.min(300,state.y+axis(controls.climb)*18*dt));
     },
+    depart() {
+      if (!state.landed) return false;
+      state.landed=false;
+      state.departing=true;
+      return true;
+    },
+    readyForOrbit() {
+      return !!state.departing && !state.landed && state.y>=295;
+    },
     confirmLanding() {
       if (state.y>1.5 || state.speed>2 || Math.abs(state.x)>20 || Math.abs(state.z)>550) return false;
       state.landed=true;
+      state.departing=false;
       state.speed=0;
       return true;
     }
