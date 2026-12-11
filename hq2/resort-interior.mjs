@@ -60,6 +60,7 @@ export function createResortInterior(venue=null){
  cylinder(0,.32,-23,1.15,.64,'#a29a84');cylinder(0,.65,-23,.94,.07,'#6e9590');blocks.push([-1.44,1.44,-24.44,-21.56]);
  // Hotel reception, wellness and theater public lobby concepts.
  counter(-14,22,5);reference('hotel',-10,20,0,3.6);
+ sign('Hotel elevators',-5,2.4,22,3,{title:'Hotel elevators',target:'hotelLift',description:'Original guest-floor preview; no actual reservations.'});
  box(-18,.52,18,2.5,1.04,.95,'#5c716a',true);plant(-19,24);
  // Small original reception details; kept away from the aisle and Draw approach.
  box(-14,1.30,22,.18,.15,.22,'#c6aa76');

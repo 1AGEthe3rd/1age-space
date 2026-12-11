@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {hotelFloors,hotelRooms,hotelClear} from '../hq2/hotel-model.mjs';import {harborSuites,harborZone} from '../hq2/harbor-model.mjs';
+test('hotel floor and room links resolve and spawn is clear',()=>{for(const [key,v] of Object.entries(hotelRooms)){assert.ok(hotelFloors[v.floor].rooms.includes(v.number));assert.equal(harborZone(harborSuites[key]),key);}assert.ok(hotelClear(0,10));assert.ok(!hotelClear(8,0));assert.ok(!hotelClear(0,0,[[-1,1,-1,1]]));});

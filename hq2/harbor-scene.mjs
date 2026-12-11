@@ -1,9 +1,11 @@
+import {createHotelScene} from './hotel-scene.mjs';
 import {casinoVenues} from './casino-venues.mjs';
 import * as T from '../space/shared/three.module.js';
 import {createResortInterior} from './resort-interior.mjs';
 import {layout,harborClear} from './harbor-model.mjs';
 import {isOutdoorHarbor} from '../world/gameplay/weather-regions.mjs';
 export function createHarborScene(zone){
+ if(zone.startsWith('hotel'))return createHotelScene(zone);
  if(zone==='resort')return createResortInterior();
  if(Object.hasOwn(casinoVenues,zone))return createResortInterior(casinoVenues[zone]);
  const plan=layout[zone];if(!plan)throw Error('Unknown harbor zone');
