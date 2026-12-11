@@ -1,5 +1,5 @@
-import {continuityAudit} from './corridor-continuity-audit.mjs';
-import {joinRing} from './corridor-joins.mjs';
+import {continuityAudit,excludedGradeAudit} from './corridor-continuity-audit.mjs';
+import {joinRing,roadBends} from './corridor-joins.mjs';
 import {corridorReference,corridorReturn,corridorTopology} from './corridor-connection.mjs';
 import {residentialProfile,roofPlan,facadeFaces,neighborhoodStops} from './mlk-residential-detail.mjs';
 import {commercialProfile,cartPods} from './mlk-commercial.mjs';
@@ -21,6 +21,8 @@ try{
  const detail=document.createElement('p');detail.textContent=world.network.joins.length+' coincident same-node junctions · '+world.network.networkMlkComponents.length+' MLK groups across adjacent ground-level roads · '+world.network.unresolved.length+' discordant node clusters · '+world.network.missing.length+' roads with incomplete endpoint evidence. Not a pedestrian route certification.';report.insertBefore(detail,close);
  const audit=continuityAudit(data.roads,world.network),auditSummary=document.createElement('p');auditSummary.id='corridor-gap-summary';
  auditSummary.textContent=audit.candidates.length+' nearby cross-component endpoint candidates within '+audit.candidateRadius+' m. Review only; no speculative connections. Distant or mid-segment gaps need separate review.';report.insertBefore(auditSummary,close);
+ const grade=excludedGradeAudit(data.roads,world.network),gradeSummary=document.createElement('p');gradeSummary.id='corridor-grade-summary';gradeSummary.textContent=grade.excluded.length+' excluded MLK grade records · '+grade.possibleMultiGroupRecords.length+' records contact multiple ground groups. Elevation and access unverified.';report.insertBefore(gradeSummary,close);
+
  if(audit.candidates.length){const list=document.createElement('ol');list.id='corridor-gap-candidates';for(const c of audit.candidates.slice(0,5)){const li=document.createElement('li');li.textContent=c.meters.toFixed(2)+' m · road '+c.a.roadId+' / '+c.b.roadId+' · '+c.reason;list.append(li);}report.insertBefore(list,close);}
 
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));$('district').append(renderer.domElement);
@@ -37,6 +39,7 @@ try{
  function roadGroup(r){const g=new T.Group(),width=groundRoadWidth(r);
  for(const path of r.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.05)continue;const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,h=Math.atan2(dx,dz);box(g,x,.012,z,width,.036,len+.03,'#4a4e50',h);
  if(r.mlk){for(const off of [-.13,.13])box(g,x+Math.cos(h)*off,.035,z-Math.sin(h)*off,.08,.008,len,'#c7a259',h);}}
+ for(const bend of roadBends(r,width))shapeMesh(g,[joinRing(bend)],0,'#4a4e50',.031);
  return g;}
  function junctionGroup(j){const g=new T.Group();shapeMesh(g,[joinRing(j)],0,'#4a4e50',.033);return g;}
  function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,0,'#b9b6ac',.045);return g;}
