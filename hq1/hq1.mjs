@@ -240,7 +240,95 @@ function renderDistrict() {
     @media(max-height:450px) and (orientation:landscape){#nlc-film-tools{bottom:72px}}
   `;
   if(nlcEligible)document.head.append(nlcStyle);
-  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton,nlcCameraButton;
+  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton,nlcCameraButton,nlcAvatarButton;
+  // Build 006: optional original NLC mascot, entirely procedural geometry.
+  // Prototype interpretation, not an imported or finalized character model.
+  let nlcAvatarSelected=search.get('nlcAvatar')==='1';
+  let nlcActor=null;
+  function createNlcActor(){
+    const root=new THREE.Group();root.name='NorthLeftChef mascot';root.visible=false;scene.add(root);
+    const body=new THREE.Group();root.add(body);
+    const paint=(color,emissive=0)=>new THREE.MeshStandardMaterial({color,roughness:.67,emissive:color,emissiveIntensity:emissive});
+    const orange=paint('#ff9000',.25),purple=paint('#8500ff',.26),pink=paint('#ff1493',.22),mint=paint('#1bfd9c',.18),white=paint('#f9edf4',.20),black=paint('#101017');
+    const ballGeo=new THREE.SphereGeometry(1,20,14),boxGeo=new THREE.BoxGeometry(1,1,1);
+    function mesh(parent,geometry,material,x,y,z,sx=1,sy=sx,sz=sx){
+      const part=new THREE.Mesh(geometry,material);part.position.set(x,y,z);part.scale.set(sx,sy,sz);parent.add(part);return part;
+    }
+    function ball(parent,material,x,y,z,sx,sy=sx,sz=sx){return mesh(parent,ballGeo,material,x,y,z,sx,sy,sz);}
+    function block(parent,material,x,y,z,sx,sy,sz){return mesh(parent,boxGeo,material,x,y,z,sx,sy,sz);}
+    // One circular orange head/body with one black eye; local +Z is the front.
+    ball(body,orange,0,1.14,0,.46,.46,.33);
+    ball(body,black,.155,1.28,.312,.075,.075,.033);
+    // The mint diagonal is a curved surface accent on the back, not an eye obstruction.
+    const stripeCurve=new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-.30,.87,-.155),new THREE.Vector3(-.19,1.01,-.293),
+      new THREE.Vector3(0,1.17,-.337),new THREE.Vector3(.20,1.33,-.255),new THREE.Vector3(.30,1.41,-.13)
+    ]);
+    const stripe=new THREE.Mesh(new THREE.TubeGeometry(stripeCurve,16,.033,6,false),mint);body.add(stripe);
+    // Arc headband and padded purple earcups.
+    const arch=new THREE.Mesh(new THREE.TorusGeometry(.47,.043,8,28,Math.PI),purple);
+    arch.position.set(0,1.20,0);body.add(arch);
+    for(const side of [-1,1]){
+      ball(body,purple,side*.46,1.16,0,.092,.175,.135);
+      ball(body,pink,side*.525,1.16,0,.039,.112,.101);
+      ball(body,mint,side*.546,1.16,0,.018,.040,.040);
+    }
+    const arms=[],legs=[];
+    for(const side of [-1,1]){
+      const arm=new THREE.Group();arm.position.set(side*.37,1.04,0);body.add(arm);arms.push(arm);
+      const upper=ball(arm,black,side*.15,-.12,0,.067,.20,.065);upper.rotation.z=side*.63;
+      ball(arm,white,side*.25,-.25,.025,.119,.121,.105);
+      ball(arm,white,side*.18,-.22,.085,.064,.066,.065);
+      const leg=new THREE.Group();leg.position.set(side*.17,.75,0);root.add(leg);legs.push(leg);
+      ball(leg,black,0,-.25,0,.067,.27,.072);
+      ball(leg,purple,0,-.62,.075,.14,.115,.225);
+      ball(leg,white,0,-.678,.075,.141,.04,.226);
+      block(leg,mint,0,-.555,.14,.13,.025,.07);
+    }
+    const followCamera=new THREE.PerspectiveCamera(64,1,.07,130);
+    const target=new THREE.Vector3(),boom=new THREE.Vector3();
+    let distance=3.2,phase=0,stepMix=0,placed=false;
+    function hide(){root.visible=false;placed=false;}
+    function follow(eye,yaw,pitch,dx,dz,dt,clear){
+      root.position.set(eye.position.x,0,eye.position.z);
+      if(!placed){root.rotation.y=yaw+Math.PI;placed=true;distance=3.2;}
+      const speed=Math.hypot(dx,dz)/Math.max(.001,dt);
+      const moving=speed>.035;
+      if(moving){
+        const heading=Math.atan2(dx,dz),delta=heading-root.rotation.y;
+        root.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-14*dt));
+      }
+      stepMix+=(Math.min(1,speed/2.0)-stepMix)*(1-Math.exp(-12*dt));
+      if(moving)phase+=dt*Math.min(15,4+speed*1.65);
+      const reduced=nlcArtMotion.matches;
+      const swing=reduced?0:Math.sin(phase)*.48*stepMix;
+      const bob=reduced?0:Math.abs(Math.sin(phase))*.043*stepMix;
+      body.position.y=bob;
+      arms[0].rotation.x=-swing;arms[1].rotation.x=swing;
+      legs[0].rotation.x=swing;legs[1].rotation.x=-swing;
+      target.set(eye.position.x,1.18,eye.position.z);
+      const tilt=THREE.MathUtils.clamp(pitch+.19,-.12,.75);
+      boom.set(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt));
+      let allowed=3.2;
+      for(let d=.22;d<=3.2;d+=.22){
+        if(!clear(target.x+boom.x*d,target.z+boom.z*d)){allowed=Math.max(.18,d-.23);break;}
+      }
+      distance=Math.min(allowed,distance+(3.2-distance)*(1-Math.exp(-9*dt)));
+      followCamera.aspect=eye.aspect;followCamera.fov=eye.aspect<1?72:64;followCamera.updateProjectionMatrix();
+      followCamera.position.copy(target).addScaledVector(boom,distance);followCamera.lookAt(target);
+      root.visible=distance>.72;
+    }
+    return {camera:followCamera,hide,follow};
+  }
+  function nlcAvatarActive(){return nlcEnabled&&nlcAvatarSelected&&!!nlcActor;}
+  function nlcEnsureActor(){if(!nlcActor&&nlcEligible&&!preview&&!interior)nlcActor=createNlcActor();}
+  function nlcToggleAvatar(){
+    nlcAvatarSelected=!nlcAvatarSelected;
+    if(nlcAvatarSelected)nlcEnsureActor();
+    else nlcActor?.hide();
+    if(nlcAvatarSelected)besuto?.hide();
+    walkingRenderCamera=camera;syncNlcMode();
+  }
   // Build 005: production framing and camera-only shots, never player teleportation.
   const nlcFilm={ratio:'device',shot:'live',pan:false,start:0,aspect:1};
   const nlcFilmCamera=new THREE.PerspectiveCamera(64,1,.1,130);
@@ -547,7 +635,10 @@ function renderDistrict() {
     if(nlcModeButton){
       nlcMusicButton.hidden=!nlcEnabled;
       nlcCameraButton.hidden=!nlcEnabled;
-      if(!nlcEnabled){nlcPauseMusic();nlcResetCamera();}
+      nlcAvatarButton.hidden=!nlcEnabled;
+      nlcAvatarButton.textContent=nlcAvatarSelected?'Avatar: NLC':'Avatar';
+      nlcAvatarButton.setAttribute('aria-pressed',String(nlcAvatarSelected));
+      if(!nlcEnabled){nlcPauseMusic();nlcResetCamera();nlcActor?.hide();walkingRenderCamera=camera;}
       nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
       nlcModeButton.setAttribute('aria-pressed',String(nlcEnabled));
       nlcGradeButton.textContent=nlcGrade==='dream'?'Dream':'Acid Lofi';
@@ -577,6 +668,9 @@ function renderDistrict() {
     nlcMusicButton=makeButton('nlc-film-music',()=>nlcMusicDialog.showModal());nlcMusicControls();
     mountNlcCamera();
     nlcCameraButton=makeButton('nlc-film-camera',()=>nlcFilmDialog.showModal());
+    nlcAvatarButton=makeButton('nlc-film-avatar',nlcToggleAvatar);
+    nlcAvatarButton.title='Switch to or from the NorthLeftChef mascot';
+    if(nlcAvatarSelected)nlcEnsureActor();
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
     document.body.append(tools);
@@ -657,7 +751,7 @@ function renderDistrict() {
     if(!nlcEligible)return result;
     const u=new URL(result,location.href);
     if(u.origin!==location.origin||u.pathname!==location.pathname)return result;
-    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);u.searchParams.set('nlcArt',nlcArtwork?'1':'off');
+    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);u.searchParams.set('nlcArt',nlcArtwork?'1':'off');u.searchParams.set('nlcAvatar',nlcAvatarSelected?'1':'off');
     return u.pathname+u.search+u.hash;
   }
   function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
@@ -786,7 +880,7 @@ function renderDistrict() {
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
+      besuto?.hide();nlcActor?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
@@ -824,8 +918,15 @@ function renderDistrict() {
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
-    besuto?.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
-    walkingRenderCamera=besuto?.camera??camera;
+    if(nlcAvatarActive()){
+      besuto?.hide();
+      nlcActor.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,(x,z)=>clear(x,z)&&(activities?.clearWalk(x,z)??true));
+      walkingRenderCamera=nlcActor.camera;
+    }else{
+      nlcActor?.hide();
+      besuto?.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
+      walkingRenderCamera=besuto?.camera??camera;
+    }
     if(isTravelReview(location))window.hq1TravelReview={x:camera.position.x,z:camera.position.z,outfit:travelState.headwear,besuto:!!besuto,venue:current?.id};
     updateMap(now);updateWeather();renderer.render(scene,walkingRenderCamera);
   });
