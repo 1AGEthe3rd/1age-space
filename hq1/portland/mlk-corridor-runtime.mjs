@@ -1,0 +1,38 @@
+import {corridorJoins,joinRing} from './corridor-joins.mjs';
+// Flat source-coordinate walking engine. No unverified bridge/rail joins or surveyed entrance claims.
+import {distanceToSegment} from './mlk-corridor-data.mjs';
+export function pointInRing([x,z],ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
+export function pointInPolygon(p,poly){return pointInRing(p,poly[0])&&!poly.slice(1).some(r=>pointInRing(p,r));}
+export function makeSpatialIndex(records,points,{size=80}={}){
+ const cells=new Map(),key=(x,z)=>Math.floor(x/size)+':'+Math.floor(z/size);
+ for(const record of records){const ps=points(record);if(!ps.length)continue;const xs=ps.map(p=>p[0]),zs=ps.map(p=>p[1]);
+  const l=Math.floor(Math.min(...xs)/size),r=Math.floor(Math.max(...xs)/size),t=Math.floor(Math.min(...zs)/size),b=Math.floor(Math.max(...zs)/size);
+  if((r-l+1)*(b-t+1)>5000)throw Error('Oversized spatial feature');
+  for(let x=l;x<=r;x++)for(let z=t;z<=b;z++){const k=x+':'+z;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(record);}
+ }
+ return {near(x,z,radius=0){const found=new Set();for(let i=Math.floor((x-radius)/size);i<=Math.floor((x+radius)/size);i++)for(let j=Math.floor((z-radius)/size);j<=Math.floor((z+radius)/size);j++)for(const v of cells.get(i+':'+j)??[])found.add(v);return [...found];},cellSize:size};
+}
+// Visual preview thickness, not a surveyed curb or ADA grade.
+export const sidewalkPreview={base:.025,top:.125};
+export function walkEyeHeight(previous,surface,dt){
+ const target=1.75+(surface==='source sidewalk'?sidewalkPreview.top:surface==='approximate street surface'?.03:0);
+ if(!Number.isFinite(previous))return target;
+ return previous+(target-previous)*(1-Math.exp(-12*Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0))));
+}
+export const groundRoadWidth=r=>r.mlk?12:6; // explicitly illustrative, not surveyed lane width.
+export function corridorRuntime(bundle){
+ if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
+ const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+ if(![bundle.bounds?.minX,bundle.bounds?.maxX,bundle.bounds?.minZ,bundle.bounds?.maxZ].every(Number.isFinite))throw Error('Invalid world bounds');
+ const roads=bundle.roads.filter(r=>r.ground===true),buildings=bundle.buildings,sidewalks=bundle.sidewalks;
+ if(!roads.length||roads.some(r=>!r.paths.every(p=>p.length>=2&&p.every(valid)))||[...buildings,...sidewalks].some(r=>!r.polygons.every(p=>p.length&&p.every(r=>r.length>=4&&r.every(valid)))))throw Error('Invalid source geometry');
+ const buildingIndex=makeSpatialIndex(buildings,b=>b.polygons.flat(2)),walkIndex=makeSpatialIndex(sidewalks,b=>b.polygons.flat(2)),roadIndex=makeSpatialIndex(roads,r=>r.paths.flat());
+ const bounds=bundle.bounds,network=corridorJoins(bundle.roads),junctionIndex=makeSpatialIndex(network.joins,j=>[[j.point[0]-j.radius,j.point[1]-j.radius],[j.point[0]+j.radius,j.point[1]+j.radius]]);
+ function blocked(x,z){return buildingIndex.near(x,z,1).some(b=>b.polygons.some(p=>pointInPolygon([x,z],p)||p.some(r=>r.slice(1).some((v,i)=>distanceToSegment([x,z],r[i],v)<.32))));}
+ function surface(x,z){if(walkIndex.near(x,z,1).some(b=>b.polygons.some(p=>pointInPolygon([x,z],p))))return 'source sidewalk';if(roadIndex.near(x,z,10).some(r=>r.paths.some(p=>p.slice(1).some((v,i)=>distanceToSegment([x,z],p[i],v)<=groundRoadWidth(r)/2))))return 'approximate street surface';if(junctionIndex.near(x,z,6).some(j=>Math.hypot(x-j.point[0],z-j.point[1])<=j.radius))return 'approximate street surface';return 'unverified ground';}
+ function clear(x,z){return x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ&&!blocked(x,z);}
+ function step(p,dx,dz){if(![p.x,p.z,dx,dz].every(Number.isFinite)||Math.hypot(dx,dz)>1)return p;let {x,z}=p;const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<count;i++){const nx=x+dx/count,nz=z+dz/count;if(clear(nx,z))x=nx;if(clear(x,nz))z=nz;}return {x,z};}
+ function spawn(marker){const p=marker?.point;if(!valid(p))return null;for(let d=0;d<=80;d+=.75){for(let i=0;i<24;i++){const a=i*Math.PI/12,x=p[0]+d*Math.cos(a),z=p[1]+d*Math.sin(a);if(clear(x,z)&&surface(x,z)==='source sidewalk')return {x,z};}}return null;}
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,clear,step,surface,spawn};
+}
+export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
