@@ -1,0 +1,20 @@
+name: Master airport flight validation
+on:
+  push:
+    branches: [build/master-airport-arrival-001]
+  pull_request:
+    paths:
+      - 'hq1/portland/**'
+      - '.github/workflows/master-airport-flight.yml'
+permissions:
+  contents: read
+jobs:
+  flight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check hq1/portland/airport-view.mjs
+      - run: node --test hq1/portland/orbital-transfer.test.mjs
