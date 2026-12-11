@@ -1,3 +1,4 @@
+import {workroomId,createWorkroomInteraction,buildWorkroomDoor} from './portland/workroom-interaction.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
 import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
@@ -91,6 +92,10 @@ function renderDistrict() {
     workroom: { position:[-.8,2.61,-9.8], target:[-12.9,2.45,-14.1] },
   };
   const blockers = [];
+  // Enable continuous interaction in the existing original demonstration storefront only.
+  const workroomVenue=neighborhood.venues.find(v=>v.id===workroomId);
+  const workroom=!preview&&!interior?createWorkroomInteraction(workroomVenue):null;
+  let workroomDoor=null;
   const doorTargets = new Map();
   const materials = new Map();
   const boxBatches = new Map();
@@ -179,10 +184,11 @@ function renderDistrict() {
       } else if (building.appearance.style === 'openhaus') {
         doorTargets.set('hq1-openhaus-radio',[buildOpenhaus(builder, building, blockers)]);
       } else {
-        const door = buildFacade(builder, building);
+        const interactiveDoor=workroom&&building.id===workroomId?spec=>(workroomDoor=buildWorkroomDoor(THREE,spec,workroom)):null;
+        const door = buildFacade(builder, building,{interactiveDoor});
         if (building.id) doorTargets.set(building.id, [door]);
       }
-      const footprint=buildingFootprint(building);blockers.push(footprint);mapFootprints.push(footprint);
+      const footprint=buildingFootprint(building);if(!workroom||building.id!==workroomId)blockers.push(footprint);mapFootprints.push(footprint);
     }
     const loader = new THREE.TextureLoader();
     const logo = loader.load('../assets/1age-logo.svg', () => {
@@ -248,7 +254,7 @@ function renderDistrict() {
   motion.addEventListener?.('change',()=>{if(motion.matches)venueTransition.cancel();});
   function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
     if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
-  entry.addEventListener('click',followLink);
+  entry.addEventListener('click',event=>{if(workroom&&current?.id===workroomId){event.preventDefault();useEntrance();return;}followLink(event);});
   const railLink=document.querySelector('#rail-link');railLink.href=localDestination(railLink.getAttribute('href'));railLink.addEventListener('click',followLink);
   if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
@@ -265,7 +271,9 @@ function renderDistrict() {
     return venue.destination.interior?localDestination(url.search):url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
+  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return;
+    if(workroom&&current?.id===workroomId){workroom.entry.interact(camera.position.x,camera.position.z);return;}
+    if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
     if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
     if(worldMap&&!event.repeat&&!document.querySelector('dialog[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable=true]')){
@@ -317,7 +325,7 @@ function renderDistrict() {
   resize();
   function clear(x,z) {
     const padding = .34;
-    return !blockers.some(b => x > b.x-padding && x < b.x+b.w+padding && z > b.z-padding && z < b.z+b.d+padding);
+    return !(workroom?.blocked(x,z))&&!blockers.some(b => x > b.x-padding && x < b.x+b.w+padding && z > b.z-padding && z < b.z+b.d+padding);
   }
   if (preview) {
     function renderPreview() {
@@ -360,6 +368,7 @@ function renderDistrict() {
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
       besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
+    workroomDoor?.tick(dt,[{x:camera.position.x,z:camera.position.z,radius:.34}],motion.matches);
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
     const strength=Math.min(1,Math.hypot(x,z));
@@ -381,21 +390,23 @@ function renderDistrict() {
     camera.rotation.set(pitch+(assist?.pitchOffset??0),yaw,0,'YXZ');
     const nearby = interior
       ? (Math.hypot(camera.position.x,camera.position.z-6.45) < 2.2 ? { venue:interior } : null)
-      : approachAt(camera.position.x,camera.position.z);
-    const near = nearby?.venue;
+      : workroom?.entry.withinReach(camera.position.x,camera.position.z)?{venue:workroomVenue}:approachAt(camera.position.x,camera.position.z);
+    const near = workroom&&nearby?.venue?.id===workroomId&&!workroom.entry.withinReach(camera.position.x,camera.position.z)?null:nearby?.venue;
     const door = nearby?.door;
     if (near !== current || door !== currentDoor) {
       current = near;
       currentDoor = door;
       entry.hidden = !near;
       if (near) {
-        entry.href = destination(near);
+        entry.href = workroom&&near.id===workroomId?'#workroom-door':destination(near);
         entry.textContent = interior ? 'Return to HQ1' : 'Enter ' + near.name;
       }
       hint.textContent = near
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
+    if(workroom){const state=workroom.entry.door.state;canvas.dataset.workroomState=state;canvas.dataset.workroomInside=String(workroom.inside(camera.position.x,camera.position.z));canvas.dataset.walkX=String(camera.position.x);canvas.dataset.walkZ=String(camera.position.z);
+      if(current?.id===workroomId){const label=workroom.entry.door.target?'Close Alberta Workroom door':'Open Alberta Workroom door';if(entry.textContent!==label)entry.textContent=label;hint.textContent='Original virtual workroom · '+state+' · walk through when open';}}
     besuto?.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
     walkingRenderCamera=besuto?.camera??camera;
     if(isTravelReview(location))window.hq1TravelReview={x:camera.position.x,z:camera.position.z,outfit:travelState.headwear,besuto:!!besuto,venue:current?.id};
