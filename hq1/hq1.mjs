@@ -232,7 +232,7 @@ function renderDistrict() {
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
   let current, currentDoor, last = 0;
   const corridorLink=!interior&&!preview?document.createElement('a'):null;
-  if(corridorLink){corridorLink.id='nnb-corridor-link';corridorLink.textContent='Explore NE MLK';corridorLink.href=corridorFromNNB(location.search);corridorLink.title='Separate geographic scene · openHAUS area reference, not surveyed NNB location';corridorLink.hidden=true;document.body.append(corridorLink);}
+  if(corridorLink){corridorLink.id='nnb-corridor-link';corridorLink.textContent='Explore NE MLK';corridorLink.href=corridorFromNNB(location.search);corridorLink.title='Separate geographic scene · openHAUS area reference, not surveyed NNB location';corridorLink.hidden=true;entry.parentElement.append(corridorLink);corridorLink.addEventListener('click',event=>{event.preventDefault();navigateVenue(corridorLink.href);});}
 
   const gamepad = new PadReader();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
