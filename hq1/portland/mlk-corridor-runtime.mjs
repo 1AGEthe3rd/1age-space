@@ -204,8 +204,8 @@ export function businessWalkRoutes(markers,localRoutes,nearPolygons,clear,spawn)
   const target=[arrival.x,arrival.z],candidates=localActivityRoutes(localRoutes,arrival,{limit:16,radius:35});let best=null;
   for(const r of candidates)for(const [a,b] of [[r.a,r.b],[r.b,r.a]]){
    const gap=Math.hypot(b[0]-target[0],b[1]-target[1]);if(gap<.25||gap>15)continue;
-   if(!sidewalkLinkCovered(b,target,nearPolygons(b,target),clear))continue;
-   const length=r.length+gap;if(!best||length<best.length)best={id:'business-'+m.id,kind:'pedestrian',a,b:target,path:[a,b,target],length,destination:m.label,destinationId:m.id,dwell:3,status:'simulated public sidewalk approach; business hours and entrance unverified'};
+   if(!sidewalkLinkCovered(a,b,nearPolygons(a,b),clear)||!sidewalkLinkCovered(b,target,nearPolygons(b,target),clear))continue;
+   const length=r.length+gap;if(!best||length<best.length)best={id:'business-'+m.id,kind:'pedestrian',a,b:target,path:[a,b,target],length,destination:m.label,destinationId:m.id,baseRouteId:r.id,dwell:3,status:'simulated public sidewalk approach; business hours and entrance unverified'};
   }
   if(best)out.push(best);
  }
