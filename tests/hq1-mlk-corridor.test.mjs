@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
-import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting} from '../hq1/portland/mlk-corridor-runtime.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting,ambientRoutes,localActivityRoutes,ambientPose} from '../hq1/portland/mlk-corridor-runtime.mjs';
 const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
 const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
 test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
@@ -89,4 +89,20 @@ test('night lighting pool is bounded by distance and capacity',()=>{
  assert.equal(corridorLighting('day').local,0);assert.equal(corridorLighting('night').mode,'night');
  assert.ok(corridorLighting('night').local>0&&corridorLighting('night').sun<corridorLighting('day').sun);
  assert.equal(corridorLighting('invalid').mode,'day');
+});
+
+test('ambient paths stay on modeled surfaces and skip excluded road geometry',()=>{
+ const w=corridorRuntime(bundle);assert.equal(w.activity.pedestrian.length,1);assert.equal(w.activity.vehicle.length,1);
+ for(const r of [...w.activity.pedestrian,...w.activity.vehicle])for(let t=0;t<=1;t+=.05){const x=r.a[0]+(r.b[0]-r.a[0])*t,z=r.a[1]+(r.b[1]-r.a[1])*t;assert.ok(w.clear(x,z));assert.equal(w.surface(x,z),r.kind==='pedestrian'?'source sidewalk':'approximate street surface');}
+ assert.deepEqual(ambientRoutes(bundle.roads,bundle.sidewalks,()=> 'unverified ground',()=>true),{pedestrian:[],vehicle:[]});
+ assert.deepEqual(ambientRoutes(bundle.roads,bundle.sidewalks,()=> 'source sidewalk',()=>false),{pedestrian:[],vehicle:[]});
+});
+test('ambient motion stays in segment, pedestrians turn and vehicles hide during reset',()=>{
+ const p={id:'p',kind:'pedestrian',a:[0,0],b:[0,10],length:10},v={...p,id:'v',kind:'vehicle'};
+ assert.ok(ambientPose(p,4).z>ambientPose(p,1).z);assert.ok(ambientPose(p,12).z<10);
+ assert.equal(ambientPose(v,1).visible,true);assert.equal(ambientPose(v,3).visible,false);
+ for(let t=0;t<60;t+=.25)for(const r of [p,v]){const pose=ambientPose(r,t);assert.ok(pose.z>=0&&pose.z<=10);}
+ const routes=Array.from({length:9},(_,i)=>({...p,id:String(i),a:[i*10,0],b:[i*10,10]}));
+ assert.equal(localActivityRoutes(routes,{x:0,z:0},{limit:4,radius:100}).length,4);
+ assert.deepEqual(localActivityRoutes(routes,{x:0,z:0},{radius:6}).map(r=>r.id),['0']);
 });
