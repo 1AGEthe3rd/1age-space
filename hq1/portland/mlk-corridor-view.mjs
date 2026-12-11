@@ -22,7 +22,8 @@ try{
  function shapeMesh(parent,poly,height,color,y){const a=poly[0][0],s=shapeOf(poly,a),g=height?new T.ExtrudeGeometry(s,{depth:height,bevelEnabled:false}):new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);const mesh=new T.Mesh(g,mat(color));mesh.position.set(a[0],y,a[1]);parent.add(mesh);}
  function roadGroup(r){const g=new T.Group(),width=groundRoadWidth(r);
  for(const path of r.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.05)continue;const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,h=Math.atan2(dx,dz);box(g,x,.012,z,width,.036,len+.03,'#4a4e50',h);
- if(r.mlk){for(const off of [-.13,.13])box(g,x+Math.cos(h)*off,.035,z-Math.sin(h)*off,.08,.008,len,'#c7a259',h);}}
+ if(r.mlk){for(const off of [-.13,.13])box(g,x+Math.cos(h)*off,.035,z-Math.sin(h)*off,.08,.008,len,'#c7a259',h);}
+ if(i===1&&!r.mlk&&r.name&&len>5)sign(g,r.name,x,3.4,z,0,4.5);}
  return g;}
  function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,0,'#b9b6ac',.045);return g;}
  function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
@@ -49,9 +50,10 @@ try{
  for(const [id,{r,build}] of desired)if(!visible.has(id)){const g=build(r);visible.set(id,g);scene.add(g);}
  ground.position.x=position.x;ground.position.z=position.z;
  }
+ const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
  if(!destinations.length)throw Error('No source sidewalk arrival');
- for(const m of destinations){const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
+ for(const m of destinations){if(/food cart/i.test(m.category))sign(markerGroup,m.label+' · site candidate',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
  const button=document.createElement('button');button.id='corridor-map';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
  const map=createWorldMap({button,title:'NE MLK · source geography',credit:'City of Portland GIS · road widths and building detail illustrative',getStatus:()=> 'Flat walking development · no verified route guidance',onInput:reset,initialScale:.35});
  map.setLayer('corridor',corridorMapLayer(data));
