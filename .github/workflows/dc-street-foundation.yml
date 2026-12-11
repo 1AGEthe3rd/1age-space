@@ -16,8 +16,9 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/import-dc-city-streets.mjs
+      - run: cp hq2/city-street-review/index.html dc-street-review/index.html
       - uses: actions/upload-artifact@v4
         with:
           name: dc-street-inventory
-          path: dc-street-review/inventory.json
+          path: dc-street-review/
           if-no-files-found: error
