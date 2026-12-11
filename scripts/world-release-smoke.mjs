@@ -229,6 +229,7 @@ try{
     await page.getByRole('button',{name:'Deal',exact:true}).click();
     const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
     await page.locator('.resort-card').first().waitFor();
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortSeated==='true'&&Number(d.resortBlackjackCards)>=4&&d.resortBlackjackDealing==='false';});
     await shot('mgm-blackjack-free-play');
     async function closeResort(){
       const old=Number(await canvas.getAttribute('data-resort-close')||0);
@@ -238,6 +239,15 @@ try{
     }
     await closeResort();
     // Return to the main aisle, then approach poker from its unobstructed south side.
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=5.8,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Roulette',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Roulette',exact:true}).click();
+    await page.getByRole('button',{name:'Spin wheel',exact:true}).click();
+    const result=await page.locator('.resort-wheel-result').textContent();
+    await page.waitForFunction(n=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortRouletteMoving==='false'&&d.resortRouletteNumber===n;},result);
+    await shot('mgm-roulette-physical-result');
+    await closeResort();
     await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
     await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=12.55,{},{timeout:20000});}finally{await page.keyboard.up('s');}
     await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}

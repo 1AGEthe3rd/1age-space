@@ -1,9 +1,10 @@
+import {createBlackjackVisual,createRouletteVisual} from './casino-table-visual.mjs';
 import {createHoldemVisual} from './poker-table-visual.mjs';
 import * as T from '../space/shared/three.module.js';
 import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
 export function createResortInterior(){
- const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null;
+ const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null,blackjackVisual=null,rouletteVisual=null;
  scene.background=new T.Color('#e3ded2');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.69}));return materials.get(color);}
  function box(x,y,z,w,h,d,color,solid=false){
@@ -68,14 +69,22 @@ export function createResortInterior(){
   station.userData.resortGame=kind;stations.push(station);
   return station;
  }
+ // Original low-profile carpet and warm decorative light fixtures, no added walking obstacles.
+ box(-13.6,.035,4.4,12.6,.012,22.6,'#6a4a48');
+ for(const x of [-19.65,-7.55])box(x,.044,4.4,.09,.005,22.2,'#c4a375');
+ for(const z of [-6.55,15.35])box(-13.6,.044,z,12.2,.005,.09,'#c4a375');
+ for(const z of [-2,4,10,15]){
+  box(-13.6,7.13,z,.07,1.5,.07,'#8b7657');
+  box(-13.6,6.34,z,2.5,.16,.52,'#9a7b51');
+  box(-13.6,6.24,z,2.27,.04,.41,'#f4dbab');
+ }
  // Tables face the aisle, preserving space between the furnishings.
  box(-12.8,.45,-1.8,2.9,.9,1.4,'#675b50',true);box(-12.8,.95,-1.8,3.0,.10,1.5,'#31694f');
- for(let i=0;i<5;i++)box(-13.8+i*.50,1.015,-1.45,.22,.012,.31,'#e8ddc2');
- gameStation('blackjack',-12.8,-.65);
+ blackjackVisual=createBlackjackVisual({scene,x:-12.8,z:-1.8,blocks});
+ const blackjackStation=gameStation('blackjack',-12.8,-.65);blackjackStation.userData.showBlackjack=blackjackVisual.show;blackjackStation.userData.resortSeat=blackjackVisual.seat;
  box(-12.8,.45,4.4,2.9,.9,1.5,'#675b50',true);box(-12.8,.95,4.4,3.0,.10,1.6,'#31694f');
- cylinder(-13.5,1.05,4.4,.60,.14,'#7f543c');cylinder(-13.5,1.14,4.4,.50,.055,'#d6ba78');
- for(let i=0;i<12;i++){const a=i*Math.PI/6;box(-13.5+.39*Math.cos(a),1.18,4.4+.39*Math.sin(a),.09,.03,.12,i%2?'#a54641':'#333c3c');}
- gameStation('roulette',-12.8,5.6);
+ rouletteVisual=createRouletteVisual({scene,x:-13.5,z:4.4});
+ const rouletteStation=gameStation('roulette',-12.8,5.6);rouletteStation.userData.showRoulette=rouletteVisual.show;
  for(let z=-2;z<=5;z+=2){
   box(-18.2,1.1,z,1.0,2.2,.90,'#4c5253',true);box(-17.67,1.55,z,.05,.64,.72,'#8da3a0');
   for(const dz of [-.21,0,.21])box(-17.63,1.55,z+dz,.025,.32,.16,'#e7d9ae');
@@ -113,5 +122,5 @@ export function createResortInterior(){
  sign('POKER · FREE TABLE PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
- return {scene,stations,spawn:25,tickResort:dt=>holdemVisual?.tick(dt),clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
+ return {scene,stations,spawn:25,tickResort:dt=>({...holdemVisual?.tick(dt),blackjack:blackjackVisual?.tick(dt),roulette:rouletteVisual?.tick(dt)}),clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
 }

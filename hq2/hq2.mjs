@@ -745,8 +745,11 @@ function frame(now) {
   if(indoor?.harborZone==='resort'){
     const state=indoor.tickResort?.(dt),data=renderer.domElement.dataset;
     data.resortZ=String(camera.position.z);data.resortX=String(camera.position.x);data.resortSeated=String(Boolean(indoor.resortReturn));
-    if(state){data.resortCards=String(state.count);data.resortDealing=String(state.moving);data.resortPokerPhase=state.phase;}
-  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase'])delete renderer.domElement.dataset[key];}
+    if(state){data.resortCards=String(state.count);data.resortDealing=String(state.moving);data.resortPokerPhase=state.phase;
+      if(state.blackjack){data.resortBlackjackCards=String(state.blackjack.count);data.resortBlackjackDealing=String(state.blackjack.moving);}
+      if(state.roulette){data.resortRouletteMoving=String(state.roulette.moving);data.resortRouletteNumber=state.roulette.number===null?'':String(state.roulette.number);}
+    }
+  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber'])delete renderer.domElement.dataset[key];}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
