@@ -1,3 +1,4 @@
+import {createHoldemTable} from '../world/gameplay/holdem-table.mjs';
 import {createClassicPoker} from '../world/gameplay/poker-classic.mjs';
 import {createPokerDemo} from '../world/gameplay/poker-demo.mjs';
 import {createBlackjack,spinWheel,spinReels,gameNames,wheelOrder,wheelColor} from '../world/gameplay/resort-games.mjs';
@@ -14,7 +15,31 @@ export function openResortGame({kind,host,title,station,dialog}){
   const game=createBlackjack();const board=add('div','',panel),controls=add('div','',panel);
   function render(){const s=game.snapshot();board.replaceChildren();add('p','Dealer'+(s.dealerTotal===null?'': ' · '+s.dealerTotal),board);const a=add('div','',board);for(const c of s.dealer)card(c,a);add('p','Your hand · '+s.playerTotal,board);const b=add('div','',board);for(const c of s.player)card(c,b);live.textContent=s.result||(s.phase==='playing'?'Choose Hit or Stand':'Deal a free hand');controls.replaceChildren();btn('Deal',()=>{game.deal();render();},controls).disabled=s.phase==='playing';btn('Hit',()=>{game.hit();render();},controls).disabled=s.phase!=='playing';btn('Stand',()=>{game.stand();render();},controls).disabled=s.phase!=='playing';}
   render();
- }else if(kind==='holdem'||kind==='omaha'){
+ }else if(kind==='holdem'){
+  add('p','Four-seat Hold’em practice: you and three computer-dealt opponents. All opponents check automatically. No betting rounds.',panel);
+  const game=createHoldemTable(),table=add('div','',panel),controls=add('div','',panel);table.className='holdem-table';
+  function render(){
+   const s=game.snapshot();table.replaceChildren();controls.replaceChildren();
+   const opponents=add('div','',table);opponents.className='holdem-opponents';
+   for(const seat of s.seats.slice(1)){
+    const area=add('section','',opponents);area.className='holdem-seat';
+    add('p',seat.name+(s.dealer===seat.id?' · Dealer button':'')+(seat.hand?' · '+seat.hand.label:''),area);
+    const row=add('div','',area);row.className='poker-cards';for(const c of seat.cards)card(c,row);
+    add('p',seat.action,area);
+   }
+   add('p','Community cards',table);const board=add('div','',table);board.className='poker-cards holdem-board';
+   for(let i=0;i<5;i++)card(s.board[i]||null,board);
+   const you=s.seats[0];add('p','Your hand'+(s.dealer===0?' · Dealer button':'')+(you?.hand?' · '+you.hand.label:''),table);
+   const hand=add('div','',table);hand.className='poker-cards';for(const c of you?.cards||[])card(c,hand);
+   const next={preflop:'Check · flop',flop:'Check · turn',turn:'Check · river',river:'Showdown'}[s.phase];
+   live.textContent=s.result||(next?'Stage: '+s.phase+' · all opponents check automatically':'Deal a free hand');
+   btn('Deal poker hand',()=>{game.deal();render();},controls).disabled=Boolean(next);
+   if(next){btn(next,()=>{game.advance();render();},controls);btn('Fold',()=>{game.fold();render();},controls);}
+   if(you?.hand)add('p','Your best five: '+you.hand.cards.map(v=>v.rank+v.suit).join(' '),table);
+   station?.userData?.showPoker?.(s);
+  }
+  render();
+ }else if(kind==='omaha'){
   add('p',kind==='omaha'?'Use exactly two of your four private cards and three community cards.':'Use the best five cards from your two private cards and five community cards.',panel);
   add('p','Showdown practice against a computer-dealt hand. Check through the streets or fold; no betting rounds.',panel);
   const game=createPokerDemo(kind),board=add('div','',panel),controls=add('div','',panel);

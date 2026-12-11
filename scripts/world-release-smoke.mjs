@@ -238,6 +238,10 @@ try{
     await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
     await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).click();
     await page.getByRole('button',{name:'Deal poker hand',exact:true}).click();
+    if(await page.locator('.holdem-seat').count()!==3)throw Error('Expected three computer opponents');
+    if(await page.locator('.holdem-seat .resort-card').count()!==6)throw Error('Expected six hidden opponent cards');
+    for(const c of await page.locator('.holdem-seat .resort-card').allTextContents())if(c!=='▧')throw Error('Opponent card exposed before showdown');
+    await shot('mgm-holdem-four-seat-preflop');
     for(const stage of ['Check · flop','Check · turn','Check · river','Showdown'])await page.getByRole('button',{name:stage,exact:true}).click();
     await page.getByText(/Your best five:/).waitFor();
     await shot('mgm-holdem-showdown');

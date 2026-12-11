@@ -106,7 +106,7 @@ export function createResortInterior(){
  pokerTable('omaha',-18.0,10.1);
  pokerTable('draw',-10.5,15.5);
  pokerTable('stud',-15.0,15.5);
- sign('POKER · FREE SHOWDOWN PRACTICE',-13.8,3.1,12.5,5.4);
+ sign('POKER · FREE TABLE PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
  return {scene,stations,spawn:25,clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
