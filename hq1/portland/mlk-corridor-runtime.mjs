@@ -137,6 +137,43 @@ export function ambientPose(route,seconds,offset=0){
  return {x:route.a[0]+dx*q,z:route.a[1]+dz*q,yaw:Math.atan2(dx,dz)+(route.kind==='pedestrian'&&!forward?Math.PI:0),visible:route.kind==='pedestrian'||forward&&q>.04&&q<.96};
 }
 
+
+// Only a nearby inventory signal can gate a local vehicle preview. This is an
+// artificial hold on a route, not an inferred real stop line or signal plan.
+export function ambientSignalAssociations(routes,sites,{radius=22}={}){
+ return routes.map(r=>{
+  const nearby=sites.filter(s=>s.type==='intersection'&&distanceToSegment(s.sourcePoint,r.a,r.b)<=radius).sort((a,b)=>distanceToSegment(a.sourcePoint,r.a,r.b)-distanceToSegment(b.sourcePoint,r.a,r.b)||String(a.id).localeCompare(String(b.id)));
+  return nearby.length?{...r,signalId:nearby[0].id}:r;
+ });
+}
+// Keep route-local clocks: a held actor does not jump forward when released.
+// Sequential priority is deterministic; a blocked actor retains its last pose.
+// This is conservative visual spacing, not a full collision or navigation engine.
+export function advanceAmbientActors(entries,dt,phase,player){
+ const step=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),results=[];
+ const occupied=new Map(entries.filter(e=>e.state?.pose?.visible).map(e=>[e.key,{pose:e.state.pose,kind:e.route.kind}]));
+ for(const e of entries){
+  const {route,key}=e,initial=e.state?.routeId===route.id?e.state:null;
+  const time=initial?.time??0,offset=e.offset??0;
+  const before=initial?.pose??ambientPose(route,time,offset);
+  const signalHold=route.kind==='vehicle'&&route.signalId!=null&&phase.vehicle!=='green'&&before.visible;
+  const candidate=ambientPose(route,time+(signalHold?0:step),offset);
+  occupied.delete(key);
+  const separation=(kind)=>route.kind==='vehicle'||kind==='vehicle'?4:.9;
+  const conflicts=p=>p.visible&&([...occupied.values()].some(o=>Math.hypot(o.pose.x-p.x,o.pose.z-p.z)<separation(o.kind))||(Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&Math.hypot(player.x-p.x,player.z-p.z)<(route.kind==='vehicle'?3:1)));
+  const blocked=conflicts(candidate);
+  let pose=blocked?before:candidate;
+  // Never materialize an actor into an already occupied space.
+  if((!initial||!before.visible)&&blocked)pose={...candidate,visible:false};
+  if(pose.visible&&conflicts(pose))pose={...pose,visible:false};
+  const held=signalHold||blocked;
+  const state={routeId:route.id,time:time+(held?0:step),pose};
+  if(pose.visible)occupied.set(key,{pose,kind:route.kind});
+  results.push({key,state,pose,held,reason:signalHold?'simulated signal':blocked?'spacing':'moving'});
+ }
+ return results;
+}
+
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -156,7 +193,7 @@ export function corridorRuntime(bundle){
  const signalSites=signalPreviewSites(bundle.signals,surface,clear),signalIndex=makeSpatialIndex(signalSites,r=>[r.point]);
  const rampPreviews=rampInventoryPreviews(bundle.ramps,surface,clear),rampIndex=makeSpatialIndex(rampPreviews,r=>[r.point]);
  const streetlightSites=streetlightPreviewSites(bundle.streetlights,surface,clear),streetlightIndex=makeSpatialIndex(streetlightSites,r=>[r.point]);
- const activity=ambientRoutes(roads,sidewalks,surface,clear),pedestrianIndex=makeSpatialIndex(activity.pedestrian,r=>[r.a,r.b]),vehicleIndex=makeSpatialIndex(activity.vehicle,r=>[r.a,r.b]);
+ const activity=ambientRoutes(roads,sidewalks,surface,clear);activity.vehicle=ambientSignalAssociations(activity.vehicle,signalSites);const pedestrianIndex=makeSpatialIndex(activity.pedestrian,r=>[r.a,r.b]),vehicleIndex=makeSpatialIndex(activity.vehicle,r=>[r.a,r.b]);
  return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,activity,pedestrianIndex,vehicleIndex,clear,step,surface,spawn};
 }
 export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
