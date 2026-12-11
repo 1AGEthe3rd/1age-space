@@ -40,6 +40,18 @@ export function crossingPreviewSegments(record,surface){
  return result;
 }
 
+// Wayfinding sign previews use actual intersecting street names, not a surveyed pole location.
+export function junctionWayfinding(roads,network,surface,clear){
+ const byId=new Map(roads.map(r=>[r.id,r])),out=[];
+ for(const j of network.joins.filter(j=>j.mlk)){
+  const connected=j.roadIds.map(id=>byId.get(id)).filter(Boolean),main=connected.find(r=>r.mlk&&r.name?.trim()),cross=connected.find(r=>!r.mlk&&r.name?.trim()&&r.name!==main?.name);
+  if(!main||!cross)continue;
+  let point=null;
+  for(let d=4;d<=14&&!point;d+=2)for(let i=0;i<16;i++){const a=i*Math.PI/8,p=[j.point[0]+Math.cos(a)*d,j.point[1]+Math.sin(a)*d];if(clear(...p)&&surface(...p)==='source sidewalk'){point=p;break;}}
+  if(point)out.push({id:j.id,point,names:[main.name,cross.name],junction:j.point,status:'illustrative wayfinding sign; actual pole location unknown'});
+ }
+ return out;
+}
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -55,6 +67,7 @@ export function corridorRuntime(bundle){
  function spawn(marker){const p=marker?.point;if(!valid(p))return null;for(let d=0;d<=80;d+=.75){for(let i=0;i<24;i++){const a=i*Math.PI/12,x=p[0]+d*Math.cos(a),z=p[1]+d*Math.sin(a);if(clear(x,z)&&surface(x,z)==='source sidewalk')return {x,z};}}return null;}
  const crossingPreviews=(bundle.crosswalks??[]).map(r=>({...r,segments:crossingPreviewSegments(r,surface)})).filter(r=>r.segments.length);
  const crossingIndex=makeSpatialIndex(crossingPreviews,r=>r.segments.flat());
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,clear,step,surface,spawn};
+ const wayfinding=junctionWayfinding(roads,network,surface,clear),wayfindingIndex=makeSpatialIndex(wayfinding,r=>[r.point]);
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,clear,step,surface,spawn};
 }
-export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
+export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
