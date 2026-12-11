@@ -1,3 +1,5 @@
+import {openResortGame} from './resort-game-ui.mjs';
+import {gameNames} from '../world/gameplay/resort-games.mjs';
 import {seatTarget} from '../world/gameplay/dining-demo.mjs';
 import {createDoorLab} from '../world/gameplay/animated-door.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
@@ -378,6 +380,10 @@ function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
+  if(target.userData.resortGame&&indoor?.harborZone==='resort'){
+    if(target.position.distanceTo(camera.position)>3.4)return;
+    return openResortGame({kind:target.userData.resortGame,host:$('#place-details'),title:$('#place-title'),station:target,dialog:details});
+  }
   if(target.userData.demoMenu&&indoor?.dining){if(target.position.distanceTo(camera.position)<=3.4||indoor.seated)return showDiningMenu(target.userData.servingId);return;}
   if(target.userData.demoSeat&&indoor?.dining){if(indoor.seated)return standDining();const seat=seatTarget(target.userData.demoSeat,camera.position,indoor.clear);if(seat){indoor.seated={...seat,tableId:target.userData.demoSeat.tableId};keys.clear();input=emptyInput();yaw=seat.yaw;pitch=0;walkCinema.reset();}return;}
   if(target.userData.demoItem||target.userData.demoCheckout){
@@ -694,7 +700,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.demoSeat?'Sit at table':current.userData.demoMenu?'Browse demo menu':current.userData.demoItem?'Browse '+current.userData.demoItem.name:current.userData.demoCheckout?'Demo checkout':current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.resortGame?'Play '+gameNames[current.userData.resortGame]:current.userData.demoSeat?'Sit at table':current.userData.demoMenu?'Browse demo menu':current.userData.demoItem?'Browse '+current.userData.demoItem.name:current.userData.demoCheckout?'Demo checkout':current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})
@@ -733,6 +739,7 @@ function frame(now) {
   indoor?.trafficTick?.(dt);
   updateWater(now/1000);
   if(worldMap){worldMap.setAvailable(Boolean(moving&&!indoor));if(!indoor&&moving)worldMap.updatePose(driver?.driving?driver.mapPose:{x:camera.position.x,z:camera.position.z,heading:yaw,forward:'negative-z'},now);}
+  if(indoor?.harborZone==='resort'){renderer.domElement.dataset.resortZ=String(camera.position.z);renderer.domElement.dataset.resortX=String(camera.position.x);}else{delete renderer.domElement.dataset.resortZ;delete renderer.domElement.dataset.resortX;}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {

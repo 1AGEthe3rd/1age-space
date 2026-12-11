@@ -203,7 +203,7 @@ try{
     await page.getByText(/Served in this simulation: Sandwich/).waitFor();
     await shot('restaurant-demo-order');
     assert.equal(await page.locator('#district canvas').getAttribute('data-served-props'),'1');
-    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.getByRole('button',{name:'Close place details',exact:true}).click();
     await shot('restaurant-served-props');
     await open('/hq2/?weatherPreview=clear');
     await page.getByRole('button',{name:'Places',exact:true}).click();
@@ -220,5 +220,16 @@ try{
     await shot('mgm-resort-concourse');
     await page.locator('#district canvas').focus();await page.keyboard.down('w');await page.waitForTimeout(2000);await page.keyboard.up('w');
     await shot('mgm-resort-interior');
+    // Walk the concourse toward the original free-play lounge. Use player
+    // coordinates exposed by renderer for deterministic movement at variable FPS.
+    const canvas=page.locator('#district canvas');await canvas.focus();
+    await page.keyboard.down('w');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)<=0.2,{},{timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Blackjack',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Blackjack',exact:true}).click();
+    await page.getByRole('button',{name:'Deal',exact:true}).click();
+    const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
+    await page.locator('.resort-card').first().waitFor();
+    await shot('mgm-blackjack-free-play');
+    await page.getByRole('button',{name:'Close place details',exact:true}).click();
   });
 }finally{await browser.close();}

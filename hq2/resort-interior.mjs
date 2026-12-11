@@ -1,5 +1,6 @@
 import * as T from '../space/shared/three.module.js';
 import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
+import {gameNames} from '../world/gameplay/resort-games.mjs';
 export function createResortInterior(){
  const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);
  scene.background=new T.Color('#e3ded2');
@@ -59,10 +60,28 @@ export function createResortInterior(){
  box(18,.54,18,3,1.08,.85,'#75877a',true);plant(20,24);
  reference('theater',10,-17,Math.PI/2,3.8);counter(17,-22,4.5);box(18.7,2.2,-27,3.8,4.4,.22,'#6c5b52',true);
  for(const z of [-24,-18])box(13,.48,z,2.0,.96,.8,'#8a5b4a',true);
- // Static furniture exhibit, deliberately no wagering mechanics.
+ // Original playable gaming lounge. All stations are free entertainment only.
  reference('gaming',-7.5,2,Math.PI/2,3.6);
- for(const z of [-1,4]){box(-15,.8,z,2.5,1.6,1.2,'#675b50',true);box(-15,1.65,z,2.35,.12,1.08,'#42665a');}
- for(let z=-2;z<=5;z+=2){box(-19,1.1,z,.85,2.2,.72,'#4c5253',true);box(-18.52,1.55,z,.04,.55,.58,'#8da3a0');}
+ function gameStation(kind,x,z){
+  const station=sign('Play '+gameNames[kind],x,1.68,z,2.1);
+  station.userData.resortGame=kind;stations.push(station);
+  return station;
+ }
+ // Tables face the aisle, preserving space between the furnishings.
+ box(-12.8,.45,-1.8,2.9,.9,1.4,'#675b50',true);box(-12.8,.95,-1.8,3.0,.10,1.5,'#31694f');
+ for(let i=0;i<5;i++)box(-13.8+i*.50,1.015,-1.45,.22,.012,.31,'#e8ddc2');
+ gameStation('blackjack',-12.8,-.65);
+ box(-12.8,.45,4.4,2.9,.9,1.5,'#675b50',true);box(-12.8,.95,4.4,3.0,.10,1.6,'#31694f');
+ cylinder(-13.5,1.05,4.4,.60,.14,'#7f543c');cylinder(-13.5,1.14,4.4,.50,.055,'#d6ba78');
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;box(-13.5+.39*Math.cos(a),1.18,4.4+.39*Math.sin(a),.09,.03,.12,i%2?'#a54641':'#333c3c');}
+ gameStation('roulette',-12.8,5.6);
+ for(let z=-2;z<=5;z+=2){
+  box(-18.2,1.1,z,1.0,2.2,.90,'#4c5253',true);box(-17.67,1.55,z,.05,.64,.72,'#8da3a0');
+  for(const dz of [-.21,0,.21])box(-17.63,1.55,z+dz,.025,.32,.16,'#e7d9ae');
+  box(-17.48,1.05,z,.31,.07,.78,'#a5926c');
+ }
+ gameStation('reels',-16.8,1.0);
+ sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
  return {scene,stations,spawn:25,clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
 }
