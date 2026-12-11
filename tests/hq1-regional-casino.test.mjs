@@ -18,3 +18,7 @@ test('flat highway strips preserve source endpoints and estimated lane width',()
 
 import {highwayPreviewContains} from '../hq1/regional-highway.mjs';
 test('flat containment rejects beyond endpoints and road edges',()=>{const s={a:[0,0],b:[0,100],width:7.2};assert.equal(highwayPreviewContains(s,0,50),true);assert.equal(highwayPreviewContains(s,3.7,50),false);assert.equal(highwayPreviewContains(s,0,101),false);assert.equal(highwayPreviewContains(s,NaN,50),false);});
+
+import {nearbyWork,driveStep} from '../hq1/portland/living-economy.mjs';
+test('work proximity rejects unverified, expired and driving listings',()=>{const m=[{id:'a',label:'Example',spawn:{x:0,z:0}}],j={id:'j',placeId:'a',title:'Example',status:'active',verified:true,expiresAt:100,url:'https://1age.work/jobs/j'};assert.equal(nearbyWork(m,[j],{x:0,z:0},{now:1}).id,'j');assert.equal(nearbyWork(m,[j],{x:20,z:0},{now:1}),null);assert.equal(nearbyWork(m,[j],{x:0,z:0},{now:100}),null);assert.equal(nearbyWork(m,[{...j,verified:false}],{x:0,z:0},{now:1}),null);assert.equal(nearbyWork(m,[j],{x:0,z:0},{now:1,driving:true}),null);});
+test('continuous vehicle primitive stops outside modeled street',()=>{const p={x:0,z:0,yaw:0,speed:5},world={clear:()=>true,surface:()=> 'approximate street surface'};assert.ok(driveStep(world,p,1,0,.05).z<0);assert.deepEqual(driveStep({...world,surface:()=> 'source sidewalk'},p,1,0,.05),{...p,speed:0});});
