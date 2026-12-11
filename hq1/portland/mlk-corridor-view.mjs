@@ -120,6 +120,12 @@ try{
  const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
  destinations.push(...neighborhoodStops(world,destinations));
+ // Public sidewalk review arrival, facing an inventory marking rather than standing in traffic.
+ for(const r of world.crossingPreviews){const [a,b]=r.segments[0],point=[(a[0]+b[0])/2,(a[1]+b[1])/2],spawn=world.spawn({point});
+ if(!spawn||Math.hypot(point[0]-spawn.x,point[1]-spawn.z)>15)continue;
+ destinations.push({id:'crossing-review-1',label:'Crosswalk marking review',point,spawn,yaw:Math.atan2(spawn.x-point[0],spawn.z-point[1]),status:'public sidewalk view of source line preview; crossing access unverified'});break;
+ }
+
  if(!destinations.length)throw Error('No source sidewalk arrival');
  for(const m of destinations){if(cartPods[m.id])sign(markerGroup,m.label+' · pod address',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
  const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
