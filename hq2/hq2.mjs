@@ -1,3 +1,4 @@
+import {createDoorLab} from '../world/gameplay/animated-door.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {createTileMapLoader} from './world-map-adapter.mjs';
 import {trafficLabSuite,stairLabSuite,createTrafficLab,createStairLab} from './traffic-cinema-lab.mjs';
@@ -51,6 +52,7 @@ let pointer, current, tileCenter, travel=0, last=0, lastNearby=0, moving=false;
 
 const markers=[];
 const doorSuites=new Map();
+const doorLabSuite=Object.freeze({parent:'traffic-cinema-lab',title:'1AGE Doorway Lab',address:'Original continuous doorway prototype',type:'door-lab'});
 const failures = new Map();
 let driver,worldMap,mapLoader;
 const drivePadReader=new PadReader();
@@ -330,7 +332,7 @@ function enterSuiteNow(suite,{fromMetro=false}={}) {
   if(indoor&&!(fromMetro&&indoor===metro))return;
   if(fromMetro){railReturn={railLine:metro.line,railStop:metro.name};$('#rail-actions').hidden=true;}
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
-  if(!rooms.has(suite)) rooms.set(suite,suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
+  if(!rooms.has(suite)) rooms.set(suite,suite===doorLabSuite?createDoorLab(THREE):suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
   walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
@@ -373,6 +375,7 @@ function activate(target) {
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
   if(target.userData.pickup) return pickupPreview();
+  if(target.userData.doorLab&&indoor?.doorLab){indoor.interact(camera.position.x,camera.position.z);return;}
   if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.rail){label('button','Enter King St–Old Town Yellow Line',body).onclick=()=>{railReturn=null;enterMetro(record('king-street-metro'));};}else if(st.target){label('p',st.description||'Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);details.showModal();return;}
   if(target.userData.exhibit){const exhibit=target.userData.exhibit;$('#place-title').textContent=exhibit.title;const body=$('#place-details');body.replaceChildren();label('p',exhibit.description,body);link('Currency research and public references','./treasury-research/',body);details.showModal();return;}
   const app=target.userData.application;
@@ -451,7 +454,7 @@ function showPlace(row) {
     if(installation){label('p',installation.service+' · Public directory only · Not eligible for acquisition',body);link('Official installation information',installation.source,body);}
     if(row.id==='fort-belvoir'||row.id==='national-army-museum')label('button','Explore public museum exterior study',body).onclick=()=>enterSuite(museumSuite);
     if(row.id==='fort-belvoir'||row.id==='community-design-lab')label('button','Enter original community design lab',body).onclick=()=>enterSuite(communitySuite);
-    if(row.id==='traffic-cinema-lab'){label('button','Observe coordinated traffic simulation',body).onclick=()=>enterSuite(trafficLabSuite);label('button','Walk cinematic staircase',body).onclick=()=>enterSuite(stairLabSuite);}
+    if(row.id==='traffic-cinema-lab'){label('button','Observe coordinated traffic simulation',body).onclick=()=>enterSuite(trafficLabSuite);label('button','Walk cinematic staircase',body).onclick=()=>enterSuite(stairLabSuite);label('button','Test animated doorway',body).onclick=()=>enterSuite(doorLabSuite);link('Living Cities completion review','./living-cities/',body);}
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
@@ -612,6 +615,7 @@ function frame(now) {
   const railDt=(now-(last||now))/1000;
   last=now;
   sceneTransition.tick(dt);
+  if(indoor?.doorLab){indoor.tickDoor(dt,camera.position);renderer.domElement.dataset.doorState=indoor.door.state;renderer.domElement.dataset.doorPlayerZ=String(camera.position.z);}else{delete renderer.domElement.dataset.doorState;delete renderer.domElement.dataset.doorPlayerZ;}
   const active=moving&&!sceneTransition.active&&!indoor&&!places.open&&!details.open;
   let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
   const sampled=drivePadReader.sample(pads,active&&!document.hidden&&document.hasFocus());
@@ -661,6 +665,7 @@ function frame(now) {
     }
   }
   if(!indoor)for(const tile of tiles.values())if(tile.group.visible)tile.signals?.update(now/1000);
+  if(indoor?.doorLab){const close=Math.hypot(camera.position.x,camera.position.z)<=2.3;nearby.hidden=!close;if(close){nearby.textContent=indoor.door.target?'Close door':'Open door';current=indoor.stations[0];}}
   const veil=$('#cinema-veil');if(veil){veil.style.opacity=String(Math.max(cinemaFrame.entryOpacity,sceneTransition.opacity));veil.style.pointerEvents=sceneTransition.active?'auto':'none';}
   const signalNote=$('#signal-note');if(signalNote)signalNote.hidden=Boolean(indoor)||![...tiles.values()].some(tile=>tile.group.visible&&tile.signals?.heads.some(p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<90));
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
@@ -694,6 +699,7 @@ function bind(canvas) {
     if(movementKeys.has(event.code)||(driver?.driving&&event.code==='Space')) {event.preventDefault();keys.add(event.code);}
     if(!event.repeat&&!indoor)driver?.toggle(event.code);
     if(event.code==='KeyE'&&!event.repeat) {
+      if(indoor?.doorLab&&indoor.interact(camera.position.x,camera.position.z))return;
       if(moving&&!indoor&&driver?.activate())return;
       if(metro&&indoor===metro) boardMetro();
       else if(current) activate(current);
@@ -727,7 +733,7 @@ function bind(canvas) {
     pointer=null;
   });
   $('#map-button').addEventListener('click',()=>{if(sceneTransition.active)return;keys.clear();populateList();places.showModal();});
-  nearby.addEventListener('click',()=>{if(!sceneTransition.active)return metro&&indoor===metro?boardMetro():activate(current);});
+  nearby.addEventListener('click',()=>{if(sceneTransition.active)return;if(indoor?.doorLab){indoor.interact(camera.position.x,camera.position.z);return;}return metro&&indoor===metro?boardMetro():activate(current);});
   for(const [id,dir] of [['rail-north',-1],['rail-south',1]]) $('#'+id).onclick=()=>{metro.depart(dir);updateMetro();renderer.domElement.focus();};
   $('#rail-transfer').onclick=()=>{if(metro?.transfer)enterMetro({railStop:TRANSFER,railLine:metro.transfer});};
   $('#place-search').addEventListener('input',populateList);
