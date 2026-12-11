@@ -55,7 +55,7 @@ export function createResortInterior(){
  cylinder(0,.32,-23,1.15,.64,'#a29a84');cylinder(0,.65,-23,.94,.07,'#6e9590');blocks.push([-1.44,1.44,-24.44,-21.56]);
  // Hotel reception, wellness and theater public lobby concepts.
  counter(-14,22,5);reference('hotel',-10,20,0,3.6);
- box(-17,.52,15,2.5,1.04,.95,'#5c716a',true);plant(-19,24);
+ box(-18,.52,18,2.5,1.04,.95,'#5c716a',true);plant(-19,24);
  counter(15,23,4);reference('wellness',10,20,Math.PI/2,3.6);
  box(18,.54,18,3,1.08,.85,'#75877a',true);plant(20,24);
  reference('theater',10,-17,Math.PI/2,3.8);counter(17,-22,4.5);box(18.7,2.2,-27,3.8,4.4,.22,'#6c5b52',true);
@@ -87,14 +87,16 @@ export function createResortInterior(){
   box(x,.97,z-.80,3.0,.06,.12,'#9b7955');
   const station=gameStation(kind,x,z+1.15);
   const cards=[];
-  for(let i=0;i<5;i++){
+  const count=kind==='stud'?7:5;
+  for(let i=0;i<count;i++){
    const c=document.createElement('canvas');c.width=128;c.height=176;
    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
-   const m=new T.Mesh(new T.PlaneGeometry(.29,.40),new T.MeshBasicMaterial({map,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x+(i-2)*.37,.98,z);scene.add(m);cards.push({c,map});
+   const m=new T.Mesh(new T.PlaneGeometry(.29,.40),new T.MeshBasicMaterial({map,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x+(i-(count-1)/2)*.37,.98,z);scene.add(m);cards.push({c,map});
   }
   station.userData.showPoker=s=>{
-   for(let i=0;i<5;i++){
-    const {c,map}=cards[i],ctx=c.getContext('2d'),v=s.board[i];ctx.fillStyle=v?'#f0e8da':'#294c58';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#ac9777';ctx.lineWidth=6;ctx.strokeRect(4,4,120,168);ctx.fillStyle=v?(['♥','♦'].includes(v.suit)?'#a62f38':'#24353c'):'#c7cbbd';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v?v.rank:'•',64,63);ctx.fillText(v?v.suit:'•',64,123);map.needsUpdate=true;
+   const visible=kind==='draw'||kind==='stud'?(s.phase==='showdown'?s.hands?.player.cards||[]:s.opponent||[]):s.board||[];
+   for(let i=0;i<count;i++){
+    const {c,map}=cards[i],ctx=c.getContext('2d'),v=visible[i];ctx.fillStyle=v?'#f0e8da':'#294c58';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#ac9777';ctx.lineWidth=6;ctx.strokeRect(4,4,120,168);ctx.fillStyle=v?(['♥','♦'].includes(v.suit)?'#a62f38':'#24353c'):'#c7cbbd';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v?v.rank:'•',64,63);ctx.fillText(v?v.suit:'•',64,123);map.needsUpdate=true;
    }
   };
   station.userData.showPoker({board:[]});
@@ -102,6 +104,8 @@ export function createResortInterior(){
  // Place new tables south of existing games; preserve the validated blackjack path.
  pokerTable('holdem',-12.6,10.1);
  pokerTable('omaha',-18.0,10.1);
+ pokerTable('draw',-10.5,15.5);
+ pokerTable('stud',-15.0,15.5);
  sign('POKER · FREE SHOWDOWN PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);

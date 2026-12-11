@@ -18,7 +18,7 @@ export const resortDirectory=Object.freeze([
  entry('theater','The Theater','Public entertainment lobby concept; no actual performance or ticket sales.',resortSources.theater),
  entry('hotel','Hotel reception','Original guest reception concept; no reservations.',resortSources.overview),
  entry('wellness','Spa & fitness','Public reception concept; no appointments or private treatment rooms.',resortSources.amenities),
- entry('gaming','Gaming lounge','Original free-play blackjack, roulette predictions, reel matching and poker showdown practice. No bets, prizes or gaming service.',resortSources.overview)
+ entry('gaming','Gaming lounge','Original free-play blackjack, roulette predictions, reel matching and four poker showdown formats. No bets, prizes or gaming service.',resortSources.overview)
 ]);
 export const resortReference=id=>resortDirectory.find(x=>x.id===id);
 export const resortBounds=Object.freeze([-22,22,-30,30]);

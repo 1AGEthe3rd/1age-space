@@ -1,3 +1,4 @@
+import {createClassicPoker} from '../world/gameplay/poker-classic.mjs';
 import {createPokerDemo} from '../world/gameplay/poker-demo.mjs';
 import {createBlackjack,spinWheel,spinReels,gameNames,wheelOrder,wheelColor} from '../world/gameplay/resort-games.mjs';
 export function openResortGame({kind,host,title,station,dialog}){
@@ -27,6 +28,30 @@ export function openResortGame({kind,host,title,station,dialog}){
    live.textContent=s.result||(next?'Stage: '+s.phase:'Deal a free hand');controls.replaceChildren();
    btn('Deal poker hand',()=>{game.deal();render();},controls).disabled=Boolean(next);
    if(next){btn(next,()=>{game.advance();render();},controls);btn('Fold',()=>{game.fold();render();},controls);}
+   if(s.hands)add('p','Your best five: '+s.hands.player.cards.map(v=>v.rank+v.suit).join(' '),board);
+   station?.userData?.showPoker?.(s);
+  }
+  render();
+ }else if(kind==='draw'||kind==='stud'){
+  const isDraw=kind==='draw',game=createClassicPoker(kind),chosen=new Set(),board=add('div','',panel),controls=add('div','',panel);
+  add('p',isDraw?'Keep your hand or exchange up to three cards once. The computer exchanges two cards.':'Start with three cards, receive four more across the remaining streets, and compare the best five. Opponent upcards are visible; downcards stay hidden until showdown.',panel);
+  function render(){
+   const s=game.snapshot();board.replaceChildren();controls.replaceChildren();
+   add('p','Opponent'+(s.hands?' · '+s.hands.opponent.label:''),board);const a=add('div','',board);a.className='poker-cards';for(const c of s.opponent)card(c,a);
+   add('p','Your hand'+(s.hands?' · '+s.hands.player.label:''),board);const b=add('div','',board);b.className='poker-cards';
+   for(const [i,c] of s.player.entries()){
+    if(isDraw&&s.phase==='draw'){
+     const v=btn(c.rank+c.suit,()=>{if(chosen.has(i))chosen.delete(i);else if(chosen.size<3)chosen.add(i);render();},b);
+     v.className='resort-card'+(['♥','♦'].includes(c.suit)?' red':'');v.setAttribute('aria-label','Select card '+(i+1)+' '+c.rank+c.suit);v.setAttribute('aria-pressed',String(chosen.has(i)));
+    }else card(c,b);
+   }
+   const active=!['ready','showdown','folded'].includes(s.phase);
+   live.textContent=s.result||(s.phase==='draw'?chosen.size+' selected for exchange':s.phase==='reveal'?'Cards exchanged · reveal hands':active?'Stage: '+s.phase:'Deal a free hand');
+   btn('Deal poker hand',()=>{chosen.clear();game.deal();render();},controls).disabled=active;
+   if(s.phase==='draw')btn('Draw selected cards',()=>{game.replace([...chosen]);chosen.clear();render();},controls);
+   const next={reveal:'Showdown',third:'Fourth street',fourth:'Fifth street',fifth:'Sixth street',sixth:'Seventh street',seventh:'Showdown'}[s.phase];
+   if(next)btn(next,()=>{game.advance();render();},controls);
+   if(active)btn('Fold',()=>{game.fold();chosen.clear();render();},controls);
    if(s.hands)add('p','Your best five: '+s.hands.player.cards.map(v=>v.rank+v.suit).join(' '),board);
    station?.userData?.showPoker?.(s);
   }

@@ -1,6 +1,6 @@
 // Free, self-contained entertainment rounds. No stakes, balance, tokens, prizes,
 // payouts, persistence, payment endpoints or real-world gambling integration.
-export const gameNames=Object.freeze({blackjack:'Blackjack',roulette:'Roulette',reels:'Reel match',holdem:'Texas Hold’em',omaha:'Omaha'});
+export const gameNames=Object.freeze({blackjack:'Blackjack',roulette:'Roulette',reels:'Reel match',holdem:'Texas Hold’em',omaha:'Omaha',draw:'Five-card Draw',stud:'Seven-card Stud'});
 const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],suits=['♠','♥','♣','♦'];
 export function randomIndex(n,rng=Math.random){if(!Number.isInteger(n)||n<1)throw Error('Invalid range');const v=rng();if(!Number.isFinite(v)||v<0||v>=1)throw Error('Invalid random value');return Math.floor(v*n);}
 export function shuffledDeck(rng=Math.random){const deck=suits.flatMap(suit=>ranks.map(rank=>({rank,suit})));for(let i=deck.length-1;i>0;i--){const j=randomIndex(i+1,rng);[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
