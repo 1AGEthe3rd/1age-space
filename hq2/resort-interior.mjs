@@ -83,6 +83,14 @@ export function createResortInterior(venue=null){
   sign('Lounge',11,2.9,12,3);
   sign('Public concourse',0,3.2,-16,4);
  }
+ if(venue?.id==='ilani'){
+ // Original Northwest-inspired lobby: public amenities, not a measured plan.
+ for(const x of [-6,6])for(const z of [-25,-12,1,14,25])box(x,3.9,z,.38,7.8,.55,'#88745d',true);
+ for(let x=-20;x<=20;x+=2)box(x,7.55,22,.12,.35,12,'#a68b68');
+ for(const x of [8,12,16,20]){box(x,3.4,29.55,3.5,5.8,.08,'#71939c');box(x,3.4,29.43,.10,5.8,.10,'#d6c5a6');}
+ sign('Hotel reception',-14,3.1,20,4);sign('Lobby café · concept',15,3.1,-15,4);sign('Events & meetings · concept',15,3.1,-24,4);
+ box(0,.025,20,6,.018,8,'#b8a58b');
+ }
  // Original playable gaming lounge. All stations are free entertainment only.
  if(!venue)reference('gaming',-7.5,2,Math.PI/2,3.6);
  else sign('Free-play gaming lounge',-7.5,3.4,2,3.6,{id:'gaming',title:'Free-play gaming lounge',description:'Seven shared 1AGE game formats. No stakes or prizes.'},Math.PI/2);
