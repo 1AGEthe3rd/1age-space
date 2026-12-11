@@ -61,3 +61,22 @@ for (const airport of ['pdx', 'dca']) {
     }
   });
 }
+
+test('a slow flight frame applies the same movement as two short frames', () => {
+  const single = createSpaceshipArrival('?arrival=spaceship', 'pdx');
+  const split = createSpaceshipArrival('?arrival=spaceship', 'pdx');
+  const controls = {turn: 1, throttle: 1, climb: -1};
+  single.tick(0.1, controls);
+  split.tick(0.05, controls);
+  split.tick(0.05, controls);
+  assert.deepEqual(single.state, split.state);
+});
+
+test('a long pause has bounded flight catch-up', () => {
+  const paused = createSpaceshipArrival('?arrival=spaceship', 'dca');
+  const bounded = createSpaceshipArrival('?arrival=spaceship', 'dca');
+  paused.tick(30, {climb: 1});
+  bounded.tick(0.2, {climb: 1});
+  assert.equal(paused.state.y, bounded.state.y);
+  assert.ok(Math.abs(paused.state.y - 123.6) < 1e-9);
+});
