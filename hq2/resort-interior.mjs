@@ -4,7 +4,7 @@ import {createHoldemVisual} from './poker-table-visual.mjs';
 import * as T from '../space/shared/three.module.js';
 import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
-export function createResortInterior(){
+export function createResortInterior(venue=null){
  const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null,blackjackVisual=null,rouletteVisual=null,reelBank=null,lobbyFigures=null;
  scene.background=new T.Color('#e3ded2');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.69}));return materials.get(color);}
@@ -33,9 +33,11 @@ export function createResortInterior(){
  for(const a of resortZones){
   box(a.x,.012,a.z,a.w,.024,a.d,a.id==='conservatory'?'#adba9c':a.id==='market'?'#cbbca7':'#c5beb0');
  }
- sign('1AGE HARBOR RESORT · INDEPENDENT STUDY',0,4.7,28.9,12);
+ sign(venue?venue.title.toUpperCase():'1AGE HARBOR RESORT · INDEPENDENT STUDY',0,4.7,28.9,12);
  sign('PUBLIC VENUE REFERENCES · NOT A SURVEY',0,3.55,28.8,9);
- sign('Return to arrival plaza',0,2.6,27,3.6,{id:'return',title:'Return to arrival plaza',target:'arrival'});
+ if(!venue)sign('Return to arrival plaza',0,2.6,27,3.6,{id:'return',title:'Return to arrival plaza',target:'arrival'});
+ else sign('Independent 1AGE free-play lounge',0,2.6,27,4.8,{id:'venue-info',title:'Venue reference',description:venue.name+' · '+venue.address+'. Original 1AGE concept, not an operator replica or affiliation. Return using the street exit control.',source:venue.source});
+ if(!venue){
  // Five adjacent food counters with seating in front, open to the main concourse.
  const food=['bento','noodle','zizi','bread','harbor'];
  for(let i=0;i<food.length;i++){const z=-24+i*3.15;counter(-18.7,z,3.0);reference(food[i],-18.7,z+.62,0,2.7);box(-20.45,2.0,z,.12,3.9,2.65,'#9d8060');}
@@ -70,17 +72,29 @@ export function createResortInterior(){
  box(18,.54,18,3,1.08,.85,'#75877a',true);plant(20,24);
  reference('theater',10,-17,Math.PI/2,3.8);counter(17,-22,4.5);box(18.7,2.2,-27,3.8,4.4,.22,'#6c5b52',true);
  for(const z of [-24,-18])box(13,.48,z,2.0,.96,.8,'#8a5b4a',true);
+ }else{
+  // Original surroundings, independent from the MGM tenant list and room plan.
+  for(const z of [-23,-16,-9])table(-13,z);
+  for(const z of [-23,-15,-7]){counter(16,z,3.4);box(19,2,z,.14,3.7,3.5,venue.palette.wall);}
+  for(const z of [14,21]){box(15,.48,z,3,.96,.88,venue.palette.lounge,true);table(11,z);}
+  for(const [x,z] of [[-19,24],[19,26],[-19,-26],[19,-26]])plant(x,z);
+  counter(-14,22,5);
+  sign('Guest information · original concept',-10,2.5,20,3.4,{id:'guest-info',title:'Guest information',description:'Independent virtual public lounge. No reservations, payments or actual services.',source:venue.source});
+  sign('Lounge',11,2.9,12,3);
+  sign('Public concourse',0,3.2,-16,4);
+ }
  // Original playable gaming lounge. All stations are free entertainment only.
- reference('gaming',-7.5,2,Math.PI/2,3.6);
+ if(!venue)reference('gaming',-7.5,2,Math.PI/2,3.6);
+ else sign('Free-play gaming lounge',-7.5,3.4,2,3.6,{id:'gaming',title:'Free-play gaming lounge',description:'Seven shared 1AGE game formats. No stakes or prizes.'},Math.PI/2);
  function gameStation(kind,x,z){
   const station=sign('Play '+gameNames[kind],x,1.68,z,2.1);
   station.userData.resortGame=kind;stations.push(station);
   return station;
  }
  // Original low-profile carpet and warm decorative light fixtures, no added walking obstacles.
- box(-13.6,.035,4.4,12.6,.012,22.6,'#6a4a48');
- for(const x of [-19.65,-7.55])box(x,.044,4.4,.09,.005,22.2,'#c4a375');
- for(const z of [-6.55,15.35])box(-13.6,.044,z,12.2,.005,.09,'#c4a375');
+ box(-13.6,.035,4.4,12.6,.012,22.6,venue?.palette.carpet||'#6a4a48');
+ for(const x of [-19.65,-7.55])box(x,.044,4.4,.09,.005,22.2,venue?.palette.trim||'#c4a375');
+ for(const z of [-6.55,15.35])box(-13.6,.044,z,12.2,.005,.09,venue?.palette.trim||'#c4a375');
  for(const z of [-2,4,10,15]){
   box(-13.6,7.13,z,.07,1.5,.07,'#8b7657');
   box(-13.6,6.34,z,2.5,.16,.52,'#9a7b51');
@@ -128,7 +142,7 @@ export function createResortInterior(){
  pokerTable('stud',-15.0,15.5);
  sign('POKER · FREE TABLE PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
- lobbyFigures=createLobbyFigures(scene,blocks);
+ if(!venue)lobbyFigures=createLobbyFigures(scene,blocks);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
- return {scene,stations,spawn:25,tickResort:dt=>{lobbyFigures?.tick(dt);return {...holdemVisual?.tick(dt),blackjack:blackjackVisual?.tick(dt),roulette:rouletteVisual?.tick(dt),reels:reelBank?.tick(dt)};},clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
+ return {scene,stations,spawn:25,tickResort:dt=>{lobbyFigures?.tick(dt);return {...holdemVisual?.tick(dt),blackjack:blackjackVisual?.tick(dt),roulette:rouletteVisual?.tick(dt),reels:reelBank?.tick(dt)};},clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',casinoVenue:venue?.id||'mgm-national-harbor',weatherExterior:null,trafficLabel:venue?'Separate original casino concept':'Independent public resort concept'};
 }

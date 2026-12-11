@@ -1,3 +1,4 @@
+import {casinoSuiteForId} from './casino-venues.mjs';
 import {openResortGame} from './resort-game-ui.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
 import {seatTarget} from '../world/gameplay/dining-demo.mjs';
@@ -225,7 +226,7 @@ function populateList() {
     const subtitle=row.property ? row.property.address.line1 : row.address ? row.kind+' · '+row.address : row.district;
     if(!`${row.name} ${row.shortName||''} ${row.railStop?railName(row)+' platform':''} ${subtitle} ${row.property?.description||''}`.toLowerCase().includes(needle)) continue;
     const button=label('button',row.name,list);
-    label('small',subtitle+(row.railStop?' · '+railName(row)+' platform':row.arrival?'':' · '+(row.property || row.address ? 'Catalog only' : 'Planned')),button);
+    label('small',subtitle+(row.railStop?' · '+railName(row)+' platform':row.arrival?'':' · '+(casinoSuiteForId(row.id)?'Virtual concept':row.property || row.address ? 'Catalog only' : 'Planned')),button);
     button.addEventListener('click',()=>{
       places.close();
       if(row.arrival && !row.property && !row.address && row.kind!=='intersection'&&row.id!=='anacostia-metro') arrive(row);
@@ -505,6 +506,8 @@ function showPlace(row) {
     if(row.id==='traffic-cinema-lab'){label('button','Observe coordinated traffic simulation',body).onclick=()=>enterSuite(trafficLabSuite);label('button','Walk cinematic staircase',body).onclick=()=>enterSuite(stairLabSuite);label('button','Test animated doorway',body).onclick=()=>enterSuite(doorLabSuite);link('Living Cities completion review','./living-cities/',body);}
     if(row.id==='king-street-metro')label('button','Visit station approach preview',body).onclick=()=>enterSuite(harborSuites.alexandriaStation);
     if(row.id==='mgm-national-harbor')label('button','Enter independent resort concept',body).onclick=()=>enterSuite(harborSuites.arrival);
+    const casinoKey=casinoSuiteForId(row.id);
+    if(casinoKey){label('p','Separate original 1AGE gaming lounge; no continuous street route, operator affiliation, wagers or prizes.',body);label('button','Enter independent casino concept',body).onclick=()=>enterSuite(harborSuites[casinoKey]);}
     if(row.id==='bep-visitor-center'||row.id==='oneage-treasury')link('Explore 1AGE currency research','./treasury-research/',body);
     const geoRef=harborReference(row.id==='harbor-waterfront'?'national-harbor':row.id)||corridorReference(row.id);
     if(geoRef){
@@ -744,13 +747,13 @@ function frame(now) {
   if(worldMap){worldMap.setAvailable(Boolean(moving&&!indoor));if(!indoor&&moving)worldMap.updatePose(driver?.driving?driver.mapPose:{x:camera.position.x,z:camera.position.z,heading:yaw,forward:'negative-z'},now);}
   if(indoor?.harborZone==='resort'){
     const state=indoor.tickResort?.(dt),data=renderer.domElement.dataset;
-    data.resortZ=String(camera.position.z);data.resortX=String(camera.position.x);data.resortSeated=String(Boolean(indoor.resortReturn));
+    data.resortVenue=indoor.casinoVenue||'mgm-national-harbor';data.resortZ=String(camera.position.z);data.resortX=String(camera.position.x);data.resortSeated=String(Boolean(indoor.resortReturn));
     if(state){data.resortCards=String(state.count);data.resortDealing=String(state.moving);data.resortPokerPhase=state.phase;
       if(state.blackjack){data.resortBlackjackCards=String(state.blackjack.count);data.resortBlackjackDealing=String(state.blackjack.moving);}
       if(state.roulette){data.resortRouletteMoving=String(state.roulette.moving);data.resortRouletteNumber=state.roulette.number===null?'':String(state.roulette.number);}
       if(state.reels)data.resortReelStates=JSON.stringify(state.reels);
     }
-  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber','resortReelStates'])delete renderer.domElement.dataset[key];}
+  }else{for(const key of ['resortVenue','resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber','resortReelStates'])delete renderer.domElement.dataset[key];}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {

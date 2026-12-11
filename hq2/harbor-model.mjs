@@ -1,5 +1,7 @@
+import {casinoVenues} from './casino-venues.mjs';
 // Original schematic public environments, not surveyed coordinates or casino floorplans.
 export const harborSuites=Object.freeze({
+ ...Object.fromEntries(Object.entries(casinoVenues).map(([key,v])=>[key,Object.freeze({parent:v.id,title:v.title,address:v.address,type:'harbor-casino'})])),
  waterfront:Object.freeze({parent:'national-harbor',title:'National Harbor · Waterfront',address:'Prince George’s County, Maryland',type:'harbor-waterfront'}),
  arrival:Object.freeze({parent:'mgm-national-harbor',title:'1AGE Harbor Resort · Arrival',address:'National Harbor, Maryland',type:'harbor-arrival'}),
  alexandriaStation:Object.freeze({parent:'king-street-metro',title:'King Street · Station approach',address:'Alexandria, Virginia',type:'alexandria-station'}),

@@ -289,5 +289,28 @@ try{
     await page.getByRole('button',{name:'Showdown',exact:true}).click();
     await page.getByText(/Your best five:/).waitFor();
     await shot('mgm-five-card-draw');
+    // Each venue opens its own scene from the actual Places directory.
+    for(const [name,id,title] of [['Live! Casino & Hotel Maryland','live-casino-arundel','Arundel Mills casino concept'],['Horseshoe Casino Baltimore','horseshoe-baltimore','Baltimore casino concept']]){
+      await open('/hq2/?weatherPreview=clear');
+      await page.getByRole('button',{name:'Places',exact:true}).click();
+      await page.getByLabel('Find a place').fill(name);
+      await page.locator('#place-list button').first().click();
+      await page.getByRole('button',{name:'Enter independent casino concept',exact:true}).click();
+      await page.getByRole('heading',{name:'1AGE · '+title,exact:true}).waitFor();
+      await page.waitForFunction(v=>document.querySelector('#district canvas')?.dataset.resortVenue===v,id);
+      await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+      await shot(id+'-concourse');
+      await page.locator('#district canvas').focus();
+      await page.keyboard.down('w');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)<=.2,{},{timeout:20000});}finally{await page.keyboard.up('w');}
+      await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Blackjack',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+      await page.getByRole('button',{name:'Play Blackjack',exact:true}).click();
+      await page.getByRole('button',{name:'Deal',exact:true}).click();
+      const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
+      await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return Number(d?.resortBlackjackCards)>=4&&d.resortBlackjackDealing==='false';});
+      await shot(id+'-blackjack');
+      await closeResort();
+      await page.getByRole('button',{name:'Return to street',exact:true}).click();
+      await page.waitForFunction(()=>!document.querySelector('#district canvas')?.dataset.resortVenue);
+    }
   });
 }finally{await browser.close();}
