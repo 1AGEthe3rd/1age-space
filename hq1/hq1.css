@@ -85,3 +85,5 @@ body:has(.mlk-directory[open]) #oneage-controller{visibility:hidden}
 
 /* Station reference links are interactive without covering the movement controls. */
 .rail-panel a{pointer-events:auto;max-width:100%;font-size:12px;line-height:1.2;padding:6px 8px;align-self:center;background:#162923ed;border:1px solid #719180;border-radius:7px;color:#dcebe2;text-decoration:none;}
+
+#nnb-corridor-link{pointer-events:auto;margin:4px;color:#e0f6e4;background:#14372f;border:1px solid #83b9a1;font-size:12px;}#nnb-corridor-link[hidden]{display:none!important;}
