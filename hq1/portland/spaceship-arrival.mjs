@@ -1,4 +1,12 @@
 // Preview-only gameplay state; no real flight or payment operations.
+const runwayHalfWidth = 20;
+const runwayHalfLength = 550;
+const terrainClearance = 8;
+
+function overRunway(x, z) {
+  return Math.abs(x) <= runwayHalfWidth && Math.abs(z) <= runwayHalfLength;
+}
+
 export function createSpaceshipArrival(search, airport) {
   const params = new URLSearchParams(search);
   if (params.get('arrival') !== 'spaceship' || !['pdx','dca'].includes(airport)) return null;
@@ -13,10 +21,13 @@ export function createSpaceshipArrival(search, airport) {
       const axis = v => Math.max(-1,Math.min(1,Number(v)||0));
       state.yaw += axis(controls.turn)*dt;
       state.speed = Math.max(0,Math.min(60,state.speed+axis(controls.throttle)*18*dt));
-      state.x = Math.max(-450,Math.min(450,state.x-Math.sin(state.yaw)*state.speed*dt));
-      state.z = Math.max(-700,Math.min(700,state.z-Math.cos(state.yaw)*state.speed*dt));
-      const runway = Math.abs(state.x)<=20 && Math.abs(state.z)<=550;
-      state.y = Math.max(runway?1:8,Math.min(300,state.y+axis(controls.climb)*18*dt));
+      const lowOverRunway = state.y < terrainClearance && overRunway(state.x, state.z);
+      const xLimit = lowOverRunway ? runwayHalfWidth : 450;
+      const zLimit = lowOverRunway ? runwayHalfLength : 700;
+      state.x = Math.max(-xLimit, Math.min(xLimit, state.x - Math.sin(state.yaw) * state.speed * dt));
+      state.z = Math.max(-zLimit, Math.min(zLimit, state.z - Math.cos(state.yaw) * state.speed * dt));
+      const floor = overRunway(state.x, state.z) ? 1 : terrainClearance;
+      state.y = Math.max(floor, Math.min(300, state.y + axis(controls.climb) * 18 * dt));
     },
     depart() {
       if (!state.landed) return false;
@@ -28,7 +39,7 @@ export function createSpaceshipArrival(search, airport) {
       return !!state.departing && !state.landed && state.y>=295;
     },
     confirmLanding() {
-      if (state.landed || ![state.x,state.y,state.z,state.speed].every(Number.isFinite) || state.y<1 || state.y>1.5 || state.speed<0 || state.speed>2 || Math.abs(state.x)>20 || Math.abs(state.z)>550) return false;
+      if (state.landed || ![state.x,state.y,state.z,state.speed].every(Number.isFinite) || state.y<1 || state.y>1.5 || state.speed<0 || state.speed>2 || !overRunway(state.x, state.z)) return false;
       state.landed=true;
       state.departing=false;
       state.speed=0;
