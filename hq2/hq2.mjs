@@ -1,3 +1,4 @@
+import {createEmploymentHolograms} from '../world/gameplay/employment-holograms.mjs';
 import {casinoSuiteForId} from './casino-venues.mjs';
 import {openResortGame} from './resort-game-ui.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
@@ -45,6 +46,10 @@ const tiles = new Map();
 const requested = new Map();
 const keys = new Set();
 const scene = new THREE.Scene();
+const employmentHolograms=createEmploymentHolograms(THREE,scene);
+// Fail closed until an authorized Work feed and verified entrance anchors are available.
+const employmentBusinesses=[],employmentOpenings=[];
+let lastEmploymentUpdate=-Infinity;
 const reducedCinema=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('cinema')==='off';
 const walkCinema=createWalkCinema({reducedMotion:reducedCinema});
 const sceneTransition=createSceneTransition({reducedMotion:reducedCinema});
@@ -754,6 +759,7 @@ function frame(now) {
       if(state.reels)data.resortReelStates=JSON.stringify(state.reels);
     }
   }else{for(const key of ['resortVenue','resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber','resortReelStates'])delete renderer.domElement.dataset[key];}
+  if(now-lastEmploymentUpdate>=250){lastEmploymentUpdate=now;employmentHolograms.update({position:camera.position,businesses:indoor?[]:employmentBusinesses,openings:employmentOpenings});}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
