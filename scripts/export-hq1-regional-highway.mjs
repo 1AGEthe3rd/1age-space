@@ -1,10 +1,10 @@
 import {writeFile,mkdir} from 'node:fs/promises';
-import {i5Query,parseI5Ways,highwayComponents,highwayDirectedEdges} from '../hq1/regional-highway.mjs';
+import {i5Query,parseI5Ways,highwayComponents,highwayDirectedEdges,highwayPreviewSegments} from '../hq1/regional-highway.mjs';
 const endpoint='https://overpass-api.de/api/interpreter';
 const response=await fetch(endpoint,{method:'POST',body:new URLSearchParams({data:i5Query}),signal:AbortSignal.timeout(150000)});
 if(!response.ok)throw Error('Source request failed: '+response.status);
 const raw=await response.json();if(raw.remark)throw Error(raw.remark);
-const ways=parseI5Ways(raw);if(!ways.length)throw Error('No valid I-5 ways');
+console.log('Source elements:',raw.elements?.length??0,'first way fields:',Object.keys(raw.elements?.find(e=>e.type==='way')??{}));const ways=parseI5Ways(raw);if(!ways.length)throw Error('No valid I-5 ways');
 const components=highwayComponents(ways),edges=highwayDirectedEdges(ways);const summary={ways:ways.length,components:components.length,edges:edges.length,ramps:ways.filter(w=>w.highway==='motorway_link').length,bridges:ways.filter(w=>w.bridge&&w.bridge!=='no').length};
-await mkdir('hq1/data',{recursive:true});await writeFile('hq1/data/i5-regional.json',JSON.stringify({source:endpoint,attribution:'© OpenStreetMap contributors',retrieved:new Date().toISOString(),ways,components,edges,summary,continuous:false}));
+await mkdir('hq1/data',{recursive:true});await writeFile('hq1/data/i5-regional.json',JSON.stringify({source:endpoint,attribution:'© OpenStreetMap contributors',retrieved:new Date().toISOString(),ways,components,edges,summary,previewOrigin:[-122.67,45.55],previewSegments:highwayPreviewSegments(ways),continuous:false}));
 console.log(summary);
