@@ -181,7 +181,9 @@ export function enterAirport(origin){
   function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   resize();addEventListener('resize',resize);
   renderer.setAnimationLoop(now=>{
-    const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
+    const frameSeconds = Math.max(0, (now - (last || now)) / 1000);
+    const dt = Math.min(.05, frameSeconds);
+    last = now;
     if(cinema.tick(dt)){renderer.render(scene,camera);return;}
     let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
     const modal=modalOpen();if(modal)keys.clear();
@@ -190,7 +192,7 @@ export function enterAirport(origin){
     if(pad.edges.includes(10)||pad.edges.includes(11))switchView();
     altitudeControls.hidden=!spaceship || !!spaceship.exited;
     if(spaceship && !spaceship.state.landed){
-      spaceship.tick(dt,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
+      spaceship.tick(frameSeconds,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
       const s=spaceship.state;
       personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
       camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
