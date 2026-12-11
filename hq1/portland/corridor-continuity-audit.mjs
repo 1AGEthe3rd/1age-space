@@ -33,3 +33,23 @@ export function continuityAudit(roads,network,{candidateRadius=30}={}){
  candidates.sort((a,b)=>a.meters-b.meters||a.a.roadId-b.a.roadId||a.b.roadId-b.b.roadId||a.a.end.localeCompare(b.a.end)||a.b.end.localeCompare(b.b.end));
  return {version:1,coordinateSpace:'corridor-local projected meters',candidateRadius,components:components.map((roadIds,i)=>({id:i+1,roadIds})),endpoints,excluded,discordantNodes:network.unresolved,missingRoadIds:network.missing,candidates,status:'MLK endpoint proximity review only; not surveyed road or pedestrian continuity; no geometry changed'};
 }
+
+// Trace excluded source centerlines by endpoint identity and geometry only.
+// This is not evidence of a traversable grade transition; never generate a mesh from this report.
+export function excludedGradeAudit(roads,network,{tolerance=.5}={}){
+ const groups=new Map(network.networkMlkComponents.flatMap((ids,i)=>ids.map(id=>[id,i+1])));
+ const nodes=new Map(), valid=n=>typeof n==='number'?Number.isFinite(n):typeof n==='string'&&n.trim().length>0;
+ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+ const entries=r=>{const p=r.paths?.length===1?r.paths[0]:null;if(!p||p.length<2||!point(p[0])||!point(p.at(-1)))return [];return [[r.nodes?.[0],p[0]],[r.nodes?.[1],p.at(-1)]].filter(([n])=>valid(n));};
+ for(const r of roads.filter(r=>r.ground===true&&groups.has(r.id)))for(const [node,p] of entries(r)){
+  if(!nodes.has(node))nodes.set(node,[]);nodes.get(node).push({roadId:r.id,group:groups.get(r.id),point:p});
+ }
+ const excluded=roads.filter(r=>r.ground!==true&&r.mlk).map(r=>{
+  const contacts=[];for(const [node,p] of entries(r))for(const g of nodes.get(node)??[]){
+   const gap=Math.hypot(p[0]-g.point[0],p[1]-g.point[1]);if(gap<=tolerance)contacts.push({node,roadId:g.roadId,group:g.group,point:p,gapMeters:gap});
+  }
+  const componentIds=[...new Set(contacts.map(c=>c.group))].sort((a,b)=>a-b);
+  return {roadId:r.id,name:r.name??'',structure:r.structure??null,levels:r.levels??[null,null],contacts,componentIds,status:'excluded from flat model; elevation and access unverified'};
+ }).sort((a,b)=>a.roadId-b.roadId);
+ return {excluded,possibleMultiGroupRecords:excluded.filter(r=>r.componentIds.length>1).map(r=>r.roadId),status:'source endpoint contacts only; not a grade transition or pedestrian route'};
+}
