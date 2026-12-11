@@ -8,7 +8,7 @@ export const commercialEvidence=Object.freeze({
 });
 export const cartPods=Object.freeze({
  'kees-loaded':Object.freeze({name:'MLK Street Food',address:'3625 NE Martin Luther King Jr Blvd',count:8,coveredSeating:null,source:commercialEvidence['kees-loaded'].source,vendors:[{name:"Kee's #Loaded Kitchen",source:'https://pdx.eater.com/venue/46130/kee-s-loaded-kitchen'}]}),
- 'park-the-carts':Object.freeze({name:'Park the Carts',address:'7339 NE Martin Luther King Jr Blvd',count:8,coveredSeating:true,source:commercialEvidence['park-the-carts'].source,vendors:[{name:'Electric Rice Company',source:'https://www.electricricecompany.com/'}]})
+ 'park-the-carts':Object.freeze({name:'Park the Carts',address:'7339 NE Martin Luther King Jr Blvd',count:8,coveredSeating:true,source:commercialEvidence['park-the-carts'].source,vendors:[{name:'Electric Rice Company',source:'https://www.electricricecompany.com/'},{name:'Bobablastic – MLK',source:commercialEvidence['park-the-carts'].source},{name:'Desperados Sandwiches',source:commercialEvidence['park-the-carts'].source}]})
 });
 export function commercialProfile(category=''){
  const c=String(category).toLowerCase();
@@ -22,6 +22,6 @@ export function commercialProfile(category=''){
 }
 // Original review layout. The listed count is sourced, coordinates and finishes are not.
 export function cartLayout(id){
- const pod=cartPods[id];if(!pod)return null;
+ if(!Object.hasOwn(cartPods,id))return null;const pod=cartPods[id];
  return {pod,layoutStatus:'original-virtual-layout-not-surveyed',carts:Array.from({length:pod.count},(_,i)=>({x:i<4?-6.8:6.8,z:-7.5+(i%4)*5,w:2.6,d:4.1,facing:i<4?1:-1})),seats:[{x:0,z:-5},{x:0,z:0},{x:0,z:5}],bounds:{minX:-10,maxX:10,minZ:-11,maxZ:12}};
 }
