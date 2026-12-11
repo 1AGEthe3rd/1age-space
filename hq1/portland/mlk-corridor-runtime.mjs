@@ -95,6 +95,48 @@ export function corridorLighting(mode){
  return mode==='night'?{mode:'night',sky:'#101d30',hemisphere:.42,sun:.08,local:60,emissive:2.8}:{mode:'day',sky:'#becdd4',hemisphere:2.15,sun:2.4,local:0,emissive:0};
 }
 
+
+// Local ambient movement only, not real traffic or a connected navigation network.
+// All sample points must remain on the intended modeled surface.
+function activitySegment(a,b,surface,clear,kind){
+ const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<6)return null;
+ const n=Math.ceil(len/.5);
+ for(let i=0;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;if(!clear(x,z)||surface(x,z)!==kind)return null;}
+ return {a,b,length:len};
+}
+export function ambientRoutes(roads,sidewalks,surface,clear){
+ const pedestrian=[],vehicle=[];
+ for(const r of sidewalks)for(const poly of r.polygons){
+  const ring=poly[0],xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+  const horizontal=maxX-minX>=maxZ-minZ,span=horizontal?maxX-minX:maxZ-minZ;if(span<7)continue;
+  const length=Math.min(20,span-1),mid=[(minX+maxX)/2,(minZ+maxZ)/2];let route=null;
+  for(const offset of [0,-.2,.2,-.4,.4]){const a=[...mid],b=[...mid],axis=horizontal?0:1,other=1-axis;
+   a[axis]-=length/2;b[axis]+=length/2;a[other]+=offset*(horizontal?maxZ-minZ:maxX-minX);b[other]=a[other];
+   if(!pointInPolygon(a,poly)||!pointInPolygon(b,poly))continue;
+   route=activitySegment(a,b,(x,z)=>pointInPolygon([x,z],poly)?surface(x,z):'outside polygon',clear,'source sidewalk');if(route)break;}
+  if(route)pedestrian.push({...route,id:'p-'+r.id+'-'+pedestrian.length,kind:'pedestrian'});
+ }
+ for(const r of roads){if(r.ground!==true)continue;for(const path of r.paths??[])for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<20)continue;
+  // Independent preview segments, inset from source vertices; never cross a junction.
+  const half=Math.min(16,(len-10)/2),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2],ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len;
+  const start=[mid[0]-ux*half,mid[1]-uz*half],end=[mid[0]+ux*half,mid[1]+uz*half];
+  const route=activitySegment(start,end,surface,clear,'approximate street surface');
+  if(route)vehicle.push({...route,id:'v-'+r.id+'-'+vehicle.length,kind:'vehicle'});
+ }}
+ return {pedestrian,vehicle};
+}
+export function localActivityRoutes(routes,position,{limit=6,radius=75}={}){
+ return routes.map(r=>({r,d:Math.hypot((r.a[0]+r.b[0])/2-position.x,(r.a[1]+r.b[1])/2-position.z)})).filter(v=>v.d<=radius).sort((a,b)=>a.d-b.d||a.r.id.localeCompare(b.r.id)).slice(0,limit).map(v=>v.r);
+}
+export function ambientPose(route,seconds,offset=0){
+ const speed=route.kind==='vehicle'?4:1.1,t=Math.max(0,Number.isFinite(seconds)?seconds:0)*speed/route.length+offset;
+ const cycle=((t%2)+2)%2,forward=cycle<1,progress=forward?cycle:2-cycle;
+ // Pedestrians turn back; vehicles disappear during the return phase rather than reversing.
+ const q=route.kind==='vehicle'?cycle%1:progress,dx=route.b[0]-route.a[0],dz=route.b[1]-route.a[1];
+ return {x:route.a[0]+dx*q,z:route.a[1]+dz*q,yaw:Math.atan2(dx,dz)+(route.kind==='pedestrian'&&!forward?Math.PI:0),visible:route.kind==='pedestrian'||forward&&q>.04&&q<.96};
+}
+
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -114,6 +156,7 @@ export function corridorRuntime(bundle){
  const signalSites=signalPreviewSites(bundle.signals,surface,clear),signalIndex=makeSpatialIndex(signalSites,r=>[r.point]);
  const rampPreviews=rampInventoryPreviews(bundle.ramps,surface,clear),rampIndex=makeSpatialIndex(rampPreviews,r=>[r.point]);
  const streetlightSites=streetlightPreviewSites(bundle.streetlights,surface,clear),streetlightIndex=makeSpatialIndex(streetlightSites,r=>[r.point]);
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,clear,step,surface,spawn};
+ const activity=ambientRoutes(roads,sidewalks,surface,clear),pedestrianIndex=makeSpatialIndex(activity.pedestrian,r=>[r.a,r.b]),vehicleIndex=makeSpatialIndex(activity.vehicle,r=>[r.a,r.b]);
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,activity,pedestrianIndex,vehicleIndex,clear,step,surface,spawn};
 }
 export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
