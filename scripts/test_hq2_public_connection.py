@@ -1,11 +1,16 @@
 import unittest
-from hq2_public_connection import allowed,build,graph_review,road_records,REGION,ORIGIN,METERS
+from hq2_public_connection import allowed,build,graph_review,road_records,REGION,ORIGIN,METERS,parse_public_osm_xml
 def geo(x,z):return {"lon":ORIGIN[0]+x/METERS[0],"lat":ORIGIN[1]+z/METERS[1]}
 def way(i,ids,points,**tags):return {"type":"way","id":i,"nodes":ids,"geometry":[geo(*p) for p in points],"tags":{"highway":"residential",**tags}}
 def polygon(l,t,r,b,description):
     pts=[geo(*p) for p in [(l,t),(r,t),(r,b),(l,b),(l,t)]]
     return {"properties":{"DESCRIPTION":description},"geometry":{"type":"Polygon","coordinates":[[[p["lon"],p["lat"]] for p in pts]]}}
 class Review(unittest.TestCase):
+    def test_xml_fallback_keeps_only_public_road_ways(self):
+        raw=b'<osm version="0.6"><node id="1" lat="38.87" lon="-77.0"/><node id="2" lat="38.871" lon="-77.0"/><way id="3"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way><way id="4"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/><tag k="access" v="private"/></way><way id="5"><nd ref="1"/><nd ref="2"/><tag k="building" v="yes"/></way></osm>'
+        rows=parse_public_osm_xml(raw)
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]["nodes"],[1,2])
     def test_filters(self):
         for tags in [{"access":"private"},{"bridge":"yes"},{"layer":"1"},{"tunnel":"yes"},{"military":"yes"},{"highway":"service"},{"foot":"no"}]:
             self.assertFalse(allowed({"highway":"residential",**tags}))

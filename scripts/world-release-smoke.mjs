@@ -174,5 +174,18 @@ try{
     await page.getByRole('button',{name:'Return to street'}).click();
     await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('2nd Chance');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Enter virtual corner store'}).click();
+    await page.getByRole('heading',{name:/2nd Chance · corner store study/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:/Browse (Crackers|Cereal|Pasta|Tea)/}).waitFor({timeout:15000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:/Browse (Crackers|Cereal|Pasta|Tea)/}).click();
+    await page.getByRole('button',{name:'Add to demo basket'}).click();
+    await page.getByText('Basket · 1 items',{exact:true}).waitFor();
+    await shot('grocery-demo-basket');
   });
 }finally{await browser.close();}

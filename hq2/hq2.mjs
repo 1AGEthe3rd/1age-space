@@ -335,6 +335,7 @@ function enterSuiteNow(suite,{fromMetro=false}={}) {
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
   if(!rooms.has(suite)) rooms.set(suite,suite===doorLabSuite?createDoorLab(THREE):suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
+  indoor.basket?.clear();
   walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -375,6 +376,10 @@ function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
+  if(target.userData.demoItem||target.userData.demoCheckout){
+    if(!indoor?.basket||target.position.distanceTo(camera.position)>3.4)return;
+    return showDemoShopping(target.userData);
+  }
   if(target.userData.pickup) return pickupPreview();
   if(target.userData.doorLab&&indoor?.doorLab){indoor.interact(camera.position.x,camera.position.z);return;}
   if(target.userData.harborStation){const st=target.userData.harborStation;$('#place-title').textContent=st.title;const body=$('#place-details');body.replaceChildren();if(st.rail){label('button','Enter King St–Old Town Yellow Line',body).onclick=()=>{railReturn=null;enterMetro(record('king-street-metro'));};}else if(st.target){label('p',st.description||'Separate location preview, not a continuous street journey.',body);label('button','Visit '+harborSuites[st.target].title,body).onclick=()=>changeHarborZone(st.target);}else label('p',st.description,body);details.showModal();return;}
@@ -386,6 +391,20 @@ function activate(target) {
   label('p',app.description,body);
   link('Open 1AGE '+app.name,app.url,body);
   details.showModal();
+}
+function showDemoShopping(data){
+  const basket=indoor?.basket;if(!basket)return;
+  const item=data.demoItem,body=$('#place-details');
+  function render(){
+    $('#place-title').textContent=item?item.name:'Demo checkout';
+    body.replaceChildren();
+    label('p','Illustrative virtual merchandise only. No real store inventory, prices, purchases or payments.',body);
+    if(item){label('p',item.category,body);const add=label('button','Add to demo basket',body);add.onclick=()=>{basket.add(item.id);render();};}
+    label('p','Basket · '+basket.count+' items',body);
+    for(const row of basket.list()){const line=label('div',row.name+' × '+row.quantity+' ',body);label('button','Remove one '+row.name,line).onclick=()=>{basket.remove(row.id);render();};}
+    if(data.demoCheckout){const finish=label('button','Complete simulated checkout',body);finish.disabled=!basket.count;finish.onclick=()=>{const receipt=basket.checkout();render();label('p','Demo complete: '+receipt.reduce((n,r)=>n+r.quantity,0)+' virtual items. No charge or order placed.',body);};}
+  }
+  render();details.showModal();
 }
 function storefrontDoor(sign,suite) {
   const id='entry-'+suite.parent;
@@ -652,7 +671,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.demoItem?'Browse '+current.userData.demoItem.name:current.userData.demoCheckout?'Demo checkout':current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})

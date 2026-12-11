@@ -1,4 +1,5 @@
 import * as T from '../space/shared/three.module.js';
+import {createDemoBasket,demoItems} from '../world/gameplay/demo-basket.mjs';
 
 export const applications=[
   ['Page','Explore orbital profiles and social links.'],
@@ -32,7 +33,7 @@ function sign(text,width) {
 }
 
 export function createInterior(suite) {
-  const scene=new T.Scene(), obstacles=[], stations=[];
+  const scene=new T.Scene(), obstacles=[], stations=[],basket=suite.type==='grocery'?createDemoBasket():null;
   const width=suite.type==='market'?13:10;
   const depth=suite.area?suite.area*.09290304/width:11;
   const cube=new T.BoxGeometry(), materials=new Map();
@@ -41,6 +42,7 @@ export function createInterior(suite) {
     const mesh=new T.Mesh(cube,materials.get(color));
     mesh.scale.set(w,h,d); mesh.position.set(x,y,z);scene.add(mesh);
     if(solid) obstacles.push([x-w/2-.24,x+w/2+.24,z-d/2-.24,z+d/2+.24]);
+    return mesh;
   }
   function panel(text,x,y,z,w) {
     const mesh=sign(text,w);mesh.position.set(x,y,z);scene.add(mesh);return mesh;
@@ -74,7 +76,8 @@ export function createInterior(suite) {
       const y=.38+level*.53;
       box(shelfX,y,-.65,1.15,.08,3.55,'#c5b9a5');
       for(let i=0;i<8;i++) {
-        box(shelfX-aisleSide*.46,y+.18,-2.1+i*.41,.18,.28,.29,packaging[(i+level)%4]);
+        const item=demoItems[(i+level)%4],product=box(shelfX-aisleSide*.46,y+.18,-2.1+i*.41,.18,.28,.29,item.color);
+        product.userData.demoItem=item;stations.push(product);
       }
     }
     for(let i=-1;i<=1;i++) {
@@ -84,11 +87,16 @@ export function createInterior(suite) {
       box(x+.52,1.18,back+1.23,.045,.46,.06,'#e0d6bd');
     }
     panel('COLD DRINKS',0,2.45,back+1.18,2.5);
+    for(const [i,item] of demoItems.slice(4).entries()){
+      const product=box(-.45+i*.9,1.22,back+1.26,.24,.47,.23,item.color);
+      product.userData.demoItem=item;stations.push(product);
+    }
     const tillX=-aisleSide*2.9;
     box(tillX,.51,1.1,2.45,1.02,1.05,suite.accent,true);
     box(tillX,1.07,1.1,2.55,.1,1.14,'#d4c4a9');
     box(tillX,1.34,1.13,.52,.43,.2,'#343b38');
-    panel('CHECKOUT',tillX,.78,1.64,1.3);
+    const checkout=panel('DEMO CHECKOUT',tillX,1.65,1.68,1.8);checkout.userData.demoCheckout=true;stations.push(checkout);
+    panel('DEMO STOCK · NO PAYMENTS',0,2.9,back+.14,4.8);
   } else if(suite.type==='plants') {
     function plant(x,z,h) {
       box(x,.36,z,.62,.72,.62,'#af7554',true);
@@ -123,7 +131,7 @@ export function createInterior(suite) {
   }
   scene.add(new T.HemisphereLight('#fff2dd','#a08b77',2.2));
   const lamp=new T.PointLight('#fff2d2',85,30,2);lamp.position.set(0,3.45,0);scene.add(lamp);
-  return {scene,stations,spawn:depth/2-1,clear(x,z){
+  return {scene,stations,basket,spawn:depth/2-1,clear(x,z){
     return Math.abs(x)<side-.28&&Math.abs(z)<depth/2-.28&&!obstacles.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
   }};
 }

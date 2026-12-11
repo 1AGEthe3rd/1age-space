@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Public street/sidewalk connection review only. Never overwrite active geography."""
 import argparse, json, math, time, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
 from collections import defaultdict, deque
 from pathlib import Path
 from shapely import make_valid, transform
@@ -43,6 +44,26 @@ def fetch_arcgis(name):
         if sorted(int(f["properties"]["OBJECTID"]) for f in found)!=sorted(batch):raise ValueError("GIS batch ID mismatch")
         features.extend(found)
     return features
+def parse_public_osm_xml(raw):
+    # Parse only public road ways. Do not retain or publish unrelated map features.
+    root=ET.fromstring(raw)
+    if root.tag!="osm":raise ValueError("Expected OSM XML")
+    nodes={n.get("id"):{"lon":float(n.get("lon")),"lat":float(n.get("lat"))} for n in root.findall("node")}
+    result=[]
+    for way in root.findall("way"):
+        tags={t.get("k"):t.get("v") for t in way.findall("tag")}
+        if not allowed(tags):continue
+        refs=[n.get("ref") for n in way.findall("nd")]
+        if any(n not in nodes for n in refs):raise ValueError("Incomplete OSM way")
+        result.append({"type":"way","id":int(way.get("id")),"tags":tags,"nodes":[int(n) for n in refs],"geometry":[nodes[n] for n in refs]})
+    return result
+def direct_osm():
+    bbox=",".join(map(str,wgs_bounds()))
+    req=urllib.request.Request("https://api.openstreetmap.org/api/0.6/map?"+urllib.parse.urlencode({"bbox":bbox}),headers={"User-Agent":"1AGE public geography review/1.0"})
+    with urllib.request.urlopen(req,timeout=60) as response:
+        raw=response.read(12_000_001)
+    if len(raw)>12_000_000:raise ValueError("Oversized source response")
+    return parse_public_osm_xml(raw)
 def fetch_osm():
     w,s,e,n=wgs_bounds();bbox=f"{s},{w},{n},{e}"
     q='[out:json][timeout:40];way["highway"~"^(primary|secondary|tertiary|residential|unclassified|living_street|pedestrian|footway|cycleway|path)$"]('+bbox+');out geom;'
@@ -53,6 +74,8 @@ def fetch_osm():
             if r.get("remark") or not isinstance(r.get("elements"),list):raise ValueError("Incomplete Overpass response")
             return r["elements"]
         except Exception as exc:errors.append(str(exc));time.sleep(2)
+    try:return direct_osm()
+    except Exception as exc:errors.append("direct OSM: "+str(exc))
     raise RuntimeError("; ".join(errors))
 def allowed(tags):
     return tags.get("highway") in ROAD_KINDS and not any(tags.get(k) in DENIED for k in ("access","foot","vehicle","motor_vehicle")) and tags.get("military") is None and tags.get("landuse")!="military" and tags.get("highway")!="service" and tags.get("tunnel","no")=="no" and tags.get("bridge","no")=="no" and tags.get("layer","0")=="0" and tags.get("construction") is None
@@ -135,6 +158,9 @@ def main():
             if not collections[k]:errors[k]="No source features returned"
         except Exception as exc:errors[k]=str(exc)
     result=build(collections,errors);args.output.parent.mkdir(parents=True,exist_ok=True)
+    # Retain the acquired public water geometry and already filtered sidewalk review,
+    # not unrestricted raw extracts. Report unavailable road sources independently.
+    result["report"]["roadFallback"]="Direct OSM map XML if Overpass requests fail"
     args.output.write_text(json.dumps(result,separators=(",",":"))+"\n")
     print(json.dumps(result["report"],indent=2))
     if errors or not result["report"]["spawn"] or not result["report"]["roads"]:raise SystemExit(1)
