@@ -9,3 +9,6 @@ test('highway topology joins only shared source nodes',()=>{const way=(id,nodes)
 
 import {highwayDirectedEdges} from '../hq1/regional-highway.mjs';
 test('directed highway audit respects reverse and explicit bidirectional ways',()=>{assert.deepEqual(highwayDirectedEdges([{id:1,nodes:[1,2],highway:'motorway'},{id:2,nodes:[2,3],oneway:'-1'},{id:3,nodes:[3,4],oneway:'no'},{id:4,nodes:[4,5],highway:'motorway_link'}]),[{from:1,to:2,way:1},{from:3,to:2,way:2},{from:3,to:4,way:3},{from:4,to:3,way:3}]);});
+
+import {projectHighwayPoint,highwayPreviewSegments} from '../hq1/regional-highway.mjs';
+test('highway preview uses metric coordinates without inventing elevation',()=>{const origin=[-122.67,45.55];assert.deepEqual(projectHighwayPoint(origin,origin).map(Math.abs),[0,0]);const s=highwayPreviewSegments([{id:1,points:[origin,[-122.67,45.551]],bridge:'yes'}],origin);assert.equal(s.length,1);assert.ok(s[0].b[1]<-110&&s[0].b[1]>-112);assert.equal(s[0].elevation,null);assert.equal(s[0].bridge,true);});
