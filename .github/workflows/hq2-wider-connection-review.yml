@@ -2,7 +2,7 @@ name: HQ2 wider public pedestrian connection review
 on:
   push:
     branches: [build/hq2-living-cities-001-20261210]
-    paths: ['scripts/hq2_wider_connection.py','.github/workflows/hq2-wider-connection-review.yml']
+    paths: ['scripts/hq2_wider_connection.py','scripts/hq2_connection_integration.py','scripts/test_hq2_connection_integration.py','.github/workflows/hq2-wider-connection-review.yml']
   workflow_dispatch:
 permissions:
   contents: read

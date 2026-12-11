@@ -46,7 +46,7 @@ def seam_audit(corridor,west,east,combined):
 def assemble(source,geo_dir,*,expected_bounds=(-1570,-1084,-672,-854),context=CONTEXT,provenance=None):
     report=source["report"]
     geo=json.loads((geo_dir/"index.json").read_text())
-    if report["status"]!="review-only" or report["activated"] is not False or report["errors"] or report["origin"]!=geo["origin"] or report["meters"]!=geo["meters"]:raise ValueError("Invalid source manifest or projection")
+    if report["status"]!="review-only" or report["activated"] is not False or report["errors"] or list(report["origin"])!=list(geo["origin"]) or list(report["meters"])!=list(geo["meters"]):raise ValueError("Invalid source manifest or projection")
     if list(report["bounds"])!=list(expected_bounds) or len(geo["districtBounds"])!=2:raise ValueError("Unexpected district bounds")
     context_region=box(*context);east_region,west_region=[box(*b).intersection(context_region) for b in geo["districtBounds"]]
     west=empty();east=empty();corridor=empty()

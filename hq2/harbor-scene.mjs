@@ -1,7 +1,9 @@
 import * as T from '../space/shared/three.module.js';
+import {createResortInterior} from './resort-interior.mjs';
 import {layout,harborClear} from './harbor-model.mjs';
 import {isOutdoorHarbor} from '../world/gameplay/weather-regions.mjs';
 export function createHarborScene(zone){
+ if(zone==='resort')return createResortInterior();
  const plan=layout[zone];if(!plan)throw Error('Unknown harbor zone');
  const scene=new T.Scene(),stations=[],geometry=new T.BoxGeometry(1,1,1),materials=new Map();
  const waterfront=zone==='waterfront',arrival=zone==='arrival',oldTown=zone==='alexandria',station=zone==='alexandriaStation';

@@ -205,5 +205,20 @@ try{
     assert.equal(await page.locator('#district canvas').getAttribute('data-served-props'),'1');
     await page.getByRole('button',{name:'Close',exact:true}).click();
     await shot('restaurant-served-props');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('MGM National Harbor');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Enter independent resort concept'}).click();
+    await page.getByRole('heading',{name:/Harbor Resort · Arrival/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:'Enter resort',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:'Enter resort',exact:true}).click();
+    await page.getByRole('button',{name:/Visit 1AGE Harbor Resort/}).click();
+    await page.getByRole('heading',{name:/Harbor Resort · Concept/}).waitFor();
+    await shot('mgm-resort-concourse');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');await page.waitForTimeout(2000);await page.keyboard.up('w');
+    await shot('mgm-resort-interior');
   });
 }finally{await browser.close();}

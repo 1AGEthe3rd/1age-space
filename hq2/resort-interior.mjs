@@ -1,0 +1,68 @@
+import * as T from '../space/shared/three.module.js';
+import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
+export function createResortInterior(){
+ const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);
+ scene.background=new T.Color('#e3ded2');
+ function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.69}));return materials.get(color);}
+ function box(x,y,z,w,h,d,color,solid=false){
+  const mesh=new T.Mesh(cube,material(color));mesh.scale.set(w,h,d);mesh.position.set(x,y,z);scene.add(mesh);
+  if(solid)blocks.push([x-w/2-.28,x+w/2+.28,z-d/2-.28,z+d/2+.28]);return mesh;
+ }
+ function cylinder(x,y,z,r,h,color){const m=new T.Mesh(new T.CylinderGeometry(r,r,h,12),material(color));m.position.set(x,y,z);scene.add(m);return m;}
+ function sign(text,x,y,z,width,station=null,rotation=0){
+  const c=document.createElement('canvas');c.width=768;c.height=144;const ctx=c.getContext('2d');ctx.fillStyle='#253b3b';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#f1e1bf';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 44px system-ui';ctx.fillText(text,384,72,730);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  const m=new T.Mesh(new T.PlaneGeometry(width,width*144/768),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=rotation;scene.add(m);
+  if(station){m.userData.harborStation=station;stations.push(m);}return m;
+ }
+ function reference(id,x,z,rotation=0,width=2.5,y=2.5){const ref=resortReference(id);return sign(ref.title,x,y,z,width,{...ref,description:ref.description+' Independent virtual concept; arrangement and dimensions are not the real resort.'},rotation);}
+ function plant(x,z){cylinder(x,.26,z,.35,.52,'#9c7857');cylinder(x,.88,z,.06,.9,'#77624a');for(let i=0;i<5;i++){const m=new T.Mesh(new T.SphereGeometry(.38,8,6),material(i%2?'#6a8d58':'#4a734d'));m.position.set(x+Math.cos(i*2.4)*.27,1.36+i*.1,z+Math.sin(i*2.4)*.27);m.scale.set(.9,1.3,.85);scene.add(m);}blocks.push([x-.65,x+.65,z-.65,z+.65]);}
+ function counter(x,z,w=3.0){box(x,.57,z,w,1.14,.86,'#635347',true);box(x,1.17,z,w+.12,.1,.97,'#d4c3a3');box(x-.6,1.38,z,.45,.36,.27,'#38494a');}
+ function table(x,z){box(x,.41,z,.98,.82,.98,'#786a59',true);box(x,.86,z,1.1,.08,1.1,'#c0a681');for(const d of [-1,1]){box(x,.46,z+d*.83,.56,.12,.55,'#53706a',true);box(x,.82,z+d*1.06,.56,.62,.1,'#53706a',true);}}
+ box(0,-.13,0,44,.26,60,'#b5ada0');
+ box(0,.009,0,8,.018,59,'#e2d7c1');
+ for(let z=-28;z<30;z+=4)box(0,.021,z,7.5,.008,.035,'#a9a18e');
+ for(const x of [-21.8,21.8])box(x,4,0,.35,8,60,'#dfd8c8');
+ for(const z of [-29.8,29.8])box(0,4,z,44,8,.35,'#dfd8c8');
+ box(0,8.1,0,44,.2,60,'#c2bcb0');
+ for(let z=-26;z<=26;z+=7){box(0,7.9,z,40,.22,.27,'#9b8765');box(0,7.75,z,7,.06,.25,'#fff0ce');}
+ for(const a of resortZones){
+  box(a.x,.012,a.z,a.w,.024,a.d,a.id==='conservatory'?'#adba9c':a.id==='market'?'#cbbca7':'#c5beb0');
+ }
+ sign('1AGE HARBOR RESORT · INDEPENDENT STUDY',0,4.7,28.9,12);
+ sign('PUBLIC VENUE REFERENCES · NOT A SURVEY',0,3.55,28.8,9);
+ sign('Return to arrival plaza',0,2.6,27,3.6,{id:'return',title:'Return to arrival plaza',target:'arrival'});
+ // Five adjacent food counters with seating in front, open to the main concourse.
+ const food=['bento','noodle','zizi','bread','harbor'];
+ for(let i=0;i<food.length;i++){const z=-24+i*3.15;counter(-18.7,z,3.0);reference(food[i],-18.7,z+.62,0,2.7);box(-20.45,2.0,z,.12,3.9,2.65,'#9d8060');}
+ reference('market',-7.3,-9.5,Math.PI/2,3.1,3.4);
+ for(const z of [-21,-15,-9])table(-10.8,z);
+ // Four open retail shops; partitions stop short of the concourse.
+ const shops=['essentials','mcm','shyft','specs'];
+ for(let i=0;i<shops.length;i++){
+  const z=-7+i*6.0;
+  if(i<3)box(15.9,1.65,z+3,9,.0+3.3,.13,'#a69b89',true);
+  counter(18.6,z,2.7);reference(shops[i],9.0,z,Math.PI/2,3.1,3.15);
+  box(19.9,1.2,z-1.75,.55,2.4,2,'#786b5d',true);
+  for(let row=0;row<3;row++)for(let j=0;j<4;j++)box(19.51,.55+row*.55,z-2.35+j*.36,.26,.32,.27,['#657e73','#a98762','#cbbba0','#53636c'][j]);
+  box(13.2,.49,z,1.4,.98,1.1,'#c3ac88',true);
+  for(const dx of [-.36,.36])box(13.2+dx,1.14,z,.42,.31,.48,i===2?'#858d83':'#92765e');
+ }
+ // Open public garden, perimeter walking space, no replicated exhibit.
+ reference('conservatory',0,-13,0,4.3,3.2);
+ for(const x of [-2.8,2.8])for(const z of [-24,-19])plant(x,z);
+ cylinder(0,.32,-23,1.15,.64,'#a29a84');cylinder(0,.65,-23,.94,.07,'#6e9590');blocks.push([-1.44,1.44,-24.44,-21.56]);
+ // Hotel reception, wellness and theater public lobby concepts.
+ counter(-14,22,5);reference('hotel',-10,20,0,3.6);
+ box(-17,.52,15,2.5,1.04,.95,'#5c716a',true);plant(-19,24);
+ counter(15,23,4);reference('wellness',10,20,Math.PI/2,3.6);
+ box(18,.54,18,3,1.08,.85,'#75877a',true);plant(20,24);
+ reference('theater',10,-17,Math.PI/2,3.8);counter(17,-22,4.5);box(18.7,2.2,-27,3.8,4.4,.22,'#6c5b52',true);
+ for(const z of [-24,-18])box(13,.48,z,2.0,.96,.8,'#8a5b4a',true);
+ // Static furniture exhibit, deliberately no wagering mechanics.
+ reference('gaming',-7.5,2,Math.PI/2,3.6);
+ for(const z of [-1,4]){box(-15,.8,z,2.5,1.6,1.2,'#675b50',true);box(-15,1.65,z,2.35,.12,1.08,'#42665a');}
+ for(let z=-2;z<=5;z+=2){box(-19,1.1,z,.85,2.2,.72,'#4c5253',true);box(-18.52,1.55,z,.04,.55,.58,'#8da3a0');}
+ scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
+ return {scene,stations,spawn:25,clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
+}
