@@ -1,0 +1,2 @@
+# Build 022 — regression fixes
+Reject unknown route endpoints and inconsistent coordinates for repeated source nodes. Add regression tests. Clarify corridor filter precedence and prevent same-node routes from being reported as connected journeys. HQ1 map and Space checks passed on Build 021; World pending at inspection. Acquisition workflow still absent; no verified geometry or new playable roads. No deployment.
