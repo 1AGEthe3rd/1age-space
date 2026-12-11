@@ -1,3 +1,4 @@
+import {corridorFromNNB} from './portland/corridor-connection.mjs';
 import {buildDoubleVenueDoor} from '../world/gameplay/double-venue-door.mjs';
 import {workroomId,createWorkroomInteraction,buildWorkroomDoor} from './portland/workroom-interaction.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
@@ -230,6 +231,9 @@ function renderDistrict() {
   let touch = null;
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
   let current, currentDoor, last = 0;
+  const corridorLink=!interior&&!preview?document.createElement('a'):null;
+  if(corridorLink){corridorLink.id='nnb-corridor-link';corridorLink.textContent='Explore NE MLK';corridorLink.href=corridorFromNNB(location.search);corridorLink.title='Separate geographic scene · openHAUS area reference, not surveyed NNB location';corridorLink.hidden=true;document.body.append(corridorLink);}
+
   const gamepad = new PadReader();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const overlay=document.createElement('div');overlay.dataset.hq1VenueTransition='';
@@ -380,7 +384,7 @@ function renderDistrict() {
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      nnbDoor?.gate.cancel();javanDoor?.gate.cancel();besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
+      nnbDoor?.gate.cancel();javanDoor?.gate.cancel();if(corridorLink)corridorLink.hidden=true;besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
     workroomDoor?.tick(dt,[{x:camera.position.x,z:camera.position.z,radius:.34}],motion.matches);
     if(openhausDoor){openhausDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset.openhausDoor=openhausDoor.gate.state;}
@@ -409,6 +413,7 @@ function renderDistrict() {
       : workroom?.entry.withinReach(camera.position.x,camera.position.z)?{venue:workroomVenue}:approachAt(camera.position.x,camera.position.z);
     const near = workroom&&nearby?.venue?.id===workroomId&&!workroom.entry.withinReach(camera.position.x,camera.position.z)?null:nearby?.venue;
     const door = nearby?.door;
+    if(corridorLink)corridorLink.hidden=near?.id!==NNB_VENUE||venueTransition.active;
     if(javanDoor){if(near?.id!==javanId)javanDoor.gate.cancel();const enter=javanDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset.javanDoor=javanDoor.gate.state;canvas.dataset.javanDoorPending=String(javanDoor.gate.pending);if(enter&&near?.id===javanId)navigateVenue(destination(near));}
     if(nnbDoor){
       if(near?.id!==NNB_VENUE)nnbDoor.gate.cancel();
