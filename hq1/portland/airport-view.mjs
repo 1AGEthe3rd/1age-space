@@ -12,10 +12,13 @@ import {createDcaLife} from './dca-life.mjs';
 import {createVirtualFlightBoard} from '../../world/gameplay/travel-flight-board.mjs';
 import {createTravelCounter} from '../../world/gameplay/travel-counter.mjs';
 
+import {readOrbitalTransfer,orbitalReturnURL} from './orbital-transfer.mjs';
 import {createSpaceshipArrival} from './spaceship-arrival.mjs';
 
 export function enterAirport(origin){
+  const transfer=readOrbitalTransfer(location.search,origin);
   const spaceship=createSpaceshipArrival(location.search,origin);
+  if(spaceship && transfer)spaceship.state.yaw=transfer.heading*Math.PI/180;
   const trip=createJourney(origin),scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.08,1600);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
@@ -136,6 +139,7 @@ export function enterAirport(origin){
     return terminalAccess || (Math.abs(x)<=23 && Math.abs(z)<=590);
   }
   function board(){
+    if(spaceship?.readyForOrbit()){const url=orbitalReturnURL(origin,spaceship.state.yaw);if(url)location.assign(url);return;}
     if(spaceship?.state.landed && !spaceship.exited && keys.has('Space')){spaceship.depart();return;}
     if(nearPersonalShip()){spaceship.exited=false;const s=spaceship.state;camera.position.set(s.x+Math.sin(s.yaw)*8,4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');return;}
     if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
@@ -176,8 +180,8 @@ export function enterAirport(origin){
       const s=spaceship.state;
       personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
       camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
-      status.textContent=spaceship.readyForOrbit()?'Orbital ascent boundary reached · transition pending':`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
-      action.textContent='Confirm landing';action.disabled=false;
+      status.textContent=spaceship.readyForOrbit()?'Orbital ascent boundary reached · confirm return':`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
+      action.textContent=spaceship.readyForOrbit()?'Return to orbit':'Confirm landing';action.disabled=false;
       view.hidden=true;groundLink.hidden=true;
       renderer.render(scene,camera);return;
     }
