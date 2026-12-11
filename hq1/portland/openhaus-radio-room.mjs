@@ -22,6 +22,18 @@ export function buildOpenhausRadioRoom(builder,blockers){
   }
   solid(-3.5,.43,2.4,1.5,.86,2.1,'#5c665b');
   solid(3.5,.43,2.4,1.5,.86,2.1,'#5c665b');
+  // Original studio furnishings, not a representation of the actual private coworking layout.
+  const led='#79b6ae',dark='#263534',wood='#a58d72';
+  // Mixing console on existing desk, with physical desk collision retained.
+  box(0,1.19,-4.45,2.10,.13,.53,dark);
+  for(let i=0;i<12;i++){const x=-.92+i*.167;box(x,1.27,-4.50,.024,.012,.24,'#73817b');box(x,1.30,-4.50+(i%4-1.5)*.041,.082,.04,.065,'#c3c9bd');box(x,1.28,-4.69,.065,.036,.075,led);}
+  for(const x of [-1.6,1.6]){box(x,1.46,-4.805,.27,.27,.018,'#313e3a');box(x,1.84,-4.805,.10,.10,.016,'#222e2b');}
+  // Acoustic absorption above the desk, with a visible center aisle.
+  for(let i=0;i<9;i++){const x=-3.6+i*.90;box(x,2.35,-6.76,.70,1.08,.11,i%2?'#43544f':'#52635b');for(let n=0;n<5;n++)box(x-.26+n*.13,2.35,-6.69,.025,.98,.025,'#263a34');}
+  // Low tables placed outside the central entrance/exit path, added to collision.
+  for(const x of [-3.5,3.5]){solid(x,.33,.48,1.18,.66,.68,dark);box(x,.70,.48,1.23,.08,.74,wood);box(x,.765,.48,.32,.05,.23,'#bdbbae');}
+  for(const x of [-3.7,3.7]){box(x,3.38,-1.2,1.65,.065,.10,led,{glow:true});box(x,3.38,3.2,1.65,.065,.10,led,{glow:true});}
+  box(0,.018,-1.6,3.2,.025,3.6,'#68716b');
   sign('LISTENING ROOM',scene,0,2.95,6.79,2.5,{background:'#314e43'}).rotation.y=Math.PI;
   return exit;
 }
