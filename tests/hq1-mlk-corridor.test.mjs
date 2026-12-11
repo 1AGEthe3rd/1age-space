@@ -1,0 +1,76 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews} from '../hq1/portland/mlk-corridor-runtime.mjs';
+const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
+const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
+test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
+test('walk collision, source sidewalk arrival and no invented elevated road',()=>{const w=corridorRuntime(bundle);assert.equal(w.roads.length,1);assert.equal(w.clear(15,0),false);assert.equal(w.surface(7,0),'source sidewalk');assert.equal(w.surface(35,0),'unverified ground');assert.ok(w.spawn(bundle.markers[0]));assert.ok(w.step({x:9,z:0},1,0).x<10);assert.ok(w.step({x:7,z:0},0,-.5).z<0);assert.equal(corridorMapLayer(bundle).roads.length,1);assert.equal(pointInPolygon([5,5],[ring(0,0,10,10),ring(4,4,6,6)]),false);});
+test('source extraction rejects incomplete and duplicate pages',async()=>{const res=d=>({ok:true,json:async()=>d});const f={properties:{OBJECTID:1},geometry:{type:'LineString',coordinates:[[-122.66,45.55],[-122.66,45.56]]}};let i=0;await assert.rejects(sourceCollection('roads',[-122.69,45.51,-122.63,45.61],'OBJECTID',{fetchImpl:async()=>res(i++===0?{count:2}:{type:'FeatureCollection',features:[f]})}),/duplicate/);});
+
+test('source crossing paths appear on map without changing walking or road topology',()=>{
+ const b={...bundle,crosswalks:[{id:99,style:'CWC',paths:[[[0,5],[9,5]]]}]};
+ const w=corridorRuntime(b),map=corridorMapLayer(b);
+ assert.equal(w.roads.length,1);assert.equal(map.roads.filter(r=>r.kind==='crosswalk').length,1);
+ assert.deepEqual(map.roads.find(r=>r.kind==='crosswalk').points,[[0,5],[9,5]]);
+ assert.equal(w.surface(5,5),'approximate street surface');
+});
+test('preview sidewalk eye height eases rather than snapping and resets for spawn',()=>{
+ const high=walkEyeHeight(NaN,'source sidewalk',0),low=walkEyeHeight(NaN,'approximate street surface',0);
+ assert.equal(high,1.75+sidewalkPreview.top);assert.ok(low<high);
+ const next=walkEyeHeight(low,'source sidewalk',.05);assert.ok(next>low&&next<high);
+ assert.equal(walkEyeHeight(next,'source sidewalk',0),next);
+});
+
+test('crossing previews clip to modeled streets without extending source lines or creating stripes',()=>{
+ const r={id:99,paths:[[[-2,0],[2,0]]]};
+ const surface=x=>x>=-1&&x<=1?'approximate street surface':'source sidewalk';
+ assert.deepEqual(crossingPreviewSegments(r,surface),[[[-1,0],[1,0]]]);
+ assert.deepEqual(crossingPreviewSegments(r,()=> 'unverified ground'),[]);
+ assert.deepEqual(crossingPreviewSegments({paths:[[[0,0],[0,0]],[[NaN,0],[3,0]]]},surface),[]);
+});
+test('source crossing previews index only the modeled road portion and do not affect walking',()=>{
+ const b={...bundle,crosswalks:[{id:99,style:'CWC',paths:[[[0,5],[9,5]]]},{id:100,style:'CWP',paths:[[[30,5],[35,5]]]}]};
+ const w=corridorRuntime(b);assert.deepEqual(w.crossingPreviews.map(r=>r.id),[99]);
+ assert.ok(w.crossingPreviews[0].segments.every(([a,b])=>a[0]>=0&&b[0]<6));
+ assert.equal(w.crossingIndex.near(2,5).length,1);assert.equal(w.surface(7,5),'source sidewalk');
+});
+
+test('wayfinding uses connected source street names and only clear sidewalk positions',()=>{
+ const roads=[{id:1,mlk:true,name:'NE MLK BLVD'},{id:2,mlk:false,name:'NE SKIDMORE ST'}];
+ const network={joins:[{id:'node-1',mlk:true,roadIds:[1,2],point:[0,0]}]};
+ const result=junctionWayfinding(roads,network,()=> 'source sidewalk',()=>true);
+ assert.equal(result.length,1);assert.deepEqual(result[0].names,['NE MLK BLVD','NE SKIDMORE ST']);
+ assert.deepEqual(result[0].point,[4,0]);
+ assert.deepEqual(junctionWayfinding(roads,network,()=> 'unverified ground',()=>true),[]);
+ assert.deepEqual(junctionWayfinding(roads,network,()=> 'source sidewalk',()=>false),[]);
+});
+test('signal and ramp inventory points retain map classification without changing roads',()=>{
+ const b={...bundle,signals:[{id:10,point:[1,2],type:'intersection'}],ramps:[{id:11,point:[3,4]}]};
+ const markers=corridorMapLayer(b).markers;
+ assert.deepEqual(markers.filter(m=>m.kind).map(m=>[m.kind,m.point]),[['signal',[1,2]],['ramp',[3,4]]]);
+ assert.equal(corridorRuntime(b).roads.length,1);
+});
+
+test('simulated traffic and pedestrian displays never show walk with vehicle green or amber',()=>{
+ assert.deepEqual(simulatedSignalPhase(0),{vehicle:'green',pedestrian:'wait'});
+ assert.deepEqual(simulatedSignalPhase(12),{vehicle:'amber',pedestrian:'wait'});
+ assert.deepEqual(simulatedSignalPhase(15),{vehicle:'red',pedestrian:'wait'});
+ assert.deepEqual(simulatedSignalPhase(17),{vehicle:'red',pedestrian:'walk'});
+ assert.deepEqual(simulatedSignalPhase(25),{vehicle:'red',pedestrian:'wait'});
+ assert.deepEqual(simulatedSignalPhase(30),simulatedSignalPhase(0));
+ for(let t=-30;t<=60;t+=.25){const p=simulatedSignalPhase(t);if(p.pedestrian==='walk')assert.equal(p.vehicle,'red');}
+});
+test('signal display previews remain within bounded clear sidewalk positions and retain original asset point',()=>{
+ const records=[{id:1,point:[0,0],type:'intersection'},{id:2,point:[0,0],type:'pedestrian'},{id:3,point:[30,30],type:'intersection'},{id:4,point:[NaN,0],type:'intersection'}];
+ const surface=(x,z)=>x>=2&&x<=5&&Math.abs(z)<=4?'source sidewalk':'unverified ground';
+ const result=signalPreviewSites(records,surface,()=>true);
+ assert.equal(result.length,2);assert.deepEqual(result[0].sourcePoint,[0,0]);assert.ok(Math.hypot(result[0].point[0]-result[1].point[0],result[0].point[1]-result[1].point[1])>=1);
+ assert.deepEqual(signalPreviewSites(records,surface,()=>false),[]);
+});
+test('ramp markers require exact inventory point on clear source sidewalk',()=>{
+ const records=[{id:1,point:[7,0]},{id:2,point:[0,0]},{id:3,point:[15,0]}];
+ const w=corridorRuntime({...bundle,ramps:records,signals:[{id:4,point:[0,0],type:'intersection'}]});
+ assert.deepEqual(w.rampPreviews.map(r=>r.id),[1]);assert.deepEqual(w.rampPreviews[0].point,[7,0]);
+ assert.equal(w.signalSites.length,1);assert.equal(w.surface(7,0),'source sidewalk');
+ assert.deepEqual(rampInventoryPreviews(records,()=> 'source sidewalk',()=>false),[]);
+});
