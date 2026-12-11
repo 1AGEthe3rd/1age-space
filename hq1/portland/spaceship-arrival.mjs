@@ -2,6 +2,8 @@
 export function createSpaceshipArrival(search, airport) {
   const params = new URLSearchParams(search);
   if (params.get('arrival') !== 'spaceship' || !['pdx','dca'].includes(airport)) return null;
+  if (params.has('airport') && params.get('airport') !== airport) return null;
+  if (params.has('flightVersion') && params.get('flightVersion') !== '1') return null;
   const state = {x:0,y:120,z:-420,yaw:Math.PI,speed:0,landed:false};
   return {
     state,
@@ -26,7 +28,7 @@ export function createSpaceshipArrival(search, airport) {
       return !!state.departing && !state.landed && state.y>=295;
     },
     confirmLanding() {
-      if (state.y>1.5 || state.speed>2 || Math.abs(state.x)>20 || Math.abs(state.z)>550) return false;
+      if (state.landed || ![state.x,state.y,state.z,state.speed].every(Number.isFinite) || state.y<1 || state.y>1.5 || state.speed<0 || state.speed>2 || Math.abs(state.x)>20 || Math.abs(state.z)>550) return false;
       state.landed=true;
       state.departing=false;
       state.speed=0;
