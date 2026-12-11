@@ -3,3 +3,6 @@ test('three separate venue references and seven shared free-play formats',()=>{a
 
 import {regionalJourney,regionalSelection} from '../hq1/regional-journey.mjs';
 test('regional travel remains separate-scene and rejects unknown destinations',()=>{for(const v of regionalVenues){const j=regionalJourney(v.id);assert.equal(j.continuous,false);assert.equal(j.mode,'separate-scene');assert.equal(j.stops[0],'Portland HQ1');assert.equal(regionalSelection('?venue='+v.id),v.id);}assert.equal(regionalJourney('unknown'),null);assert.equal(regionalSelection('?venue=unknown'),'ilani');});
+
+import {parseI5Ways,highwayComponents} from '../hq1/regional-highway.mjs';
+test('highway topology joins only shared source nodes',()=>{const way=(id,nodes)=>({type:'way',id,nodes,geometry:nodes.map(()=>({lat:45.6,lon:-122.6})),tags:{bridge:'yes'}});const ways=parseI5Ways({elements:[way(1,[1,2]),way(2,[2,3]),way(3,[4,5]),way(4,[6])]});assert.equal(ways.length,3);assert.equal(ways[0].bridge,'yes');assert.deepEqual(highwayComponents(ways),[[1,2],[3]]);});
