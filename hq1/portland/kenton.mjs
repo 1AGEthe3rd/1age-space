@@ -29,6 +29,14 @@ export function buildKenton({box,sign,group,origin}){
     label(name,x+4,3.19,-6.45,3,Math.PI/2);
     label('N Denver Ave',x+4,2.82,-6.45,2.8);
   }
+  // Refine the existing compressed public sidewalks; retain the same walkable envelope.
+  for(const side of [-1,1]){
+    for(const [a,b] of [[-82,-54],[-46,-26],[-18,-4]]){
+      add((a+b)/2,-.018,side*6.9,b-a,.025,2.8,'#c5bca9');
+      add((a+b)/2,.003,side*5.65,b-a,.012,.12,'#a39e90');
+      for(let x=a+.5;x<b-.2;x+=1.6)add(x,.002,side*6.9,.022,.006,2.75,'#9e9789');
+    }
+  }
   for(const x of [-13,-36,-64]){
     for(const side of [-1,1]){
       if(x===-36&&side===1)continue;
@@ -38,6 +46,15 @@ export function buildKenton({box,sign,group,origin}){
       for(const dx of [-w*.30,0,w*.30]){
         add(x+dx,1.58,side*9.15,w*.23,2.3,.12,'#576f70');
         if(h>6)add(x+dx,5.05,side*9.13,w*.18,1.25,.14,'#4f666b');
+      }
+      // Inferred historic commercial frontage, not an assigned real tenant.
+      for(const dx of [-w*.38,w*.38])add(x+dx,1.72,side*9.10,.13,2.9,.16,trim);
+      add(x,1.10,side*9.06,1.18,2.14,.10,'#3f5554');
+      add(x,2.23,side*9.02,1.32,.12,.18,trim);
+      add(x+.40,1.10,side*8.98,.05,.22,.09,'#c5bca4');
+      for(const dx of [-w*.30,w*.30]){
+        add(x+dx,.51,side*9.04,w*.23,.12,.18,trim);
+        add(x+dx,1.58,side*9.03,.06,2.2,.10,trim);
       }
       add(x,3.05,side*8.83,w+.12,.16,.88,trim);
       add(x,h-.14,side*9.12,w+.1,.16,.26,'#ccbda6');
@@ -66,6 +83,8 @@ export function buildKenton({box,sign,group,origin}){
   for(const dx of [-.43,.43])add(-36+dx,1.60,17.135,.38,.27,.025,'#dee0ca');
   add(-36,3.65,9.2,16,1.3,.22,'#58655c');
   add(-36,4.35,13.6,16.2,.2,9.4,'#6f7065');
+  // Existing original studio stays open; improve its glazing frames and merchandise displays.
+  for(const side of [-1,1]){add(-36+side*1.12,1.35,9.11,.10,2.7,.15,'#405352');add(-36+side*4.5,.91,10.1,3.9,.10,.52,'#9c8a70');}
   label('1AGE · DESIGN STUDIO',-36,3.64,9.05,5.2,Math.PI);
   label('MAX · Kenton',-11,2.4,-7.1,3.3,-Math.PI/2);
 }
