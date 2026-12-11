@@ -14,9 +14,11 @@ export function buildRoadNetwork(ways){
  }
  function route(start,end){
   if(!nodes.has(start)||!nodes.has(end))return null;
-  const distances=new Map([[start,0]]),prev=new Map(),pending=new Set([start]);
-  while(pending.size){const u=[...pending].reduce((a,b)=>distances.get(a)<=distances.get(b)?a:b);pending.delete(u);if(u===end){const path=[];let v=end;while(v!==start){const e=prev.get(v);path.unshift(e);v=e.from;}return {edges:path,length:distances.get(end)};}
-   for(const e of out.get(u)||[]){const d=distances.get(u)+e.length;if(d<(distances.get(e.to)??Infinity)){distances.set(e.to,d);prev.set(e.to,e);pending.add(e.to);}}
+  const distances=new Map([[start,0]]),prev=new Map(),pending=[[start,0]];
+  function push(item){let i=pending.length;pending.push(item);while(i){const p=(i-1)>>1;if(pending[p][1]<=item[1])break;pending[i]=pending[p];i=p;}pending[i]=item;}
+  function pop(){const first=pending[0],last=pending.pop();if(pending.length){let i=0;while(i*2+1<pending.length){let c=i*2+1;if(c+1<pending.length&&pending[c+1][1]<pending[c][1])c++;if(pending[c][1]>=last[1])break;pending[i]=pending[c];i=c;}pending[i]=last;}return first;}
+  while(pending.length){const [u,cost]=pop();if(cost!==distances.get(u))continue;if(u===end){const path=[];let v=end;while(v!==start){const e=prev.get(v);path.unshift(e);v=e.from;}return {edges:path,length:distances.get(end)};}
+   for(const e of out.get(u)||[]){const d=distances.get(u)+e.length;if(d<(distances.get(e.to)??Infinity)){distances.set(e.to,d);prev.set(e.to,e);push([e.to,d]);}}
   }return null;
  }
  return {edges,route};

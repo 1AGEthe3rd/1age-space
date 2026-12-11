@@ -6,3 +6,6 @@ test('reverse one-way direction',()=>{const g=buildRoadNetwork([{id:1,nodes:[n('
 
 test('unknown endpoints cannot report a zero-length route',()=>{const g=buildRoadNetwork([{id:1,nodes:[n('a',0),n('b',100)],oneway:'no'}]);assert.equal(g.route('missing','missing'),null);assert.equal(g.route('a','a').length,0);});
 test('inconsistent coordinates for the same source node are rejected',()=>{assert.throws(()=>buildRoadNetwork([{id:1,nodes:[n('a',0),n('b',100)],oneway:'no'},{id:2,nodes:[n('b',101),n('c',200)],oneway:'no'}]),/Inconsistent/);});
+
+test('large directed corridor preserves exact shortest path',()=>{const nodes=Array.from({length:5000},(_,i)=>n('p'+i,i));const g=buildRoadNetwork([{id:1,nodes,oneway:'yes'}]);assert.equal(g.route('p0','p4999').length,4999);assert.equal(g.route('p4999','p0'),null);});
+test('heap ignores superseded longer paths',()=>{const a=n('a',0),b=n('b',10),c=n('c',5,100),d=n('d',20);const g=buildRoadNetwork([{id:1,nodes:[a,c,d],oneway:'yes'},{id:2,nodes:[a,b,d],oneway:'yes'}]);assert.equal(g.route('a','d').length,20);});
