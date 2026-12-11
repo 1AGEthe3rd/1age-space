@@ -210,6 +210,98 @@ function renderDistrict() {
   }
   const weather=!interior && !preview ? portlandSky(scene,sun,ambient,roadMaterials) : null;
 
+  // NLC Acid Lofi 001: an opt-in presentation layer, never a new map.
+  // The existing NorthLeftChef return route is the normal entry point.
+  // nlc=1 is carried across local HQ1 navigation, not used as authentication.
+  const nlcEligible=search.get('return')==='hq1-northleftchef'||['1','off'].includes(search.get('nlc'));
+  let nlcEnabled=nlcEligible&&search.get('nlc')!=='off'&&!interior;
+  let nlcCapture=false;
+  let nlcGrade=search.get('nlcGrade')==='dream'?'dream':'acid';
+  const nlcRoot=document.body;
+  const nlcStyle=document.createElement('style');
+  nlcStyle.textContent=`
+    body.nlc-acid #district > canvas{filter:contrast(1.16) saturate(1.55) brightness(.93)}
+    body.nlc-acid.nlc-dream #district > canvas{filter:contrast(1.24) saturate(1.82) brightness(.89)}
+    body.nlc-acid #district::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 46%,transparent 42%,#20063238 78%,#10031b94 100%);z-index:1}
+    #nlc-film-tools{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 146px);display:flex;gap:5px;flex-wrap:wrap;max-width:min(94vw,330px);justify-content:flex-end}
+    #nlc-film-tools button{min-height:39px;padding:6px 11px;border:1px solid #8b3cff;border-radius:19px;background:#100719ee;color:#ffb1df;font:600 12px system-ui;touch-action:manipulation}
+    #nlc-film-tools button[aria-pressed=true]{border-color:#1bfd9c;color:#1bfd9c}
+    body.nlc-filming header,body.nlc-filming footer,body.nlc-filming #hq1-map,body.nlc-filming #hq1-map-panel{visibility:hidden!important}
+    body.nlc-filming #oneage-controller,body.nlc-filming .drive-panel{opacity:0!important}
+    body.nlc-filming #nlc-film-tools{bottom:auto;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;opacity:0}
+    body.nlc-filming #nlc-film-tools button:not(#nlc-film-capture){display:none}
+    body.nlc-filming #nlc-film-capture{font-size:0;width:48px;height:48px;padding:0}
+    body.nlc-filming #nlc-film-capture:focus-visible{outline:2px solid #1bfd9c}
+    @media(max-height:450px) and (orientation:landscape){#nlc-film-tools{bottom:72px}}
+  `;
+  if(nlcEligible)document.head.append(nlcStyle);
+  let nlcModeButton,nlcGradeButton,nlcCaptureButton;
+  function syncNlcMode(){
+    nlcRoot.classList.toggle('nlc-acid',nlcEnabled);
+    nlcRoot.classList.toggle('nlc-dream',nlcEnabled&&nlcGrade==='dream');
+    nlcRoot.classList.toggle('nlc-filming',nlcEnabled&&nlcCapture);
+    if(nlcModeButton){
+      nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
+      nlcModeButton.setAttribute('aria-pressed',String(nlcEnabled));
+      nlcGradeButton.textContent=nlcGrade==='dream'?'Dream':'Acid Lofi';
+      nlcGradeButton.hidden=!nlcEnabled;
+      nlcCaptureButton.hidden=!nlcEnabled;
+      nlcCaptureButton.textContent=nlcCapture?'Restore HUD':'Film';
+      nlcCaptureButton.setAttribute('aria-label',nlcCapture?'Restore filming controls':'Hide interface for filming');
+      nlcCaptureButton.setAttribute('aria-pressed',String(nlcCapture));
+    }
+  }
+  function setNlcCapture(value){
+    nlcCapture=Boolean(value)&&nlcEnabled;
+    if(nlcCapture)worldMap?.setOpen(false);
+    syncNlcMode();
+    nlcCaptureButton?.blur();
+  }
+  if(nlcEligible&&!preview&&!interior){
+    const tools=document.createElement('div');tools.id='nlc-film-tools';tools.setAttribute('aria-label','NorthLeftChef filming tools');
+    const makeButton=(id,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.addEventListener('click',action);tools.append(b);return b;};
+    nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();});
+    nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
+    nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
+    nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
+    document.body.append(tools);
+    addEventListener('keydown',event=>{
+      if(event.repeat||event.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
+      if(event.code==='KeyH'&&nlcEnabled){event.preventDefault();setNlcCapture(!nlcCapture);}
+      if(event.code==='Escape'&&nlcCapture)setNlcCapture(false);
+    });
+  }
+  syncNlcMode();
+  // Render-only grade: preserve all weather state and lighting values after every frame.
+  // No full-screen shader targets, per-frame material clones, motion warping or flashing.
+  if(nlcEligible&&!interior){
+    const renderOriginal=renderer.render.bind(renderer);
+    const originals={ambient:new THREE.Color(),ground:new THREE.Color(),sun:new THREE.Color(),background:new THREE.Color(),fog:new THREE.Color()};
+    const violet=new THREE.Color('#9966dd'),indigo=new THREE.Color('#573285'),orange=new THREE.Color('#ffc16b'),sky=new THREE.Color('#34234e'),haze=new THREE.Color('#5b3b76');
+    renderer.render=(renderScene,renderCamera)=>{
+      if(!nlcEnabled||renderScene!==scene)return renderOriginal(renderScene,renderCamera);
+      const dream=nlcGrade==='dream',a=ambient.intensity,s=sun.intensity;
+      originals.ambient.copy(ambient.color);originals.ground.copy(ambient.groundColor);originals.sun.copy(sun.color);
+      const background=scene.background?.isColor?scene.background:null;
+      const fog=scene.fog?.color??null;
+      if(background)originals.background.copy(background);
+      if(fog)originals.fog.copy(fog);
+      ambient.color.lerp(violet,dream?.68:.48);
+      ambient.groundColor.lerp(indigo,dream?.78:.55);
+      ambient.intensity=a*(dream?.57:.72);
+      sun.color.lerp(orange,dream?.55:.36);
+      sun.intensity=s*(dream?.46:.65);
+      if(background)background.lerp(sky,dream?.75:.53);
+      if(fog)fog.lerp(haze,dream?.60:.40);
+      try{return renderOriginal(renderScene,renderCamera);}
+      finally{
+        ambient.color.copy(originals.ambient);ambient.groundColor.copy(originals.ground);sun.color.copy(originals.sun);
+        ambient.intensity=a;sun.intensity=s;
+        if(background)background.copy(originals.background);if(fog)fog.copy(originals.fog);
+      }
+    };
+  }
+
   const streetTraffic=!interior&&!preview?mountPortlandTraffic(THREE,scene,search,document.querySelector('header > div')):null;
   const wildlife=!interior && !preview && search.get('animals')==='1' ? createAnimalWildlife(scene,{origin:{x:0,z:-24}}) : null;
   const keys = new Set();
@@ -239,7 +331,14 @@ function renderDistrict() {
   }
   function updateMap(now){worldMap?.updatePose(portlandPlayerPose(activities?.mapVehiclePose(),camera.position,yaw),now);}
   const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
-  function localDestination(url){return carryBesuto(localVenueDestination(url,location.href,localPrefs));}
+  function localDestination(url){
+    const result=carryBesuto(localVenueDestination(url,location.href,localPrefs));
+    if(!nlcEligible)return result;
+    const u=new URL(result,location.href);
+    if(u.origin!==location.origin||u.pathname!==location.pathname)return result;
+    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);
+    return u.pathname+u.search+u.hash;
+  }
   function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
   if(cinematic&&(interior||search.has('return')))venueTransition.reveal();
   // BFCache restoration must not leave the previous page covered or controls locked.
