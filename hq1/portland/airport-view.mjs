@@ -110,6 +110,19 @@ export function enterAirport(origin){
   const travelButton=document.createElement('button');travelButton.type='button';travelButton.textContent='Travel services';panel.append(travelButton);
   const groundLink=document.createElement('a');panel.append(groundLink);
   document.body.append(panel);
+  let climbTouch=0;
+  const altitudeControls=document.createElement('div');
+  altitudeControls.hidden=true;
+  if(spaceship){
+    for(const [label,axis] of [['Ascend',1],['Descend',-1]]){
+      const button=document.createElement('button');button.type='button';button.textContent=label;button.style.touchAction='none';
+      button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);climbTouch=axis;});
+      for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>{climbTouch=0;});
+      altitudeControls.append(button);
+    }
+    panel.append(altitudeControls);
+    addEventListener('blur',()=>{climbTouch=0;});
+  }
   const title=document.querySelector('h1'),back=document.querySelector('header a');
   title.textContent=airports[origin].code+' · Virtual airport';
   back.href=withWeatherPreview(airports[origin].hq,location.search);back.textContent='Return to city';
@@ -175,8 +188,9 @@ export function enterAirport(origin){
     const pad=reader.sample(pads,!modal&&!document.hidden&&document.hasFocus());
     if(pad.edges.includes(0)&&!document.activeElement?.matches('button,a'))board();
     if(pad.edges.includes(10)||pad.edges.includes(11))switchView();
+    altitudeControls.hidden=!spaceship || !!spaceship.exited;
     if(spaceship && !spaceship.state.landed){
-      spaceship.tick(dt,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))});
+      spaceship.tick(dt,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
       const s=spaceship.state;
       personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
       camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
@@ -186,7 +200,7 @@ export function enterAirport(origin){
       renderer.render(scene,camera);return;
     }
     if(spaceship && !spaceship.exited){
-      if(keys.has('Space') || input.move.y<-.75){spaceship.depart();return;}
+      if(keys.has('Space') || climbTouch>0 || input.move.y<-.75){spaceship.depart();return;}
       const s=spaceship.state;personalShip.position.set(s.x,0,s.z);personalShip.rotation.y=s.yaw;
       status.textContent='Spaceship parked · Space / forward to take off';action.textContent='Exit spaceship';action.disabled=false;
       renderer.render(scene,camera);return;
