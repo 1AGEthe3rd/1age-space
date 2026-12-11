@@ -1,0 +1,54 @@
+name: HQ1 whole NE MLK corridor development
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hq1/portland/mlk-corridor*'
+      - 'hq1/portland/mlk-commercial.mjs'
+      - 'hq1/portland/mlk-residential-detail.mjs'
+      - 'tests/hq1-mlk-residential-detail.test.mjs'
+      - 'hq1/portland/mlk-cart-pod*'
+      - 'tests/hq1-mlk-commercial.test.mjs'
+      - 'hq1/portland/merchant-places-ui.mjs'
+      - 'scripts/*hq1-mlk-corridor.mjs'
+      - 'tests/hq1-mlk-corridor.test.mjs'
+      - '.github/workflows/hq1-mlk-corridor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-corridor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-mlk-corridor.test.mjs tests/hq1-mlk-commercial.test.mjs tests/hq1-mlk-residential-detail.test.mjs && node --check hq1/portland/mlk-corridor-view.mjs && node --check hq1/portland/mlk-cart-pod-view.mjs
+      - name: Obtain exact-count municipal source snapshot
+        run: node scripts/export-hq1-mlk-corridor.mjs hq1/portland/data/mlk-corridor.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-mlk-corridor-source
+          path: hq1/portland/data/mlk-corridor.json
+          if-no-files-found: error
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/hq1-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/hq1-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual WebGL walking review
+        env:
+          PLAYWRIGHT_ROOT: ${{ runner.temp }}/hq1-browser
+          HQ1_SCREENSHOTS: ${{ runner.temp }}/hq1-mlk-screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hq1-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/hq1/ >/dev/null && break; sleep 1; done
+          node scripts/review-hq1-mlk-corridor.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq1-mlk-corridor-screenshots
+          path: ${{ runner.temp }}/hq1-mlk-screenshots
+          if-no-files-found: warn
