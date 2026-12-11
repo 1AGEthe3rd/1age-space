@@ -18,3 +18,13 @@ jobs:
           node-version: 22
       - run: node --test tests/hq1-regional-casino.test.mjs
       - run: node --check hq1/regional-casino/review.mjs && node --check hq1/regional-casino/arrival.mjs
+      - run: npm install --no-save playwright
+      - run: npx playwright install chromium
+      - run: |
+          python3 -m http.server 8080 > /tmp/regional-server.log 2>&1 &
+          node scripts/review-hq1-regional-casino.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regional-casino-browser-screenshots
+          path: artifacts/regional-casino
