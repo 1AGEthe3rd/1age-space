@@ -1,0 +1,23 @@
+name: HQ1 regional highway source audit
+on:
+  pull_request:
+    paths:
+      - 'hq1/regional-highway.mjs'
+      - 'scripts/export-hq1-regional-highway.mjs'
+      - '.github/workflows/hq1-regional-highway.yml'
+  workflow_dispatch:
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/export-hq1-regional-highway.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hq1-i5-source-audit
+          path: hq1/data/i5-regional.json
+          if-no-files-found: error
