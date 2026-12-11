@@ -91,6 +91,15 @@ export function createResortInterior(venue=null){
  sign('Hotel reception',-14,3.1,20,4);sign('Lobby café · concept',15,3.1,-15,4);sign('Events & meetings · concept',15,3.1,-24,4);
  box(0,.025,20,6,.018,8,'#b8a58b');
  }
+ if(venue?.id==='spirit-mountain'){
+ // Independent lodge-style concourse; preserve the shared gaming stations.
+ for(const z of [-25,-18,-11,20,26]){box(0,7.2,z,40,.45,.45,'#79583d');}
+ for(const x of [-5.5,5.5])for(const z of [-25,-17,23])box(x,3.5,z,.55,7,.55,'#92704f',true);
+ box(0,.04,-20,8,.02,13,'#a38b6d');
+ sign('Dining · concept',-12,3.1,-19,4);
+ sign('Events · concept',14,3.1,-22,4);
+ sign('Hotel reception',-14,3.1,20,4);
+ }
  // Original playable gaming lounge. All stations are free entertainment only.
  if(!venue)reference('gaming',-7.5,2,Math.PI/2,3.6);
  else sign('Free-play gaming lounge',-7.5,3.4,2,3.6,{id:'gaming',title:'Free-play gaming lounge',description:'Seven shared 1AGE game formats. No stakes or prizes.'},Math.PI/2);
