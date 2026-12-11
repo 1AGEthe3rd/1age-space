@@ -8,5 +8,6 @@ try{for(const [name,width,height] of [['desktop',1280,800],['portrait',390,844],
  await page.locator('#interact').click();await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.scene==='interior');await page.screenshot({path:out+'/'+name+'-interior.png'});
  await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('body > canvas')?.dataset.position?.split(',')[1])>26.5);}finally{await page.keyboard.up('s');}
  await page.locator('#interact').click();await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.scene==='arrival');
+ await page.locator('#venue').selectOption('spirit-mountain');await page.locator('#enter').click();await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.venue==='spirit-mountain');await page.screenshot({path:out+'/'+name+'-spirit-mountain-arrival.png'});
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}
