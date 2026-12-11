@@ -111,13 +111,26 @@ export function enterAirport(origin){
   const groundLink=document.createElement('a');panel.append(groundLink);
   document.body.append(panel);
   let climbTouch=0;
+  const altitudePointers=new Map();
   const altitudeControls=document.createElement('div');
   altitudeControls.hidden=true;
   if(spaceship){
     for(const [label,axis] of [['Ascend',1],['Descend',-1]]){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.style.touchAction='none';
-      button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);climbTouch=axis;});
-      for(const event of ['pointerup','pointercancel','lostpointercapture'])button.addEventListener(event,()=>{climbTouch=0;});
+      button.addEventListener('pointerdown',event=>{
+        if(event.button!==0) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        altitudePointers.set(event.pointerId,axis);
+        climbTouch=axis;
+      });
+      for(const type of ['pointerup','pointercancel','lostpointercapture']){
+        button.addEventListener(type,event=>{
+          if(altitudePointers.get(event.pointerId)!==axis) return;
+          altitudePointers.delete(event.pointerId);
+          climbTouch=Array.from(altitudePointers.values()).at(-1) ?? 0;
+        });
+      }
       altitudeControls.append(button);
     }
     panel.append(altitudeControls);
@@ -140,6 +153,7 @@ export function enterAirport(origin){
     reader.reset();
     input={move:{x:0,y:0},look:{x:0,y:0}};
     pointer=null;
+    altitudePointers.clear();
     climbTouch=0;
     last=0;
   }
