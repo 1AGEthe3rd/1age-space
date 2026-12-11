@@ -238,7 +238,95 @@ function renderDistrict() {
     @media(max-height:450px) and (orientation:landscape){#nlc-film-tools{bottom:72px}}
   `;
   if(nlcEligible)document.head.append(nlcStyle);
-  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton;
+  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton;
+  // Build 004: private local audio, real frequency analysis, no network requests.
+  const nlcMusic={audio:null,context:null,analyser:null,bins:null,url:null,bass:0,mid:0,last:0,epoch:0,track:''};
+  let nlcMusicDialog=null,nlcMusicStatus=null,nlcMusicPlay=null,nlcMusicFile=null;
+  function nlcMusicMessage(message){if(nlcMusicStatus)nlcMusicStatus.textContent=message;}
+  function nlcMusicControls(){
+    if(nlcMusicPlay)nlcMusicPlay.textContent=nlcMusic.audio&&!nlcMusic.audio.paused?'Pause':'Play';
+    if(nlcMusicButton)nlcMusicButton.textContent=nlcMusic.audio&&!nlcMusic.audio.paused?'Music: On':'Music';
+  }
+  function nlcPauseMusic(){nlcMusic.epoch++;nlcMusic.audio?.pause();nlcMusicControls();}
+  function nlcClearTrack(){
+    nlcPauseMusic();
+    if(nlcMusic.audio){nlcMusic.audio.removeAttribute('src');nlcMusic.audio.load();}
+    if(nlcMusic.url)URL.revokeObjectURL(nlcMusic.url);
+    nlcMusic.url=null;nlcMusic.track='';nlcMusic.bass=0;nlcMusic.mid=0;nlcMusic.last=0;
+    if(nlcMusicFile)nlcMusicFile.value='';
+    if(nlcMusicPlay)nlcMusicPlay.disabled=true;
+    nlcMusicMessage('Choose an original or authorized local audio file.');
+  }
+  function mountNlcMusic(){
+    const audio=new Audio();audio.preload='metadata';audio.loop=true;audio.volume=.65;
+    nlcMusic.audio=audio;
+    const dialog=document.createElement('dialog');dialog.className='merchant-places nlc-radio-dialog';dialog.setAttribute('aria-label','NLC private music player');nlcMusicDialog=dialog;
+    function add(tag,label){const el=document.createElement(tag);el.textContent=label;dialog.append(el);return el;}
+    add('h2','NLC Sound');
+    add('p','Play your own original or authorized music while exploring. Audio stays on this device; no upload or public broadcast.');
+    nlcMusicStatus=add('p','Choose an original or authorized local audio file.');nlcMusicStatus.setAttribute('role','status');
+    const file=add('input','');file.type='file';file.accept='audio/*,.wav,.mp3,.m4a,.ogg,.flac';file.setAttribute('aria-label','Choose local music');nlcMusicFile=file;
+    file.onchange=()=>{
+      const chosen=file.files?.[0];if(!chosen)return;
+      if(chosen.size>150*1024*1024){file.value='';nlcMusicMessage('Choose a track under 150 MB.');return;}
+      nlcClearTrack();
+      nlcMusic.url=URL.createObjectURL(chosen);nlcMusic.track=chosen.name;
+      audio.src=nlcMusic.url;nlcMusicPlay.disabled=false;nlcMusicMessage('Ready: '+chosen.name);
+    };
+    const volume=add('input','');volume.type='range';volume.min='0';volume.max='1';volume.step='.05';volume.value='.65';volume.setAttribute('aria-label','Music volume');volume.oninput=()=>{audio.volume=Number(volume.value);};
+    const loop=add('button','Loop: On');loop.type='button';loop.setAttribute('aria-pressed','true');loop.onclick=()=>{audio.loop=!audio.loop;loop.textContent=audio.loop?'Loop: On':'Loop: Off';loop.setAttribute('aria-pressed',String(audio.loop));};
+    nlcMusicPlay=add('button','Play');nlcMusicPlay.type='button';nlcMusicPlay.disabled=true;
+    nlcMusicPlay.onclick=async()=>{
+      if(!nlcEnabled||!nlcMusic.url)return;
+      if(!audio.paused){nlcPauseMusic();nlcMusicMessage('Paused: '+nlcMusic.track);return;}
+      const epoch=++nlcMusic.epoch;
+      try{
+        if(!nlcMusic.context){
+          const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+          if(AudioContextClass){
+            const context=new AudioContextClass();nlcMusic.context=context;
+            const analyser=context.createAnalyser();analyser.fftSize=1024;analyser.smoothingTimeConstant=.86;
+            const source=context.createMediaElementSource(audio);
+            source.connect(analyser);analyser.connect(context.destination);
+            nlcMusic.analyser=analyser;nlcMusic.bins=new Uint8Array(analyser.frequencyBinCount);
+          }
+        }
+        // Both operations originate from this user gesture (including iOS).
+        const tasks=[audio.play()];if(nlcMusic.context)tasks.push(nlcMusic.context.resume());
+        await Promise.all(tasks);
+        if(epoch!==nlcMusic.epoch||!nlcEnabled)return;
+        nlcMusicMessage('Playing: '+nlcMusic.track+(nlcMusic.analyser?' · visual response enabled':' · analysis unavailable'));
+      }catch{
+        if(epoch!==nlcMusic.epoch)return;
+        nlcPauseMusic();nlcMusicMessage('Could not play this track. Try a supported MP3 or WAV.');
+      }finally{nlcMusicControls();}
+    };
+    const clear=add('button','Remove track');clear.type='button';clear.onclick=nlcClearTrack;
+    const close=add('button','Return to city');close.type='button';close.onclick=()=>dialog.close();
+    audio.addEventListener('play',nlcMusicControls);audio.addEventListener('pause',nlcMusicControls);audio.addEventListener('ended',nlcMusicControls);
+    audio.addEventListener('error',()=>{if(nlcMusic.url){nlcPauseMusic();nlcMusicMessage('Audio could not be decoded.');}});
+    document.body.append(dialog);
+    addEventListener('pagehide',nlcClearTrack);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)nlcPauseMusic();});
+  }
+  function nlcSampleMusic(now){
+    const state=nlcMusic;
+    const dt=Math.min(.1,Math.max(0,(now-(state.last||now))/1000));state.last=now;
+    let bass=0,mid=0;
+    if(nlcEnabled&&!nlcArtMotion.matches&&state.analyser&&state.audio&&!state.audio.paused&&!state.audio.muted&&state.context?.state==='running'){
+      state.analyser.getByteFrequencyData(state.bins);
+      const hz=state.context.sampleRate/state.analyser.fftSize;
+      const band=(lo,hi)=>{
+        const first=Math.max(1,Math.ceil(lo/hz)),end=Math.min(state.bins.length-1,Math.floor(hi/hz));let sum=0,count=0;
+        for(let i=first;i<=end;i++){sum+=state.bins[i];count++;}
+        return count?sum/(255*count)*state.audio.volume:0;
+      };
+      bass=band(40,240);mid=band(250,1800);
+    }
+    const blend=1-Math.exp(-dt*3.2);
+    state.bass+=(bass-state.bass)*blend;state.mid+=(mid-state.mid)*blend;
+    if(nlcArtMotion.matches){state.bass=0;state.mid=0;}
+  }
   // Build 002 — separate, non-interactive art scene group. No material or road edits.
   const nlcArtGroup=new THREE.Group();
   nlcArtGroup.name='NLC Acid Lofi art layer';
@@ -370,9 +458,12 @@ function renderDistrict() {
     nlcArtGroup.visible=nlcEnabled&&nlcArtwork;
     if(!nlcArtGroup.visible)return;
     const t=nlcArtMotion.matches?0:now/1000;
+    const bass=nlcMusic.bass,mid=nlcMusic.mid;
     for(const {mesh,p,phase} of nlcDrifters){
-      mesh.position.y=p[1]+Math.sin(t*.23+phase)*.5;
+      mesh.position.y=p[1]+Math.sin(t*.23+phase)*.5+bass*.55;
       mesh.rotation.y=.2+t*.085+phase;
+      mesh.scale.setScalar(1+bass*.22);
+      mesh.material.opacity=.64+mid*.14;
     }
   }
   function syncNlcMode(){
@@ -382,6 +473,8 @@ function renderDistrict() {
     nlcUpdateArt(performance.now());
     nlcRoot.classList.toggle('nlc-filming',nlcEnabled&&nlcCapture);
     if(nlcModeButton){
+      nlcMusicButton.hidden=!nlcEnabled;
+      if(!nlcEnabled)nlcPauseMusic();
       nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
       nlcModeButton.setAttribute('aria-pressed',String(nlcEnabled));
       nlcGradeButton.textContent=nlcGrade==='dream'?'Dream':'Acid Lofi';
@@ -407,6 +500,8 @@ function renderDistrict() {
     nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();});
     nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
     nlcArtButton=makeButton('nlc-film-art',()=>{nlcArtwork=!nlcArtwork;syncNlcMode();});
+    mountNlcMusic();
+    nlcMusicButton=makeButton('nlc-film-music',()=>nlcMusicDialog.showModal());nlcMusicControls();
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
     document.body.append(tools);
@@ -425,7 +520,7 @@ function renderDistrict() {
     const violet=new THREE.Color('#9966dd'),indigo=new THREE.Color('#573285'),orange=new THREE.Color('#ffc16b'),sky=new THREE.Color('#34234e'),haze=new THREE.Color('#5b3b76');
     renderer.render=(renderScene,renderCamera)=>{
       if(!nlcEnabled||renderScene!==scene)return renderOriginal(renderScene,renderCamera);
-      nlcUpdateArt(performance.now());
+      const now=performance.now();nlcSampleMusic(now);nlcUpdateArt(now);
       const dream=nlcGrade==='dream',a=ambient.intensity,s=sun.intensity;
       originals.ambient.copy(ambient.color);originals.ground.copy(ambient.groundColor);originals.sun.copy(sun.color);
       const background=scene.background?.isColor?scene.background:null;
@@ -434,7 +529,9 @@ function renderDistrict() {
       if(fog)originals.fog.copy(fog);
       ambient.color.lerp(violet,dream?.68:.48);
       ambient.groundColor.lerp(indigo,dream?.78:.55);
-      ambient.intensity=a*(dream?.57:.72);
+      // Small, smoothed response to the actual track. Never flash or alter camera movement.
+      ambient.intensity=a*(dream?.57:.72)*(1+nlcMusic.bass*.12);
+      ambient.color.lerp(orange,nlcMusic.mid*.09);
       sun.color.lerp(orange,dream?.55:.36);
       sun.intensity=s*(dream?.46:.65);
       if(background)background.lerp(sky,dream?.75:.53);
