@@ -244,6 +244,61 @@ function renderDistrict() {
   nlcArtGroup.name='NLC Acid Lofi art layer';
   const nlcArtMotion=matchMedia('(prefers-reduced-motion: reduce)');
   const nlcDrifters=[];
+  // Build 003: stylized surface palette and weather, applied only for a render.
+  const nlcSurfaces=[],nlcRainPaint=[];
+  const nlcInk={
+    violet:new THREE.Color('#6642a5'), rose:new THREE.Color('#be497f'),
+    ochre:new THREE.Color('#e6a05b'), mint:new THREE.Color('#45b6a0'),
+    leaf:new THREE.Color('#8c58b7'), road:new THREE.Color('#362545'),
+    blue:new THREE.Color('#5269a2'), rain:new THREE.Color('#e19bff')
+  };
+  if(nlcEligible&&!interior){
+    const seen=new Set(),rainSeen=new Set(),hsl={h:0,s:0,l:0};
+    scene.traverse(o=>{
+      if(!o.material)return;
+      for(const m of Array.isArray(o.material)?o.material:[o.material]){
+        if(!m?.color)continue;
+        // Reuse the real weather particles; the normal weather engine still decides visibility.
+        if((o.isLineSegments&&m.vertexColors&&m.transparent)||
+           (o.geometry?.type==='RingGeometry'&&m.transparent&&m.depthWrite===false)){
+          if(!rainSeen.has(m)){rainSeen.add(m);nlcRainPaint.push({m,original:new THREE.Color()});}
+          continue;
+        }
+        if(seen.has(m)||!m.isMeshStandardMaterial||m.transparent||m.opacity<1||
+          (m.emissiveIntensity>0&&m.emissive?.getHex()!==0))continue;
+        seen.add(m);m.color.getHSL(hsl);
+        const {h,s,l}=hsl;
+        const isRoad=roadMaterials.has(m);
+        const isLeaf=['IcosahedronGeometry','SphereGeometry'].includes(o.geometry?.type)&&h>.15&&h<.47&&s>.08;
+        // Retain readable markings, signs, traffic lights and almost-black hardware.
+        if(!isRoad&&!isLeaf&&(!m.map||l<.045||l>.86))continue;
+        const tint=isRoad?nlcInk.road:isLeaf?nlcInk.leaf:
+          s<.12?nlcInk.violet:h<.045||h>.86?nlcInk.rose:h<.18?nlcInk.ochre:
+          h<.48?nlcInk.mint:nlcInk.blue;
+        nlcSurfaces.push({m,tint,isRoad,isLeaf,original:new THREE.Color(),roughness:0});
+      }
+    });
+  }
+  function nlcApplyIllustration(dream,wet){
+    if(!nlcArtwork)return;
+    for(const p of nlcSurfaces){
+      p.original.copy(p.m.color);p.roughness=p.m.roughness;
+      p.m.color.lerp(p.tint,p.isRoad?(wet?.58:.42):p.isLeaf?.64:dream?.52:.34);
+      // Slight luminance banding for a printed illustration feel; retain real texture maps.
+      if(!p.isRoad){
+        const level=Math.max(.06,Math.max(p.m.color.r,p.m.color.g,p.m.color.b));
+        const stepped=Math.max(.06,Math.round(level*10)/10);
+        p.m.color.multiplyScalar(stepped/level);
+      }
+      if(p.isRoad&&wet)p.m.roughness=Math.min(p.roughness,.24);
+    }
+    for(const p of nlcRainPaint){p.original.copy(p.m.color);p.m.color.lerp(nlcInk.rain,dream?.88:.65);}
+  }
+  function nlcRestoreIllustration(){
+    if(!nlcArtwork)return;
+    for(const p of nlcSurfaces){p.m.color.copy(p.original);p.m.roughness=p.roughness;}
+    for(const p of nlcRainPaint)p.m.color.copy(p.original);
+  }
   const nlcRoofColors=[0x9c43ff,0xff459b,0x1bfd9c,0xff922b];
   if(nlcEligible&&!interior){
     scene.add(nlcArtGroup);
@@ -276,6 +331,27 @@ function renderDistrict() {
     for(const [i,p] of centers.entries()){
       const m=new THREE.MeshBasicMaterial({color:nlcRoofColors[i%4],wireframe:i%3!==0,transparent:true,opacity:.64,depthWrite:false,toneMapped:false});
       const mesh=new THREE.Mesh(shapes[i%3],m);mesh.position.set(...p);mesh.rotation.set(.3+i*.1,.2,0);nlcArtGroup.add(mesh);nlcDrifters.push({mesh,p,phase:i*.83});
+    }
+    // Low-cost original screen-printed cloud sprites; high enough to leave streets clear.
+    const cloudCanvas=document.createElement('canvas');cloudCanvas.width=512;cloudCanvas.height=192;
+    const cg=cloudCanvas.getContext('2d');
+    cg.clearRect(0,0,512,192);
+    cg.beginPath();cg.moveTo(25,126);
+    cg.bezierCurveTo(4,96,46,64,98,83);
+    cg.bezierCurveTo(109,24,193,21,226,65);
+    cg.bezierCurveTo(258,15,353,28,366,78);
+    cg.bezierCurveTo(450,48,494,81,481,126);
+    cg.bezierCurveTo(400,150,102,156,25,126);cg.closePath();
+    cg.save();cg.clip();
+    const cloudGradient=cg.createLinearGradient(0,35,0,150);
+    cloudGradient.addColorStop(0,'#ed78c1');cloudGradient.addColorStop(.55,'#8d50cc');cloudGradient.addColorStop(1,'#31214c');
+    cg.fillStyle=cloudGradient;cg.fillRect(0,0,512,192);
+    cg.fillStyle='#1c123d77';for(let y=44;y<158;y+=7)for(let x=12;x<504;x+=8){cg.beginPath();cg.arc(x+(y%2)*3,y,1.4,0,Math.PI*2);cg.fill();}
+    cg.restore();cg.strokeStyle='#f294d966';cg.lineWidth=2;cg.stroke();
+    const cloudTexture=new THREE.CanvasTexture(cloudCanvas);cloudTexture.colorSpace=THREE.SRGBColorSpace;
+    for(const [x,y,z,scale] of [[-30,23,-38,20],[26,25,-96,22],[-27,23,-151,19],[30,28,-211,25]]){
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTexture,transparent:true,opacity:.57,depthWrite:false,toneMapped:false}));
+      sprite.position.set(x,y,z);sprite.scale.set(scale,scale*.375,1);nlcArtGroup.add(sprite);
     }
     // Abstract halftone suns: camera-facing discs set at a safe distance above the city.
     const disc=document.createElement('canvas');disc.width=256;disc.height=256;
@@ -363,8 +439,11 @@ function renderDistrict() {
       sun.intensity=s*(dream?.46:.65);
       if(background)background.lerp(sky,dream?.75:.53);
       if(fog)fog.lerp(haze,dream?.60:.40);
+      const wet=weather?.isRaining()??false;
+      nlcApplyIllustration(dream,wet);
       try{return renderOriginal(renderScene,renderCamera);}
       finally{
+        nlcRestoreIllustration();
         ambient.color.copy(originals.ambient);ambient.groundColor.copy(originals.ground);sun.color.copy(originals.sun);
         ambient.intensity=a;sun.intensity=s;
         if(background)background.copy(originals.background);if(fog)fog.copy(originals.fog);
