@@ -7,7 +7,7 @@ import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {emptyInput} from '../../space/shared/gamepad-model.mjs';
 import {createWorldMap} from '../../world/gameplay/world-map.mjs';
-import {corridorRuntime,corridorMapLayer,groundRoadWidth} from './mlk-corridor-runtime.mjs';
+import {corridorRuntime,corridorMapLayer,groundRoadWidth,sidewalkPreview,walkEyeHeight} from './mlk-corridor-runtime.mjs';
 import {distanceToSegment} from './mlk-corridor-data.mjs';
 const $=id=>document.getElementById(id),status=$('corridor-status'),select=$('corridor-places');
 const neutral=()=>emptyInput();
@@ -22,6 +22,8 @@ try{
  const audit=continuityAudit(data.roads,world.network),auditSummary=document.createElement('p');auditSummary.id='corridor-gap-summary';
  auditSummary.textContent=audit.candidates.length+' nearby cross-component endpoint candidates within '+audit.candidateRadius+' m. Review only; no speculative connections. Distant or mid-segment gaps need separate review.';report.insertBefore(auditSummary,close);
  const grade=excludedGradeAudit(data.roads,world.network),gradeSummary=document.createElement('p');gradeSummary.id='corridor-grade-summary';gradeSummary.textContent=grade.excluded.length+' excluded MLK grade records · '+grade.possibleMultiGroupRecords.length+' records contact multiple ground groups. Elevation and access unverified.';report.insertBefore(gradeSummary,close);
+ const walkSummary=document.createElement('p');walkSummary.id='corridor-walk-summary';walkSummary.textContent=data.sidewalks.length+' source sidewalk records · '+(data.crosswalks?.length??0)+' source crosswalk line records on map. Sidewalk thickness illustrative; paint layout, curb ramps and accessibility unverified.';report.insertBefore(walkSummary,close);
+
 
  if(audit.candidates.length){const list=document.createElement('ol');list.id='corridor-gap-candidates';for(const c of audit.candidates.slice(0,5)){const li=document.createElement('li');li.textContent=c.meters.toFixed(2)+' m · road '+c.a.roadId+' / '+c.b.roadId+' · '+c.reason;list.append(li);}report.insertBefore(list,close);}
 
@@ -31,7 +33,7 @@ try{
  scene.add(new T.HemisphereLight('#fff5df','#8a9290',2.15));const sun=new T.DirectionalLight('#fff3d7',2.4);sun.position.set(25,35,10);scene.add(sun);
  const mats=new Map(),mat=(c)=>{if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.86}));return mats.get(c);};
  const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(600,600),ground=new T.Mesh(plane,mat('#777d6d'));ground.rotation.x=-Math.PI/2;ground.position.y=-.065;scene.add(ground);
- const visible=new Map(),maxRadius=180;let tileKey='',yaw=0,pitch=0,position=null,input=neutral(),pointer=null;
+ const visible=new Map(),maxRadius=180;let tileKey='',yaw=0,pitch=0,position=null,eyeHeight=NaN,input=neutral(),pointer=null;
  const keys=new Set(),reset=()=>{keys.clear();input=neutral();pointer=null;};
  function box(parent,x,y,z,w,h,d,color,angle=0){const m=new T.Mesh(cube,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;parent.add(m);return m;}
  function shapeOf(poly,anchor){const make=(ring,C)=>{const path=new C();ring.forEach(([x,z],i)=>i?path.lineTo(x-anchor[0],-(z-anchor[1])):path.moveTo(x-anchor[0],-(z-anchor[1])));return path;};const shape=make(poly[0],T.Shape);shape.holes=poly.slice(1).map(r=>make(r,T.Path));return shape;}
@@ -42,7 +44,7 @@ try{
  for(const bend of roadBends(r,width))shapeMesh(g,[joinRing(bend)],0,'#4a4e50',.031);
  return g;}
  function junctionGroup(j){const g=new T.Group();shapeMesh(g,[joinRing(j)],0,'#4a4e50',.033);return g;}
- function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,0,'#b9b6ac',.045);return g;}
+ function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,sidewalkPreview.top-sidewalkPreview.base,'#b9b6ac',sidewalkPreview.base);return g;}
  function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
  function pitchedRoof(g,roof,profile){
  const [a,b,c,d]=roof.corners,[r,s]=roof.ridge,base=roof.wallHeight+.055,top=roof.ridgeHeight+.055;
@@ -119,9 +121,9 @@ try{
  const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
  const sourceLink=document.createElement('a');sourceLink.id='corridor-place-source';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.hidden=true;sourceLink.textContent='Public source';document.querySelector('header').append(sourceLink);
  const button=document.createElement('button');button.id='corridor-map';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
- const map=createWorldMap({button,title:'NE MLK · source geography',credit:'City of Portland GIS · road widths and building detail illustrative',getStatus:()=> 'Source sidewalks · matched junctions · no verified pedestrian route guidance',onInput:reset,initialScale:.35});
+ const map=createWorldMap({button,title:'NE MLK · source geography',credit:'City of Portland GIS · road widths and building detail illustrative',getStatus:()=> 'Source sidewalks · crosswalk inventory lines · no verified pedestrian route guidance',onInput:reset,initialScale:.35});
  map.setLayer('corridor',corridorMapLayer(data));
- function go(m){if(!m?.spawn)return;position={...m.spawn};yaw=m.yaw??0;pitch=0;reset();tileKey='';updateScene();map.updatePose({...position,heading:yaw});select.value=m.id;status.textContent=m.label+' · '+m.status;}
+ function go(m){if(!m?.spawn)return;position={...m.spawn};eyeHeight=walkEyeHeight(NaN,world.surface(position.x,position.z),0);yaw=m.yaw??0;pitch=0;reset();tileKey='';updateScene();map.updatePose({...position,heading:yaw});select.value=m.id;status.textContent=m.label+' · '+m.status;}
  function nearbyPlace(){let best=null,distance=6;for(const m of destinations){const d=Math.hypot(m.spawn.x-position.x,m.spawn.z-position.z);if(d<distance){best=m;distance=d;}}return best;}
  function updatePlace(){const m=nearbyPlace();placeLink.hidden=!m||!cartPods[m.id];sourceLink.hidden=!m||!/^https:\/\//.test(m.source??'');if(m){if(sourceLink.hidden)sourceLink.removeAttribute('href');else sourceLink.href=m.source;if(cartPods[m.id]){placeLink.href='./mlk-cart-pod.html?pod='+encodeURIComponent(m.id);placeLink.textContent='Explore '+m.label+' (virtual layout)';}}}
  select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
@@ -137,10 +139,9 @@ try{
  let last=0;renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
  yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.4,-.8,.8);
  const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x,z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y,s=5.8*dt/Math.max(1,Math.hypot(x,z));
- if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();camera.position.set(position.x,1.75,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
- const surface=world.surface(position.x,position.z);let nearest=null,dist=Infinity;
+ if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · illustrative façades; private homes exterior only';
- updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
+ updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;canvas.dataset.eyeHeight=String(eyeHeight);map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
  });
 }catch(e){status.textContent='Geographic corridor unavailable — '+e.message+' · existing HQ1 remains available.';console.error(e);}
