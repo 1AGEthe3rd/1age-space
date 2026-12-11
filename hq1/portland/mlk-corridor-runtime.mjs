@@ -156,8 +156,9 @@ export function advanceAmbientActors(entries,dt,phase,player){
   const {route,key}=e,initial=e.state?.routeId===route.id?e.state:null;
   const time=initial?.time??0,offset=e.offset??0;
   const before=initial?.pose??ambientPose(route,time,offset);
-  const signalHold=route.kind==='vehicle'&&route.signalId!=null&&phase.vehicle!=='green'&&before.visible;
-  const candidate=ambientPose(route,time+(signalHold?0:step),offset);
+  const next=ambientPose(route,time+step,offset);
+  const signalHold=route.kind==='vehicle'&&route.signalId!=null&&phase.vehicle!=='green'&&(before.visible||next.visible);
+  const candidate=signalHold?before:next;
   occupied.delete(key);
   const separation=(kind)=>route.kind==='vehicle'||kind==='vehicle'?4:.9;
   const conflicts=p=>p.visible&&([...occupied.values()].some(o=>Math.hypot(o.pose.x-p.x,o.pose.z-p.z)<separation(o.kind))||(Number.isFinite(player?.x)&&Number.isFinite(player?.z)&&Math.hypot(player.x-p.x,player.z-p.z)<(route.kind==='vehicle'?3:1)));
