@@ -7,7 +7,7 @@ import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {emptyInput} from '../../space/shared/gamepad-model.mjs';
 import {createWorldMap} from '../../world/gameplay/world-map.mjs';
-import {corridorRuntime,corridorMapLayer,groundRoadWidth,sidewalkPreview,walkEyeHeight,simulatedSignalPhase,nearbyLightSites,corridorLighting,localActivityRoutes,ambientPose} from './mlk-corridor-runtime.mjs';
+import {corridorRuntime,corridorMapLayer,groundRoadWidth,sidewalkPreview,walkEyeHeight,simulatedSignalPhase,nearbyLightSites,corridorLighting,localActivityRoutes,advanceAmbientActors} from './mlk-corridor-runtime.mjs';
 import {distanceToSegment} from './mlk-corridor-data.mjs';
 const $=id=>document.getElementById(id),status=$('corridor-status'),select=$('corridor-places');
 const neutral=()=>emptyInput();
@@ -26,7 +26,7 @@ try{
  const infra=document.createElement('p');infra.id='corridor-infrastructure-summary';infra.textContent=(data.signals?.length??0)+' source signal locations · '+(data.ramps?.length??0)+' source curb ramp locations · '+world.wayfinding.length+' illustrative street-name sign positions. Zoom map for blue signals and green ramps. No verified signal timing or ramp grade.';report.insertBefore(infra,close);
  const demo=document.createElement('p');demo.id='corridor-signal-demo-summary';demo.textContent=world.signalSites.length+' animated signal displays · '+world.rampPreviews.length+' sidewalk ramp inventory markers. Simulated phases only, not live traffic control or verified ramp geometry.';report.insertBefore(demo,close);
  const lightSummary=document.createElement('p');lightSummary.id='corridor-streetlight-summary';lightSummary.textContent=(data.streetlights?.length??0)+' source streetlight records · '+world.streetlightSites.length+' fixture previews at clear sidewalk points. Day/night preview; fixture heights and light output illustrative.';report.insertBefore(lightSummary,close);
- const activitySummary=document.createElement('p');activitySummary.id='corridor-activity-summary';activitySummary.textContent=world.activity.pedestrian.length+' local sidewalk movement segments · '+world.activity.vehicle.length+' local street movement segments. Ambient simulation only; no real traffic, business schedules or linked route network.';report.insertBefore(activitySummary,close);
+ const activitySummary=document.createElement('p');activitySummary.id='corridor-activity-summary';activitySummary.textContent=world.activity.pedestrian.length+' local sidewalk movement segments · '+world.activity.vehicle.length+' local street movement segments. Ambient simulation: nearby signal-associated vehicles pause during non-green phases; actor spacing only. No real traffic, business schedules or linked route network.';report.insertBefore(activitySummary,close);
 
  const markingSummary=document.createElement('p');markingSummary.id='corridor-marking-summary';markingSummary.textContent=world.crossingPreviews.length+' source records with modeled street marking previews. Line position from municipal inventory; width illustrative; grade, paint pattern and access unverified.';report.insertBefore(markingSummary,close);
 
@@ -75,16 +75,21 @@ try{
  function vehicleActor(i){const g=new T.Group(),color=['#5b748a','#d2d3cc','#49514e'][i%3];box(g,0,.57,0,1.72,.62,3.6,color);box(g,0,1.05,-.1,1.48,.48,1.95,'#344b5a');for(const x of [-.88,.88])for(const z of [-1.16,1.16])box(g,x,.31,z,.24,.49,.58,'#252a2b');for(const x of [-.61,.61]){box(g,x,.58,1.81,.32,.12,.04,'#fff2cd');box(g,x,.58,-1.81,.32,.12,.04,'#af3636');}scene.add(g);g.visible=false;return g;}
  const pedestrianPool=Array.from({length:6},(_,i)=>pedestrianActor(i)),vehiclePool=Array.from({length:4},(_,i)=>vehicleActor(i));
  let activityTile='',localPedestrians=[],localVehicles=[];
- function updateActivity(now){
+ const actorStates=new Map();
+ function updateActivity(now,dt,phase){
  const tile=Math.floor(position.x/30)+':'+Math.floor(position.z/30);
  if(tile!==activityTile){activityTile=tile;localPedestrians=localActivityRoutes(world.pedestrianIndex.near(position.x,position.z,75),position,{limit:6});localVehicles=localActivityRoutes(world.vehicleIndex.near(position.x,position.z,75),position,{limit:4});}
- const night=lighting.mode==='night';let pCount=0,vCount=0,first='';
- for(const [pool,routes,limit] of [[pedestrianPool,localPedestrians,night?2:6],[vehiclePool,localVehicles,night?2:4]])pool.forEach((g,i)=>{
- const r=routes[i];if(!r||i>=limit){g.visible=false;return;}const p=ambientPose(r,now/1000,i*.17);g.visible=p.visible;
- g.position.set(p.x,r.kind==='pedestrian'?sidewalkPreview.top:.03,p.z);g.rotation.y=p.yaw;
- if(g.userData.legs){g.userData.legs.forEach((leg,j)=>{leg.rotation.x=Math.sin(now*.008+j*Math.PI)*.35;});if(g.visible){pCount++;if(!first)first=p.x.toFixed(3)+','+p.z.toFixed(3);}}else if(g.visible)vCount++;
+ const night=lighting.mode==='night',entries=[],actors=new Map();let pCount=0,vCount=0,first='',held=0;
+ for(const [pool,routes,limit,prefix] of [[pedestrianPool,localPedestrians,night?2:6,'p'],[vehiclePool,localVehicles,night?2:4,'v']])pool.forEach((g,i)=>{
+ const r=routes[i],key=prefix+i;if(!r||i>=limit){g.visible=false;actorStates.delete(key);return;}
+ const previous=actorStates.get(key);entries.push({key,route:r,offset:i*.17,state:previous?.routeId===r.id?previous:null});actors.set(key,g);
  });
- canvas.dataset.ambientPedestrians=String(pCount);canvas.dataset.ambientVehicles=String(vCount);canvas.dataset.ambientPedestrianPose=first;canvas.dataset.ambientVehicleRoutes=String(localVehicles.length);
+ for(const result of advanceAmbientActors(entries,dt,phase,position)){const {key,state,pose:p}=result,g=actors.get(key),r=entries.find(e=>e.key===key).route;actorStates.set(key,state);g.visible=p.visible;
+ g.position.set(p.x,r.kind==='pedestrian'?sidewalkPreview.top:.03,p.z);g.rotation.y=p.yaw;
+ if(result.held&&p.visible)held++;
+ if(g.userData.legs){g.userData.legs.forEach((leg,j)=>{leg.rotation.x=result.held?0:Math.sin(now*.008+j*Math.PI)*.35;});if(g.visible){pCount++;if(!first)first=p.x.toFixed(3)+','+p.z.toFixed(3);}}else if(g.visible)vCount++;
+ }
+ canvas.dataset.ambientPedestrians=String(pCount);canvas.dataset.ambientVehicles=String(vCount);canvas.dataset.ambientPedestrianPose=first;canvas.dataset.ambientVehicleRoutes=String(localVehicles.length);canvas.dataset.ambientHeld=String(held);canvas.dataset.ambientSignalRoutes=String(localVehicles.filter(r=>r.signalId!=null).length);
  }
  function pitchedRoof(g,roof,profile){
  const [a,b,c,d]=roof.corners,[r,s]=roof.ridge,base=roof.wallHeight+.055,top=roof.ridgeHeight+.055;
@@ -193,7 +198,7 @@ try{
  let last=0;renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
  yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.4,-.8,.8);
  const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x,z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y,s=5.8*dt/Math.max(1,Math.hypot(x,z));
- if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();updateActivity(now);const activeLights=lighting.mode==='night'?nearbyLightSites(world.streetlightIndex.near(position.x,position.z,45),position):[];localLights.forEach((light,i)=>{const r=activeLights[i];light.intensity=r?lighting.local:0;if(r)light.position.set(r.point[0],6.85,r.point[1]);});canvas.dataset.activeStreetlights=String(activeLights.length);const phase=simulatedSignalPhase(now/1000);for(const g of visible.values()){const s=g.userData.signal;if(!s)continue;for(const [key,mesh] of Object.entries(s.lamps))mesh.visible=key===phase.vehicle;s.walk.visible=phase.pedestrian==='walk';s.wait.visible=!s.walk.visible;}canvas.dataset.simVehicle=phase.vehicle;canvas.dataset.simPedestrian=phase.pedestrian;const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
+ if(!report.open)position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();const activeLights=lighting.mode==='night'?nearbyLightSites(world.streetlightIndex.near(position.x,position.z,45),position):[];localLights.forEach((light,i)=>{const r=activeLights[i];light.intensity=r?lighting.local:0;if(r)light.position.set(r.point[0],6.85,r.point[1]);});canvas.dataset.activeStreetlights=String(activeLights.length);const phase=simulatedSignalPhase(now/1000);updateActivity(now,dt,phase);for(const g of visible.values()){const s=g.userData.signal;if(!s)continue;for(const [key,mesh] of Object.entries(s.lamps))mesh.visible=key===phase.vehicle;s.walk.visible=phase.pedestrian==='walk';s.wait.visible=!s.walk.visible;}canvas.dataset.simVehicle=phase.vehicle;canvas.dataset.simPedestrian=phase.pedestrian;const surface=world.surface(position.x,position.z);eyeHeight=walkEyeHeight(eyeHeight,surface,dt);camera.position.set(position.x,eyeHeight,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · illustrative façades; private homes exterior only';
  updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;canvas.dataset.eyeHeight=String(eyeHeight);map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
