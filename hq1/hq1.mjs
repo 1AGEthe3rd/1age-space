@@ -228,6 +228,11 @@ function renderDistrict() {
     body.nlc-acid.nlc-art #district::after{background:radial-gradient(ellipse at 50% 44%,transparent 38%,#45127d38 78%,#130322a0 100%),repeating-linear-gradient(0deg,transparent 0 3px,#0a03230d 3px 4px)}
     #nlc-film-tools{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 146px);display:flex;gap:5px;flex-wrap:wrap;max-width:min(94vw,330px);justify-content:flex-end}
     #nlc-film-tools button{min-height:39px;padding:6px 11px;border:1px solid #8b3cff;border-radius:19px;background:#100719ee;color:#ffb1df;font:600 12px system-ui;touch-action:manipulation}
+    #nlc-film-tools:not(.expanded) button:not(#nlc-film-menu):not(#nlc-film-avatar){display:none}
+    body.nlc-filming #nlc-film-tools #nlc-film-capture{display:block!important}
+    body.nlc-acid:not(.nlc-hud-open) header,body.nlc-acid:not(.nlc-hud-open) footer,body.nlc-acid:not(.nlc-hud-open) #guidance{visibility:hidden}
+    body.nlc-acid #oneage-controller .oneage-stick{width:clamp(76px,22vw,105px);height:clamp(76px,22vw,105px)}
+    body.nlc-acid #nlc-film-tools{bottom:auto;top:max(8px,env(safe-area-inset-top));right:8px;max-width:85vw}
     #nlc-film-tools button[aria-pressed=true]{border-color:#1bfd9c;color:#1bfd9c}
     body.nlc-filming{background:#000}
     body.nlc-scenic #oneage-controller,body.nlc-scenic .drive-panel,body.nlc-scenic footer{visibility:hidden!important}
@@ -243,7 +248,7 @@ function renderDistrict() {
   let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton,nlcCameraButton,nlcAvatarButton;
   // Build 006: optional original NLC mascot, entirely procedural geometry.
   // Prototype interpretation, not an imported or finalized character model.
-  let nlcAvatarSelected=search.get('nlcAvatar')==='1';
+  let nlcAvatarSelected=search.get('nlcAvatar')!=='off';
   let nlcActor=null;
   function createNlcActor(){
     const root=new THREE.Group();root.name='NorthLeftChef mascot';root.visible=false;scene.add(root);
@@ -636,7 +641,7 @@ function renderDistrict() {
       nlcMusicButton.hidden=!nlcEnabled;
       nlcCameraButton.hidden=!nlcEnabled;
       nlcAvatarButton.hidden=!nlcEnabled;
-      nlcAvatarButton.textContent=nlcAvatarSelected?'Avatar: NLC':'Avatar';
+      nlcAvatarButton.textContent=nlcAvatarSelected?'3P':'1P';
       nlcAvatarButton.setAttribute('aria-pressed',String(nlcAvatarSelected));
       if(!nlcEnabled){nlcPauseMusic();nlcResetCamera();nlcActor?.hide();walkingRenderCamera=camera;}
       nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
@@ -661,15 +666,16 @@ function renderDistrict() {
   if(nlcEligible&&!preview&&!interior){
     const tools=document.createElement('div');tools.id='nlc-film-tools';tools.setAttribute('aria-label','NorthLeftChef filming tools');
     const makeButton=(id,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.addEventListener('click',action);tools.append(b);return b;};
+    const menu=makeButton('nlc-film-menu',()=>{const open=tools.classList.toggle('expanded');nlcRoot.classList.toggle('nlc-hud-open',open);menu.setAttribute('aria-expanded',String(open));});menu.textContent='NLC';menu.setAttribute('aria-label','NorthLeftChef options');menu.setAttribute('aria-expanded','false');
     nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();resize();});
     nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
     nlcArtButton=makeButton('nlc-film-art',()=>{nlcArtwork=!nlcArtwork;syncNlcMode();});
     mountNlcMusic();
     nlcMusicButton=makeButton('nlc-film-music',()=>nlcMusicDialog.showModal());nlcMusicControls();
     mountNlcCamera();
-    nlcCameraButton=makeButton('nlc-film-camera',()=>nlcFilmDialog.showModal());
+    nlcCameraButton=makeButton('nlc-film-camera',()=>nlcFilmDialog.showModal());nlcCameraButton.textContent='Camera';
     nlcAvatarButton=makeButton('nlc-film-avatar',nlcToggleAvatar);
-    nlcAvatarButton.title='Switch to or from the NorthLeftChef mascot';
+    nlcAvatarButton.title='Switch between third-person and first-person view';
     if(nlcAvatarSelected)nlcEnsureActor();
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
