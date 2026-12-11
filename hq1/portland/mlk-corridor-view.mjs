@@ -36,9 +36,9 @@ try{
  mesh([A,B,S,A,S,R,D,R,S,D,S,C],profile.roof);mesh([A,R,D,B,C,S],profile.color);
  }
  function homeFacade(g,poly,h,profile){
- const faces=facadeFaces(poly,world.roadIndex),front=faces[0];
+ const detail=new T.Group();const faces=facadeFaces(poly,world.roadIndex),front=faces[0];
  for(const f of faces){
- const trim=(a,y,depth,w,height,d,color)=>box(g,f.x+Math.cos(f.angle)*a+f.nx*depth,y,f.z-Math.sin(f.angle)*a+f.nz*depth,w,height,d,color,f.angle);
+ const trim=(a,y,depth,w,height,d,color)=>box(detail,f.x+Math.cos(f.angle)*a+f.nx*depth,y,f.z-Math.sin(f.angle)*a+f.nz*depth,w,height,d,color,f.angle);
  const count=Math.min(5,Math.max(1,Math.floor(f.len/2.4))),levels=Math.min(profile.stories,Math.max(1,Math.floor(h/2.35)));
  const frontDoor=f===front&&Number.isFinite(f.dist)&&f.len>=3&&h>=2.65;
  trim(0,.24,.035,f.len-.10,.38,.075,'#858782');
@@ -56,9 +56,12 @@ try{
  // Fine horizontal siding bands on the front wall only, avoiding window and doorway overlays.
  if(profile.style==='siding'&&f===front){for(let y=.55;y<h-.18;y+=.42){if(y>1&&y<2.3)continue;trim(0,y,.02,f.len-.16,.026,.035,'#8e9389');}}
  }
+ // Batch repeating exterior trim by shared material to limit mobile draw calls.
+ const batches=new Map();for(const mesh of detail.children){if(!batches.has(mesh.material))batches.set(mesh.material,[]);batches.get(mesh.material).push(mesh);}
+ for(const [material,meshes] of batches){const batch=new T.InstancedMesh(cube,material,meshes.length);meshes.forEach((mesh,i)=>{mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix);});batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();g.add(batch);}
  }
  function buildingGroup(b){const g=new T.Group(),commercial=b.businesses.length>0||/commercial|retail|office/i.test(b.use??''),h=b.height??Math.min(14,Math.max(3.6,(b.stories??(commercial?1:2))*3.1));
- const home=residentialProfile(b);const colors=commercial?['#9a7962','#b4a795','#9b9186','#9f6857']:['#a5aaa0','#b6a394','#9aacae','#9d9a84'];const profile=commercialProfile(b.businesses[0]?.category??b.use),color=commercial&&b.businesses.length?profile.base:colors[Math.abs(b.id)%colors.length];
+ const home=residentialProfile(b);g.userData.residential=!!home;const colors=commercial?['#9a7962','#b4a795','#9b9186','#9f6857']:['#a5aaa0','#b6a394','#9aacae','#9d9a84'];const profile=commercialProfile(b.businesses[0]?.category??b.use),color=commercial&&b.businesses.length?profile.base:colors[Math.abs(b.id)%colors.length];
  for(const p of b.polygons){if(home){const roof=roofPlan(p,h,home),wall=roof?.wallHeight??h;shapeMesh(g,p,wall,home.color,.055);if(roof)pitchedRoof(g,roof,home);else shapeMesh(g,p,0,home.roof,h+.06);homeFacade(g,p,wall,home);continue;}shapeMesh(g,p,h,color,.055);shapeMesh(g,p,0,'#626a68',h+.06);
  const ring=p[0],center=ring.slice(0,-1).reduce((a,v)=>[a[0]+v[0]/(ring.length-1),a[1]+v[1]/(ring.length-1)],[0,0]);
  let face=null;
@@ -88,9 +91,9 @@ try{
  }
  return g;}
  function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['s',world.walkIndex,sidewalkGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
- for(const [id,g] of visible)if(!desired.has(id)){scene.remove(g);g.traverse(m=>{if(m.isMesh&&m.geometry!==cube)m.geometry.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose();}});visible.delete(id);}
+ for(const [id,g] of visible)if(!desired.has(id)){scene.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh&&m.geometry!==cube)m.geometry.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose();}});visible.delete(id);}
  for(const [id,{r,build}] of desired)if(!visible.has(id)){const g=build(r);visible.set(id,g);scene.add(g);}
- ground.position.x=position.x;ground.position.z=position.z;
+ ground.position.x=position.x;ground.position.z=position.z;renderer.domElement.dataset.residentialVisible=String([...visible.values()].filter(g=>g.userData.residential).length);
  }
  const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
