@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
-import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews} from '../hq1/portland/mlk-corridor-runtime.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting} from '../hq1/portland/mlk-corridor-runtime.mjs';
 const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
 const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
 test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
@@ -73,4 +73,20 @@ test('ramp markers require exact inventory point on clear source sidewalk',()=>{
  assert.deepEqual(w.rampPreviews.map(r=>r.id),[1]);assert.deepEqual(w.rampPreviews[0].point,[7,0]);
  assert.equal(w.signalSites.length,1);assert.equal(w.surface(7,0),'source sidewalk');
  assert.deepEqual(rampInventoryPreviews(records,()=> 'source sidewalk',()=>false),[]);
+});
+
+test('streetlight previews preserve exact clear sidewalk inventory points',()=>{
+ const records=[{id:1,point:[7,0]},{id:2,point:[0,0]},{id:3,point:[15,0]},{id:4,point:[NaN,0]}];
+ const w=corridorRuntime({...bundle,streetlights:records});
+ assert.deepEqual(w.streetlightSites.map(r=>r.id),[1]);assert.deepEqual(w.streetlightSites[0].point,[7,0]);assert.equal(w.streetlightIndex.near(7,0).length,1);
+ assert.deepEqual(streetlightPreviewSites(records,()=> 'source sidewalk',()=>false),[]);
+});
+test('night lighting pool is bounded by distance and capacity',()=>{
+ const sites=Array.from({length:8},(_,i)=>({id:i,point:[i*10,0]}));
+ assert.deepEqual(nearbyLightSites(sites,{x:0,z:0}).map(r=>r.id),[0,1,2,3]);
+ assert.deepEqual(nearbyLightSites(sites,{x:0,z:0},{radius:15}).map(r=>r.id),[0,1]);
+ assert.deepEqual(nearbyLightSites(sites,{x:NaN,z:0}),[]);
+ assert.equal(corridorLighting('day').local,0);assert.equal(corridorLighting('night').mode,'night');
+ assert.ok(corridorLighting('night').local>0&&corridorLighting('night').sun<corridorLighting('day').sun);
+ assert.equal(corridorLighting('invalid').mode,'day');
 });
