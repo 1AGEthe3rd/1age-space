@@ -5,7 +5,7 @@ import {sourceHeight} from './residential-geography.mjs';
 import {PORTLAND_GIS_SOURCES} from '../roads/portland/source-registry.mjs';
 export const origin=Object.freeze([-122.66,45.55]), seedEnvelope=Object.freeze([-122.69,45.51,-122.63,45.61]);
 const o=lonLatToUtm10N(...origin), finite=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
-export const project=p=>{if(!finite(p)||p[0]<-123||p[0]>-122||p[1]<45||p[1]>46)throw Error('Invalid Portland coordinates');const v=lonLatToUtm10N(...p);return [Math.round((v.x-o.x)*100)/100,Math.round(-(v.y-o.y)*100)/100];};
+export const project=p=>{if(!finite(p)||p[0]<-123||p[0]>-122||p[1]<45||p[1]>46)throw Error('Invalid Portland coordinates');const v=lonLatToUtm10N(...p);return [Math.round((v.x-o.x)*100)/100||0,Math.round(-(v.y-o.y)*100)/100||0];};
 const clean=v=>String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 export function isMlk(p){const n=clean(p.STREETNAME??p.FULL_NAME);return clean(p.PREFIX)==='NE'&&(n.includes('MARTINLUTHERKING')||n==='MLK')&&['BLVD','BOULEVARD',''].includes(clean(p.FTYPE));}
 const sources=Object.freeze({roads:PORTLAND_GIS_SOURCES.centerlines.queryUrl,surfaces:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/140/query',sidewalks:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/145/query',buildings:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48/query'});
