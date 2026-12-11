@@ -19,6 +19,12 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  for(const place of ['atelier-yaffe','natural-grocers','park-the-carts']){
   if(await select.locator('option[value="'+place+'"]').count()){await select.selectOption(place);await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk');await page.screenshot({path:join(out,spec.name+'-'+place+'.png')});}
  }
+ // Residential review arrivals are derived from nearby source sidewalk polygons, never a private interior.
+ const residential=select.locator('option[value^="residential-review-"]');assert.ok(await residential.count()>0,'public residential review stop required');
+ await select.selectOption('residential-review-1');await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk'&&+document.querySelector('#district canvas')?.dataset.residentialVisible>0);
+ await page.screenshot({path:join(out,spec.name+'-residential-frontage.png')});
+ assert.match(await page.locator('#guidance').innerText(),/private homes exterior only/);
+ if(await residential.count()>1){await select.selectOption('residential-review-2');await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk'&&+document.querySelector('#district canvas')?.dataset.residentialVisible>0);await page.screenshot({path:join(out,spec.name+'-residential-neighborhood.png')});}
  for(const pod of ['kees-loaded','park-the-carts']){
   await select.selectOption(pod);await page.waitForFunction(id=>document.querySelector('#corridor-place-detail')?.getAttribute('href')?.endsWith('pod='+id),pod);
   const link=page.locator('#corridor-place-detail');await link.waitFor({state:'visible'});await page.screenshot({path:join(out,spec.name+'-'+pod+'-address.png')});
@@ -35,6 +41,6 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  }
  await page.getByRole('link',{name:'Return to NNB neighborhood'}).click();await page.locator('#venue-entry').waitFor({state:'visible',timeout:45000});
  assert.match(await page.locator('#venue-entry').getAttribute('href'),/venue=hq1-nnb-gym/);assert.deepEqual(errors,[]);
- console.log(spec.name+': actual corridor walk, map, both food-cart pod layouts, public reference panels and existing NNB return passed');
+ console.log(spec.name+': actual corridor walk, map, residential public-sidewalk views, both food-cart pod layouts, public reference panels and existing NNB return passed');
  }finally{await ctx.close();}
 }}finally{await browser.close();}
