@@ -13,7 +13,10 @@ try{for(const spec of [{name:'desktop',width:1280,height:720,touch:false,motion:
   await page.goto(url,{waitUntil:'domcontentloaded'});const canvas=page.locator('#district canvas'),entry=page.locator('#venue-entry');await canvas.waitFor({state:'visible'});await wait(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
   const key=door==='cafe'?'nlcCafeDoor':'nlcStudioDoor',other=door==='cafe'?'nlcStudioDoor':'nlcCafeDoor';
   // Existing return pose faces the street (+Z); walk backwards toward the storefront.
-  await page.keyboard.down('s');try{await entry.waitFor({state:'visible',timeout:45000});await wait(()=>+document.querySelector('#district canvas').dataset.walkZ<-93);}finally{await page.keyboard.up('s');}
+  let release;
+  if(spec.touch){const session=await ctx.newCDPSession(page),b=await page.getByRole('button',{name:'Left movement joystick'}).boundingBox();if(!b)throw Error('Movement joystick unavailable');await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height*.91}]});release=async()=>{await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();};}
+  else{await page.keyboard.down('s');release=()=>page.keyboard.up('s');}
+  try{await entry.waitFor({state:'visible',timeout:45000});await wait(()=>+document.querySelector('#district canvas').dataset.walkZ<-93);}finally{await release();}
   await wait(k=>document.querySelector('#district canvas').dataset[k]==='closed',key);assert.match(await entry.innerText(),/Open NorthLeftChef/);
   // Face the entrance for actual visual evidence.
   const box=await canvas.boundingBox();const total=Math.round(Math.PI/.004),chunk=Math.floor(spec.width*.65);
