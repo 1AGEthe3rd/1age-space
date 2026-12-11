@@ -167,7 +167,7 @@ try{
     await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='open');
     await shot('doorway-open');
     await doorCanvas.focus();await page.keyboard.down('w');
-    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<-1.1,{},{timeout:15000});}finally{await page.keyboard.up('w');}
+    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<-1.8,{},{timeout:15000});}finally{await page.keyboard.up('w');}
     await shot('doorway-inside');
     await page.getByRole('button',{name:'Close door',exact:true}).click();
     await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='closed');
