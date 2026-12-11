@@ -120,8 +120,8 @@ test('simulated signal holds preserve local clocks and resume without a jump',()
  assert.equal(held.reason,'simulated signal');assert.equal(held.state.time,1);assert.deepEqual(held.pose,initial.pose);
  const [go]=advanceAmbientActors([{key,route,state:held.state}],.1,{vehicle:'green'});
  assert.ok(go.pose.z>held.pose.z&&go.pose.z-held.pose.z<.41);assert.equal(go.state.time,1.1);
- const [hidden]=advanceAmbientActors([{key,route,state:{routeId:route.id,time:.2,pose:ambientPose(route,.2)}}],.1,{vehicle:'amber'});
- assert.equal(hidden.pose.visible,false);assert.equal(hidden.state.time,.2);
+ const [hidden]=advanceAmbientActors([{key,route,state:{routeId:route.id,time:.15,pose:ambientPose(route,.15)}}],.1,{vehicle:'amber'});
+ assert.equal(hidden.pose.visible,false);assert.equal(hidden.state.time,.15);
 });
 test('ambient actors yield to player and do not materialize into occupied space',()=>{
  const route={id:'p',kind:'pedestrian',a:[0,0],b:[0,20],length:20};
