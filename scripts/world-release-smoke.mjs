@@ -151,5 +151,28 @@ try{
     await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
     await shot('staircase-return');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Test animated doorway'}).click();
+    await page.getByRole('heading',{name:'1AGE Doorway Lab'}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    const doorCanvas=page.locator('#district canvas');
+    await doorCanvas.focus();await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<.7,{},{timeout:15000});}finally{await page.keyboard.up('w');}
+    assert.equal(await doorCanvas.getAttribute('data-door-state'),'closed');
+    assert.ok(Number(await doorCanvas.getAttribute('data-door-player-z'))>=0);
+    await shot('doorway-closed');
+    await page.getByRole('button',{name:'Open door',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='open');
+    await shot('doorway-open');
+    await doorCanvas.focus();await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<-1.1,{},{timeout:15000});}finally{await page.keyboard.up('w');}
+    await shot('doorway-inside');
+    await page.getByRole('button',{name:'Close door',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='closed');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
   });
 }finally{await browser.close();}

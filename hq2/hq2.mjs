@@ -95,7 +95,7 @@ function loadTile(key) {
   const local=downtownTile(key)||mallTile(key);
   const task=(local?Promise.resolve(local):json(`geography/${key}.json`)).then(data=>{
     const isArena=key===arenaExterior.tile;
-    const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true);
+    const tile=makeTile(isArena?arenaExteriorTile(data):data,designs,true,key);
     if(isArena){tile.group.add(createArenaExterior(THREE));tile.blockers.push(arenaExteriorBlocks);}
     if(data.previewGround){const {left,right,top,bottom}=data.previewGround;const base=new THREE.Mesh(new THREE.PlaneGeometry(right-left,bottom-top),new THREE.MeshLambertMaterial({color:'#787a76'}));base.rotation.x=-Math.PI/2;base.position.set((left+right)/2,-.012,(top+bottom)/2);tile.group.add(base);}
     if(mallTiles.includes(key))tile.blockers.push(mallTreeBlocks,monumentBlocks,lincolnBlocks,poolBlocks);
@@ -153,17 +153,18 @@ function collisionTiles(x,z) {
   }
   return these;
 }
-function surface(x,z) {
+function surface(x,z,walking=false) {
   if(indoor) return typeof indoor.surfaceHeight==='function'?indoor.surfaceHeight(x,z):indoor.clear(x,z)?0:null;
   const withinDistrict=geography.districtBounds.some(([left,top,right,bottom])=>
     x>=left+.5&&x<=right-.5&&z>=top+.5&&z<=bottom-.5);
   if(!withinDistrict) return null;
   const nearbyTiles=collisionTiles(x,z);
   if(!nearbyTiles) return null;
-  let blocked=false, river=false, deck=0, onFootpath=false;
+  let blocked=false, river=false, deck=0, onFootpath=false,pedestrianHeight=0;
   for(const tile of nearbyTiles) {
     if(tile.blockers.some(test=>test(x,z))) blocked=true;
     if(tile.water.some(test=>test(x,z))) river=true;
+    if(walking)pedestrianHeight=Math.max(pedestrianHeight,tile.pedestrian?.height(x,z)||0);
     for(const [a,b,width,height,kind] of tile.decks) {
       if (segmentDistance(x,z,a,b)>width) continue;
       if (kind==='footway'||kind==='cycleway'||kind==='path') onFootpath=true;
@@ -171,7 +172,7 @@ function surface(x,z) {
     }
   }
   if(blocked||(river&&!onFootpath)) return null;
-  return deck;
+  return Math.max(deck,walking?pedestrianHeight:0);
 }
 function citySegments(x,z){return (collisionTiles(x,z)||[]).flatMap(tile=>tile.driveSegments||[]);}
 function flatRoad(x,z){return surface(x,z)===0;}
@@ -634,16 +635,19 @@ function frame(now) {
     const pz=camera.position.z+(-Math.sin(yaw)*x+Math.cos(yaw)*z)*factor;
     if(surface(px,camera.position.z)!==null&&(indoor||!driver||driver.clearWalk(px,camera.position.z))) camera.position.x=px;
     if(surface(camera.position.x,pz)!==null&&(indoor||!driver||driver.clearWalk(camera.position.x,pz))) camera.position.z=pz;
-    const floor=surface(camera.position.x,camera.position.z)||0;
+    const floor=surface(camera.position.x,camera.position.z,true)||0;
+    if(!indoor){renderer.domElement.dataset.walkFloor=String(floor);}else delete renderer.domElement.dataset.walkFloor;
     camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.68+floor,Math.min(1,12*dt));
     const movingForward=z<-.15,lookDistance=1.2;
-    const ahead=movingForward?surface(camera.position.x-Math.sin(yaw)*lookDistance,camera.position.z-Math.cos(yaw)*lookDistance):null;
+    const ahead=movingForward?surface(camera.position.x-Math.sin(yaw)*lookDistance,camera.position.z-Math.cos(yaw)*lookDistance,true):null;
     cinemaFrame=walkCinema.tick(dt,{moving:movingForward,currentFloor:floor,aheadFloor:ahead,distance:lookDistance,manualLook:Math.abs(input.look.x)+Math.abs(input.look.y)>.05||Boolean(pointer)});
     camera.rotation.set(THREE.MathUtils.clamp(pitch+cinemaFrame.pitchOffset,-1.15,1.15),yaw,0,'YXZ');
     if(indoor?.surfaceHeight){renderer.domElement.dataset.stairFloor=String(floor);renderer.domElement.dataset.cinemaPitch=String(cinemaFrame.pitchOffset);}else{delete renderer.domElement.dataset.stairFloor;delete renderer.domElement.dataset.cinemaPitch;}
     if(!indoor){refreshTiles(camera.position.x,camera.position.z);prepareDrive();}
     if(metro&&indoor===metro) {
       metro.tick(Math.min(.25,railDt));updateMetro();
+    } else if(indoor?.doorLab) {
+      const close=Math.hypot(camera.position.x,camera.position.z)<=2.3;current=close?indoor.stations[0]:null;nearby.hidden=!close;if(close)nearby.textContent=indoor.door.target?'Close door':'Open door';
     } else if(indoor) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
@@ -665,7 +669,6 @@ function frame(now) {
     }
   }
   if(!indoor)for(const tile of tiles.values())if(tile.group.visible)tile.signals?.update(now/1000);
-  if(indoor?.doorLab){const close=Math.hypot(camera.position.x,camera.position.z)<=2.3;nearby.hidden=!close;if(close){nearby.textContent=indoor.door.target?'Close door':'Open door';current=indoor.stations[0];}}
   const veil=$('#cinema-veil');if(veil){veil.style.opacity=String(Math.max(cinemaFrame.entryOpacity,sceneTransition.opacity));veil.style.pointerEvents=sceneTransition.active?'auto':'none';}
   const signalNote=$('#signal-note');if(signalNote)signalNote.hidden=Boolean(indoor)||![...tiles.values()].some(tile=>tile.group.visible&&tile.signals?.heads.some(p=>Math.hypot(p.x-camera.position.x,p.z-camera.position.z)<90));
   for(const marker of markers) marker.visible=(marker.userData.streetPosition||marker.position).distanceTo(camera.position)<115;
