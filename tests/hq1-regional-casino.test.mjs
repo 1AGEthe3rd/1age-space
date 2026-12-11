@@ -15,3 +15,6 @@ test('highway preview uses metric coordinates without inventing elevation',()=>{
 
 import {highwaySurfacePreview} from '../hq1/regional-highway.mjs';
 test('flat highway strips preserve source endpoints and estimated lane width',()=>{const origin=[-122.67,45.55];const ways=[{id:1,highway:'motorway',lanes:'3',points:[origin,[-122.67,45.551]]},{id:2,highway:'motorway_link',points:[origin,[-122.669,45.55]]}];const [a,b]=highwaySurfacePreview(ways,origin);assert.ok(Math.abs(a.width-10.8)<1e-9);assert.equal(a.widthStatus,'lane-count estimate');assert.equal(b.width,3.6);assert.equal(b.widthStatus,'illustrative default');assert.equal(a.elevation,null);assert.ok(Math.abs(Math.hypot(a.corners[0][0]-a.corners[1][0],a.corners[0][1]-a.corners[1][1])-a.width)<1e-8);});
+
+import {highwayPreviewContains} from '../hq1/regional-highway.mjs';
+test('flat containment rejects beyond endpoints and road edges',()=>{const s={a:[0,0],b:[0,100],width:7.2};assert.equal(highwayPreviewContains(s,0,50),true);assert.equal(highwayPreviewContains(s,3.7,50),false);assert.equal(highwayPreviewContains(s,0,101),false);assert.equal(highwayPreviewContains(s,NaN,50),false);});
