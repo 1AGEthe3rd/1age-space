@@ -1,11 +1,13 @@
 // Explicit acquisition step; never replace checked-in geography on failure.
-import {writeFile,mkdir} from 'node:fs/promises';
+import {writeFile,mkdir,readFile} from 'node:fs/promises';
 import {projectCoordinates} from '../hq2/geographic-anchors.mjs';
 const bbox='38.765,-77.095,38.870,-76.965';
 const query='[out:json][timeout:120];(way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|service|unclassified)$"]('+bbox+'););out body;>;out skel qt;';
 let endpoint,raw;
 const errors=[];
-for(const url of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+const input=process.argv[2];
+if(input){raw=JSON.parse(await readFile(input,'utf8'));endpoint='Imported Overpass response: '+input;if(raw.remark||!Array.isArray(raw.elements)||!raw.elements.length)throw Error('Incomplete imported source response');}
+for(const url of (raw?[]:['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'])){
  try{
   const response=await fetch(url,{method:'POST',headers:{'User-Agent':'1AGE public geography review/1.0'},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(150000)});
   if(!response.ok)throw Error('HTTP '+response.status);
