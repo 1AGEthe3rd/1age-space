@@ -1,0 +1,20 @@
+name: HQ1 regional casino
+on:
+  pull_request:
+    paths:
+      - 'hq1/regional-casino/**'
+      - 'hq1/regional-casino-directory.mjs'
+      - 'hq2/**'
+      - 'world/gameplay/**'
+      - 'tests/hq1-regional-casino.test.mjs'
+      - '.github/workflows/hq1-regional-casino.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/hq1-regional-casino.test.mjs
+      - run: node --check hq1/regional-casino/review.mjs && node --check hq1/regional-casino/arrival.mjs

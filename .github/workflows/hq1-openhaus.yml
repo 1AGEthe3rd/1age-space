@@ -1,0 +1,42 @@
+name: HQ1 openHAUS entrance and studio review
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'hq1/hq1.mjs'
+      - 'hq1/portland/openhaus*.mjs'
+      - 'scripts/review-hq1-openhaus.mjs'
+      - 'tests/hq1-openhaus-door.test.mjs'
+      - '.github/workflows/hq1-openhaus.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  openhaus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/hq1-openhaus-door.test.mjs tests/hq1-nlc-venue-door.test.mjs tests/hq1-nnb-double-door.test.mjs tests/hq1-living-cities.test.mjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/hq1-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/hq1-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual openHAUS gameplay and radio studio
+        env:
+          PLAYWRIGHT_ROOT: ${{ runner.temp }}/hq1-browser
+          HQ1_SCREENSHOTS: ${{ runner.temp }}/hq1-openhaus-screenshots
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/hq1-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/hq1/ >/dev/null && break; sleep 1; done
+          node scripts/review-hq1-openhaus.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq1-openhaus-screenshots
+          path: ${{ runner.temp }}/hq1-openhaus-screenshots
+          if-no-files-found: warn

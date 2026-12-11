@@ -15,3 +15,10 @@ test('PDX public hall bounds prevent walking through planters and counter zones'
   assert.equal(pdxWalkable(-10.4,-14),false);
   assert.equal(nearPdxGate(5,-22),false);
 });
+
+import {pdxDisplayBays,pdxPublicDirectory} from './pdx-detail.mjs';
+test('concession display collision preserves central and side aisles without assigned merchant positions',()=>{
+ for(const b of pdxDisplayBays){assert.equal(pdxWalkable(b.x,b.z),false);assert.ok(pdxWalkable(Math.sign(b.x)*8,b.z));assert.equal(b.merchant,undefined);}
+ for(let z=-24;z<24;z+=.1)assert.ok(pdxWalkable(0,z));
+ assert.equal(pdxPublicDirectory.length,6);for(const b of pdxPublicDirectory){assert.ok(b.name);assert.equal(new URL(b.source).protocol,'https:');assert.equal(b.position,undefined);}
+});
