@@ -82,3 +82,6 @@ body:has(.mlk-directory[open]) #oneage-controller{visibility:hidden}
 .hq1-driving #hq1-map{top:max(8px,env(safe-area-inset-top))}
 .hq1-driving #hq1-map-panel{top:calc(max(8px,env(safe-area-inset-top)) + 48px);max-height:calc(100dvh - 220px)}
 @media(max-height:450px) and (orientation:landscape){#hq1-map{top:calc(var(--hq1-header-bottom,70px) + 3px)}#hq1-map-panel{top:calc(var(--hq1-header-bottom,70px) + 43px);width:min(300px,44vw);max-height:calc(100dvh - var(--hq1-header-bottom,70px) - 160px)}.hq1-driving #hq1-map{top:8px}.hq1-driving #hq1-map-panel{top:48px;max-height:calc(100dvh - 158px)}#hq1-map-panel .world-map-canvas{height:clamp(70px,24dvh,110px)}}
+
+/* Station reference links are interactive without covering the movement controls. */
+.rail-panel a{pointer-events:auto;max-width:100%;font-size:12px;line-height:1.2;padding:6px 8px;align-self:center;background:#162923ed;border:1px solid #719180;border-radius:7px;color:#dcebe2;text-decoration:none;}
