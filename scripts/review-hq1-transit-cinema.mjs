@@ -25,6 +25,15 @@ try{
    assert.equal(new URL(page.url()).searchParams.get('cinema'),'1');
    const board=page.getByRole('button',{name:'Board free demo',exact:true});await board.waitFor({state:'visible'});
    await page.screenshot({path:join(out,spec.name+'-pdx-terminal.png')});
+   await act(page.getByRole('button',{name:'Shops & dining',exact:true}));
+   const directory=page.locator('#pdx-concessions');await directory.waitFor({state:'visible'});
+   assert.equal(await directory.locator('li').count(),6);assert.equal(await directory.getByRole('link',{name:'Official airport map',exact:true}).getAttribute('href'),'https://www.flypdx.com/Map');
+   await page.screenshot({path:join(out,spec.name+'-pdx-concessions.png')});
+   await act(directory.getByRole('button',{name:'Close directory',exact:true}));
+   await directory.waitFor({state:'hidden'});
+   // Clear focus from the modal close control before the existing keyboard traversal.
+   await page.evaluate(()=>document.activeElement?.blur());
+
    // Existing gate is 39.5m forward of spawn; traverse using the real keyboard handler.
    // Keyboard is also available in the emulated touch layout; touch boarding itself uses tap.
    await page.keyboard.down('w');
