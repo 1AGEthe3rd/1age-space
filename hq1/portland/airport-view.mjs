@@ -121,7 +121,6 @@ export function enterAirport(origin){
       altitudeControls.append(button);
     }
     panel.append(altitudeControls);
-    addEventListener('blur',()=>{climbTouch=0;});
   }
   const title=document.querySelector('h1'),back=document.querySelector('header a');
   title.textContent=airports[origin].code+' · Virtual airport';
@@ -136,7 +135,15 @@ export function enterAirport(origin){
   else camera.position.set(dcaSpawn.x,dcaSpawn.y,dcaSpawn.z);
   const keys=new Set(),reader=new PadReader();let input={move:{x:0,y:0},look:{x:0,y:0}};
   let pointer=null;
-  const cinema=createTransitCinema({reset:()=>{keys.clear();reader.reset();input={move:{x:0,y:0},look:{x:0,y:0}};pointer=null;}});
+  function resetAirportInput(){
+    keys.clear();
+    reader.reset();
+    input={move:{x:0,y:0},look:{x:0,y:0}};
+    pointer=null;
+    climbTouch=0;
+    last=0;
+  }
+  const cinema=createTransitCinema({reset:resetAirportInput});
   for(const link of [back,groundLink])link.addEventListener('click',cinema.follow);
   back.href=cinema.destination(back.getAttribute('href'));
   subscribeInput(v=>{if(!cinema.active)input=v;});
@@ -173,7 +180,9 @@ export function enterAirport(origin){
   }
   action.onclick=board;view.onclick=switchView;
   addEventListener('keydown',e=>{if(cinema.active||modalOpen()||e.target?.closest?.('button,a,input,select'))return;keys.add(e.code);if(!e.repeat&&e.code==='KeyE')board();if(!e.repeat&&e.code==='KeyV')switchView();});
-  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();reader.reset();});
+  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetAirportInput);
+  addEventListener('focus',()=>{last=0;});
+  document.addEventListener('visibilitychange',resetAirportInput);
   const canvas=renderer.domElement;
   canvas.onpointerdown=e=>{if(cinema.active||e.button!==0||pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.004;pitch-=(e.clientY-pointer.y)*.004;pointer.x=e.clientX;pointer.y=e.clientY;};
@@ -187,12 +196,13 @@ export function enterAirport(origin){
     if(cinema.tick(dt)){renderer.render(scene,camera);return;}
     let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
     const modal=modalOpen();if(modal)keys.clear();
-    const pad=reader.sample(pads,!modal&&!document.hidden&&document.hasFocus());
+    const flightActive=!modal&&!document.hidden&&document.hasFocus();
+    const pad=reader.sample(pads,flightActive);
     if(pad.edges.includes(0)&&!document.activeElement?.matches('button,a'))board();
     if(pad.edges.includes(10)||pad.edges.includes(11))switchView();
     altitudeControls.hidden=!spaceship || !!spaceship.exited;
     if(spaceship && !spaceship.state.landed){
-      spaceship.tick(frameSeconds,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
+      if(flightActive) spaceship.tick(frameSeconds,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
       const s=spaceship.state;
       personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
       camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
@@ -202,7 +212,7 @@ export function enterAirport(origin){
       renderer.render(scene,camera);return;
     }
     if(spaceship && !spaceship.exited){
-      if(keys.has('Space') || climbTouch>0 || input.move.y<-.75){spaceship.depart();return;}
+      if(flightActive && (keys.has('Space') || climbTouch>0 || input.move.y<-.75)){spaceship.depart();return;}
       const s=spaceship.state;personalShip.position.set(s.x,0,s.z);personalShip.rotation.y=s.yaw;
       status.textContent='Spaceship parked · Space / forward to take off';action.textContent='Exit spaceship';action.disabled=false;
       renderer.render(scene,camera);return;
