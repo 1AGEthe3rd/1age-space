@@ -67,14 +67,14 @@ export function createHoldemVisual({scene,x,z,blocks}){
   phase=s.phase||'ready';tick(0);
  }
  function tick(dt){
-  let moving=false,count=0;
+  let moving=false,count=0,gesture=0;
   for(const slot of slots){
    if(!slot.present)continue;count++;slot.elapsed+=Math.max(0,dt);
    const p=cardFlight(slot.target,slot.elapsed,slot.delay,reduced);
    slot.mesh.visible=p.visible;slot.mesh.position.set(p.x,p.y,p.z);slot.mesh.rotation.y=p.angle;
-   if(!p.done)moving=true;
+   if(!p.done){moving=true;gesture=Math.max(gesture,Math.sin(Math.PI*Math.max(0,Math.min(1,(slot.elapsed-slot.delay)/.42))));}
   }
-  if(arms)for(const arm of arms)arm.rotation.x=moving&&!reduced?-.8*Math.sin(Math.min(1,Math.max(...slots.filter(s=>s.present).map(s=>s.elapsed),0)) * Math.PI):0;
+  if(arms)for(const arm of arms)arm.rotation.x=moving&&!reduced?-.8*gesture:0;
   return {count,moving,phase};
  }
  return {show,tick,seat:{x,z:z+holdemSeatLayout[0].z,y:1.25,yaw:0}};
