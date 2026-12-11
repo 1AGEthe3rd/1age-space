@@ -7,6 +7,7 @@ test('all roulette outcomes land on their exact pocket, including zero and reduc
   const start=roulettePose(i,0),end=roulettePose(i,spinDuration),instant=roulettePose(i,0,true);
   assert.equal(start.done,false);assert.equal(end.done,true);assert.deepEqual(end,instant);
   assert.ok(Math.abs(end.angle-i*2*Math.PI/wheelOrder.length)<1e-10);assert.ok(end.radius<start.radius);
+  const mid=roulettePose(i,spinDuration/2);assert.ok(mid.angle+mid.rotor<start.angle+start.rotor);assert.ok(mid.rotor>start.rotor);
  }
  assert.throws(()=>roulettePose(-1,0));assert.throws(()=>roulettePose(37,0));
 });

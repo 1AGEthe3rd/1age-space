@@ -8,7 +8,7 @@ export function roulettePose(index,elapsed,reduced=false){
  const pocket=TAU*index/wheelOrder.length;
  const rotor=TAU*2*e;
  // Ball travels opposite to the wheel and lands at the exact result pocket.
- const angle=pocket+TAU*2*(1-e);
+ const angle=pocket+TAU*4*(1-e);
  return {rotor,angle,radius:.48-.12*e,height:1.21+.10*Math.sin(Math.PI*t),done:t===1};
 }
 export function blackjackCardTargets(snapshot){
