@@ -3,14 +3,24 @@ import {writeFile,mkdir} from 'node:fs/promises';
 import {projectCoordinates} from '../hq2/geographic-anchors.mjs';
 const bbox='38.765,-77.095,38.870,-76.965';
 const query='[out:json][timeout:120];(way["highway"~"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|residential|service|unclassified)$"]('+bbox+'););out body;>;out skel qt;';
-const endpoint='https://overpass-api.de/api/interpreter';
-const response=await fetch(endpoint,{method:'POST',body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(180000)});
-if(!response.ok)throw Error('Overpass HTTP '+response.status);
-const raw=await response.json();if(raw.remark||!Array.isArray(raw.elements))throw Error('Incomplete source response');
+let endpoint,raw;
+const errors=[];
+for(const url of ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter']){
+ try{
+  const response=await fetch(url,{method:'POST',headers:{'User-Agent':'1AGE public geography review/1.0'},body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(150000)});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const candidate=await response.json();
+  if(candidate.remark||!Array.isArray(candidate.elements)||!candidate.elements.length)throw Error('Incomplete source response');
+  const ids=new Set(candidate.elements.filter(e=>e.type==='node').map(n=>n.id));
+  if(candidate.elements.some(e=>e.type==='way'&&!e.nodes?.every(id=>ids.has(id))))throw Error('Missing source nodes');
+  raw=candidate;endpoint=url;break;
+ }catch(e){errors.push(url+': '+e.message);}
+}
+if(!raw)throw Error(errors.join('; '));
 const nodes=new Map(raw.elements.filter(e=>e.type==='node').map(n=>[n.id,n]));
 const ways=[];
 for(const w of raw.elements.filter(e=>e.type==='way')){
- const t=w.tags||{};if(['no','private'].includes(t.access)||['no','private'].includes(t.motor_vehicle)||['no','private'].includes(t.motorcar))continue;
+ const t=w.tags||{};if(['access','vehicle','motor_vehicle','motorcar'].some(k=>['no','private','military','permit','restricted','delivery'].includes(t[k]))||t.military||t.construction)continue;
  const direction=t.oneway??(t.highway==='motorway'||t.junction==='roundabout'?'yes':'no');if(!['yes','no','-1'].includes(direction))continue;
  if(!w.nodes.every(id=>nodes.has(id)))throw Error('Missing source node '+w.id);
  ways.push({id:w.id,oneway:direction,bridge:!!t.bridge&&t.bridge!=='no',layer:t.layer??null,tags:t,nodes:w.nodes.map(id=>{const n=nodes.get(id),[x,z]=projectCoordinates(n.lat,n.lon);return {id,x,z};})});
