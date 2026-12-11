@@ -100,6 +100,16 @@ export function createResortInterior(venue=null){
  sign('Events · concept',14,3.1,-22,4);
  sign('Hotel reception',-14,3.1,20,4);
  }
+ if(venue?.id==='chinook-winds'){
+ // Independent coastal lounge, with original decorative ocean panels.
+ for(const z of [-24,-16,-8,19,26]){box(20.9,3.6,z,.08,4.4,5.6,'#759bac');box(20.8,2.5,z,.09,.12,5.6,'#e5ddd0');}
+ for(const x of [-5.8,5.8])for(const z of [-24,-12,24])box(x,3.7,z,.38,7.4,.38,'#d3c9b4',true);
+ for(const z of [-22,-14,20])box(0,7.45,z,38,.15,.55,'#d8e6e5');
+ box(0,.04,-20,7,.02,14,'#8daeb7');
+ sign('Coastal lounge · concept',12,3.1,18,4);
+ sign('Recreation · concept',14,3.1,-23,4);
+ sign('Hotel reception',-14,3.1,20,4);
+ }
  // Original playable gaming lounge. All stations are free entertainment only.
  if(!venue)reference('gaming',-7.5,2,Math.PI/2,3.6);
  else sign('Free-play gaming lounge',-7.5,3.4,2,3.6,{id:'gaming',title:'Free-play gaming lounge',description:'Seven shared 1AGE game formats. No stakes or prizes.'},Math.PI/2);
