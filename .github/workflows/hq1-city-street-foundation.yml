@@ -1,0 +1,29 @@
+name: HQ1 city street foundation
+on:
+  push:
+    branches: ['fix/hq1-geography-002-20261211']
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir -p artifacts
+          node --input-type=module <<'JS'
+          import {acquireCityStreets} from './hq1/portland/city-street-foundation.mjs';
+          import {writeFileSync} from 'node:fs';
+          const data=await acquireCityStreets();
+          writeFileSync('artifacts/portland-streets.json',JSON.stringify(data));
+          console.log('Reconciled street features:',data.count);
+          console.log('Named features:',data.roads.filter(r=>r.name).length);
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portland-city-streets
+          path: artifacts/portland-streets.json
+          if-no-files-found: error
