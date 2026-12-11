@@ -32,12 +32,15 @@ try{
    await act(directory.getByRole('button',{name:'Close directory',exact:true}));
    await directory.waitFor({state:'hidden'});
    // Clear focus from the modal close control before the existing keyboard traversal.
-   await page.evaluate(()=>document.activeElement?.blur());
+   await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.directoryClosed==='true');
+   await page.locator('#district canvas').focus();
 
    // Existing gate is 39.5m forward of spawn; traverse using the real keyboard handler.
    // Keyboard is also available in the emulated touch layout; touch boarding itself uses tap.
-   await page.keyboard.down('w');
-   try{await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Board free demo'&&!b.disabled),undefined,{timeout:60000});}finally{await page.keyboard.up('w');}
+   let release;
+   if(spec.touch){const session=await context.newCDPSession(page),b=await page.getByRole('button',{name:'Left movement joystick'}).boundingBox();assert.ok(b);await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height*.09}]});release=async()=>{await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();};}
+   else{await page.keyboard.down('w');release=()=>page.keyboard.up('w');}
+   try{await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Board free demo'&&!b.disabled),undefined,{timeout:60000});}catch(e){console.log('Gate walk pose',await page.locator('#district canvas').evaluate(c=>({x:c.dataset.walkX,z:c.dataset.walkZ,status:c.dataset.tripStatus})));throw e;}finally{await release();}
    await act(board);await page.getByRole('button',{name:'Depart',exact:true}).waitFor({state:'visible',timeout:30000});await waitCover();
    await page.screenshot({path:join(out,spec.name+'-aircraft-cabin.png')});
    assert.deepEqual(errors,[],spec.name+' browser exceptions');
