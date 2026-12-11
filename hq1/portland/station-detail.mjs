@@ -36,7 +36,7 @@ export function stationDetailPlan(name){
  add(-6.45,3.49,0,.11,.16,13.0,p.frame);
  // At the back of the platform and outside the existing walkable strip.
  for(const z of [-13,13]){add(-6.48,.88,z,.16,1.76,.16,p.frame);add(-6.48,1.87,z,.16,.21,.55,p.roof);}
- for(const z of [-5,0,5]){add(-6.32,.36,z,.30,.72,1.5,'#69776d');add(-6.32,.74,z,.34,.10,1.55,p.frame);}
+ if(!['Kenton/N Denver Ave','Expo Center','Portland International Airport'].includes(name))for(const z of [-5,0,5]){add(-6.32,.36,z,.30,.72,1.5,'#69776d');add(-6.32,.74,z,.34,.10,1.55,p.frame);}
  // Flush surface inlays. Not a new obstacle or measured tactile specification.
  for(const z of [-12,-8,-4,0,4,8,12])add(-3.8,.004,z,3.55,.005,.027,'#8f897c');
  return {profile:p,items};
