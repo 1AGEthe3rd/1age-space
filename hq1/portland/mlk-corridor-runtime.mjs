@@ -130,6 +130,7 @@ export function localActivityRoutes(routes,position,{limit=6,radius=75}={}){
  return routes.map(r=>({r,d:Math.hypot((r.a[0]+r.b[0])/2-position.x,(r.a[1]+r.b[1])/2-position.z)})).filter(v=>v.d<=radius).sort((a,b)=>a.d-b.d||a.r.id.localeCompare(b.r.id)).slice(0,limit).map(v=>v.r);
 }
 export function ambientPose(route,seconds,offset=0){
+ if(route.path?.length>=2&&route.destination)return businessWalkPose(route,seconds,offset);
  const speed=route.kind==='vehicle'?4:1.1,t=Math.max(0,Number.isFinite(seconds)?seconds:0)*speed/route.length+offset;
  const cycle=((t%2)+2)%2,forward=cycle<1,progress=forward?cycle:2-cycle;
  // Pedestrians turn back; vehicles disappear during the return phase rather than reversing.
@@ -175,6 +176,53 @@ export function advanceAmbientActors(entries,dt,phase,player){
  return results;
 }
 
+
+// Split a candidate line at every source polygon boundary, including holes.
+// Reject uncovered intervals; touching a polygon boundary does not bridge a gap.
+export function sidewalkLinkCovered(a,b,polygons,clear){
+ const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+ const inside=p=>polygons.some(poly=>pointInPolygon(p,poly));
+ if(!inside(a)||!inside(b)||!clear(...a)||!clear(...b))return false;
+ if(length<1e-7)return true;
+ const ts=[0,1],cross=(x,z,u,v)=>x*v-z*u;
+ for(const poly of polygons)for(const ring of poly)for(let i=0;i<ring.length;i++){
+  const p=ring[i],q=ring[(i+1)%ring.length],ux=q[0]-p[0],uz=q[1]-p[1],px=p[0]-a[0],pz=p[1]-a[1],den=cross(dx,dz,ux,uz);
+  if(Math.abs(den)<1e-10){if(Math.abs(cross(px,pz,dx,dz))<1e-8){for(const v of [p,q]){const t=((v[0]-a[0])*dx+(v[1]-a[1])*dz)/(length*length);if(t>0&&t<1)ts.push(t);}}continue;}
+  const t=cross(px,pz,ux,uz)/den,u=cross(px,pz,dx,dz)/den;if(t>0&&t<1&&u>=0&&u<=1)ts.push(t);
+ }
+ ts.sort((x,y)=>x-y);const at=t=>[a[0]+dx*t,a[1]+dz*t];
+ for(let i=1;i<ts.length;i++)if(ts[i]>ts[i-1]&&!inside(at((ts[i]+ts[i-1])/2)))return false;
+ // Building clearance is sampled conservatively; this is not an accessibility survey.
+ const n=Math.ceil(length/.25);for(let i=0;i<=n;i++)if(!clear(...at(i/n)))return false;
+ return true;
+}
+export function businessWalkRoutes(markers,localRoutes,nearPolygons,clear,spawn){
+ const out=[];
+ for(const m of markers??[]){
+  if(!m.label||!/^https:\/\//.test(m.source??'')||!/public location source|published pod address/.test(m.status??''))continue;
+  const arrival=spawn(m);if(!arrival||Math.hypot(arrival.x-m.point[0],arrival.z-m.point[1])>30)continue;
+  const target=[arrival.x,arrival.z],candidates=localActivityRoutes(localRoutes,arrival,{limit:16,radius:35});let best=null;
+  for(const r of candidates)for(const [a,b] of [[r.a,r.b],[r.b,r.a]]){
+   const gap=Math.hypot(b[0]-target[0],b[1]-target[1]);if(gap<.25||gap>15)continue;
+   if(!sidewalkLinkCovered(b,target,nearPolygons(b,target),clear))continue;
+   const length=r.length+gap;if(!best||length<best.length)best={id:'business-'+m.id,kind:'pedestrian',a,b:target,path:[a,b,target],length,destination:m.label,destinationId:m.id,dwell:3,status:'simulated public sidewalk approach; business hours and entrance unverified'};
+  }
+  if(best)out.push(best);
+ }
+ return out;
+}
+export function businessWalkPose(route,seconds,offset=0){
+ const travel=route.length/1.1,dwell=route.dwell??3,total=2*travel+2*dwell;
+ const t=((Math.max(0,Number.isFinite(seconds)?seconds:0)+offset*travel)%total+total)%total;
+ const forward=t<travel+dwell,waiting=t>=travel&&t<travel+dwell||t>=2*travel+dwell;
+ const distance=forward?Math.min(route.length,t*1.1):Math.max(0,route.length-(t-travel-dwell)*1.1);
+ let left=distance;for(let i=1;i<route.path.length;i++){
+  const a=route.path[i-1],b=route.path[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  if(length<=0)continue;if(left<=length||i===route.path.length-1){const q=Math.min(1,Math.max(0,left/length));return {x:a[0]+dx*q,z:a[1]+dz*q,yaw:Math.atan2(dx,dz)+(forward?0:Math.PI),visible:true,waiting,destination:route.destination};}left-=length;
+ }
+ return {x:route.a[0],z:route.a[1],yaw:0,visible:true,waiting:true,destination:route.destination};
+}
+
 export function corridorRuntime(bundle){
  if(bundle?.type!=='HQ1MLKGeographicCorridor'||bundle.version!==1||bundle.projection!=='EPSG:32610'||!bundle.roads?.length||!bundle.buildings?.length||!bundle.sidewalks?.length)throw Error('Complete source corridor bundle required');
  const valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
@@ -194,7 +242,8 @@ export function corridorRuntime(bundle){
  const signalSites=signalPreviewSites(bundle.signals,surface,clear),signalIndex=makeSpatialIndex(signalSites,r=>[r.point]);
  const rampPreviews=rampInventoryPreviews(bundle.ramps,surface,clear),rampIndex=makeSpatialIndex(rampPreviews,r=>[r.point]);
  const streetlightSites=streetlightPreviewSites(bundle.streetlights,surface,clear),streetlightIndex=makeSpatialIndex(streetlightSites,r=>[r.point]);
- const activity=ambientRoutes(roads,sidewalks,surface,clear);activity.vehicle=ambientSignalAssociations(activity.vehicle,signalSites);const pedestrianIndex=makeSpatialIndex(activity.pedestrian,r=>[r.a,r.b]),vehicleIndex=makeSpatialIndex(activity.vehicle,r=>[r.a,r.b]);
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,activity,pedestrianIndex,vehicleIndex,clear,step,surface,spawn};
+ const activity=ambientRoutes(roads,sidewalks,surface,clear);activity.vehicle=ambientSignalAssociations(activity.vehicle,signalSites);const businessRoutes=businessWalkRoutes(bundle.markers,activity.pedestrian,(a,b)=>walkIndex.near((a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(b[0]-a[0],b[1]-a[1])/2+1).flatMap(r=>r.polygons),clear,spawn);
+ const businessIndex=makeSpatialIndex(businessRoutes,r=>r.path),pedestrianIndex=makeSpatialIndex(activity.pedestrian,r=>[r.a,r.b]),vehicleIndex=makeSpatialIndex(activity.vehicle,r=>[r.a,r.b]);
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,crossingPreviews,crossingIndex,wayfinding,wayfindingIndex,signalSites,signalIndex,rampPreviews,rampIndex,streetlightSites,streetlightIndex,activity,businessRoutes,businessIndex,pedestrianIndex,vehicleIndex,clear,step,surface,spawn};
 }
 export function corridorMapLayer(bundle){return {roads:[...bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),...(bundle.crosswalks??[]).flatMap(r=>r.paths.map(points=>({kind:'crosswalk',points,width:1.5,preview:true})))],polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:[...bundle.markers.map(m=>({point:m.point,label:m.label})),...(bundle.signals??[]).map(r=>({point:r.point,label:r.type==='pedestrian'?'Pedestrian signal inventory':'Traffic signal inventory',kind:'signal'})),...(bundle.ramps??[]).map(r=>({point:r.point,label:'Curb ramp inventory',kind:'ramp'}))]};}
