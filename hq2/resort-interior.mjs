@@ -81,6 +81,28 @@ export function createResortInterior(){
   box(-17.48,1.05,z,.31,.07,.78,'#a5926c');
  }
  gameStation('reels',-16.8,1.0);
+ // Original poker tables with persistent community-card display in the room.
+ function pokerTable(kind,x,z){
+  box(x,.43,z,3.0,.86,1.7,'#5a493d',true);box(x,.9,z,3.12,.12,1.82,'#376650');
+  box(x,.97,z-.80,3.0,.06,.12,'#9b7955');
+  const station=gameStation(kind,x,z+1.15);
+  const cards=[];
+  for(let i=0;i<5;i++){
+   const c=document.createElement('canvas');c.width=128;c.height=176;
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   const m=new T.Mesh(new T.PlaneGeometry(.29,.40),new T.MeshBasicMaterial({map,side:T.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x+(i-2)*.37,.98,z);scene.add(m);cards.push({c,map});
+  }
+  station.userData.showPoker=s=>{
+   for(let i=0;i<5;i++){
+    const {c,map}=cards[i],ctx=c.getContext('2d'),v=s.board[i];ctx.fillStyle=v?'#f0e8da':'#294c58';ctx.fillRect(0,0,c.width,c.height);ctx.strokeStyle='#ac9777';ctx.lineWidth=6;ctx.strokeRect(4,4,120,168);ctx.fillStyle=v?(['♥','♦'].includes(v.suit)?'#a62f38':'#24353c'):'#c7cbbd';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(v?v.rank:'•',64,63);ctx.fillText(v?v.suit:'•',64,123);map.needsUpdate=true;
+   }
+  };
+  station.userData.showPoker({board:[]});
+ }
+ // Place new tables south of existing games; preserve the validated blackjack path.
+ pokerTable('holdem',-12.6,10.1);
+ pokerTable('omaha',-18.0,10.1);
+ sign('POKER · FREE SHOWDOWN PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
  return {scene,stations,spawn:25,clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};

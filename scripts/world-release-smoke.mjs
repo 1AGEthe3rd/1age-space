@@ -231,5 +231,17 @@ try{
     await page.locator('.resort-card').first().waitFor();
     await shot('mgm-blackjack-free-play');
     await page.getByRole('button',{name:'Close place details',exact:true}).click();
+    await canvas.focus();
+    // Return to the main aisle, then approach poker from its unobstructed south side.
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=11.5,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).click();
+    await page.getByRole('button',{name:'Deal poker hand',exact:true}).click();
+    for(const stage of ['Check · flop','Check · turn','Check · river','Showdown'])await page.getByRole('button',{name:stage,exact:true}).click();
+    await page.getByText(/Your best five:/).waitFor();
+    await shot('mgm-holdem-showdown');
+    await page.getByRole('button',{name:'Close place details',exact:true}).click();
+    await shot('mgm-poker-table');
   });
 }finally{await browser.close();}
