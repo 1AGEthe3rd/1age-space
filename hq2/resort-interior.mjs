@@ -74,9 +74,9 @@ export function createResortInterior(venue=null){
  for(const z of [-24,-18])box(13,.48,z,2.0,.96,.8,'#8a5b4a',true);
  }else{
   // Original surroundings, independent from the MGM tenant list and room plan.
-  for(const z of [-23,-16,-9])table(-13,z);
-  for(const z of [-23,-15,-7]){counter(16,z,3.4);box(19,2,z,.14,3.7,3.5,venue.palette.wall);}
-  for(const z of [14,21]){box(15,.48,z,3,.96,.88,venue.palette.lounge,true);table(11,z);}
+  for(const z of (venue.id==='ilani'?[-23,-16,-9]:venue.id==='spirit-mountain'?[-25,-19]:[-24,-18,-12]))table(venue.id==='chinook-winds'?-16:-13,z);
+  for(const z of (venue.id==='spirit-mountain'?[-22,-12]:venue.id==='chinook-winds'?[-24,-17,-10]:[-23,-15,-7])){counter(venue.id==='chinook-winds'?14:16,z,3.4);box(19,2,z,.14,3.7,3.5,venue.palette.wall);}
+  for(const z of (venue.id==='ilani'?[14,21]:venue.id==='spirit-mountain'?[9,19]:[12,18,24])){box(15,.48,z,3,.96,.88,venue.palette.lounge,true);table(11,z);}
   for(const [x,z] of [[-19,24],[19,26],[-19,-26],[19,-26]])plant(x,z);
   counter(-14,22,5);
   sign('Guest information · original concept',-10,2.5,20,3.4,{id:'guest-info',title:'Guest information',description:'Independent virtual public lounge. No reservations, payments or actual services.',source:venue.source});
