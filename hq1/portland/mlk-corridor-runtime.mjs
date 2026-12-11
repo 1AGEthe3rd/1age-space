@@ -1,3 +1,4 @@
+import {corridorJoins,joinRing} from './corridor-joins.mjs';
 // Flat source-coordinate walking engine. No unverified bridge/rail joins or surveyed entrance claims.
 import {distanceToSegment} from './mlk-corridor-data.mjs';
 export function pointInRing([x,z],ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;}return inside;}
@@ -19,12 +20,12 @@ export function corridorRuntime(bundle){
  const roads=bundle.roads.filter(r=>r.ground===true),buildings=bundle.buildings,sidewalks=bundle.sidewalks;
  if(!roads.length||roads.some(r=>!r.paths.every(p=>p.length>=2&&p.every(valid)))||[...buildings,...sidewalks].some(r=>!r.polygons.every(p=>p.length&&p.every(r=>r.length>=4&&r.every(valid)))))throw Error('Invalid source geometry');
  const buildingIndex=makeSpatialIndex(buildings,b=>b.polygons.flat(2)),walkIndex=makeSpatialIndex(sidewalks,b=>b.polygons.flat(2)),roadIndex=makeSpatialIndex(roads,r=>r.paths.flat());
- const bounds=bundle.bounds;
+ const bounds=bundle.bounds,network=corridorJoins(bundle.roads),junctionIndex=makeSpatialIndex(network.joins,j=>[[j.point[0]-j.radius,j.point[1]-j.radius],[j.point[0]+j.radius,j.point[1]+j.radius]]);
  function blocked(x,z){return buildingIndex.near(x,z,1).some(b=>b.polygons.some(p=>pointInPolygon([x,z],p)||p.some(r=>r.slice(1).some((v,i)=>distanceToSegment([x,z],r[i],v)<.32))));}
- function surface(x,z){if(walkIndex.near(x,z,1).some(b=>b.polygons.some(p=>pointInPolygon([x,z],p))))return 'source sidewalk';if(roadIndex.near(x,z,10).some(r=>r.paths.some(p=>p.slice(1).some((v,i)=>distanceToSegment([x,z],p[i],v)<=groundRoadWidth(r)/2))))return 'approximate street surface';return 'unverified ground';}
+ function surface(x,z){if(walkIndex.near(x,z,1).some(b=>b.polygons.some(p=>pointInPolygon([x,z],p))))return 'source sidewalk';if(roadIndex.near(x,z,10).some(r=>r.paths.some(p=>p.slice(1).some((v,i)=>distanceToSegment([x,z],p[i],v)<=groundRoadWidth(r)/2))))return 'approximate street surface';if(junctionIndex.near(x,z,6).some(j=>Math.hypot(x-j.point[0],z-j.point[1])<=j.radius))return 'approximate street surface';return 'unverified ground';}
  function clear(x,z){return x>=bounds.minX&&x<=bounds.maxX&&z>=bounds.minZ&&z<=bounds.maxZ&&!blocked(x,z);}
  function step(p,dx,dz){if(![p.x,p.z,dx,dz].every(Number.isFinite)||Math.hypot(dx,dz)>1)return p;let {x,z}=p;const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<count;i++){const nx=x+dx/count,nz=z+dz/count;if(clear(nx,z))x=nx;if(clear(x,nz))z=nz;}return {x,z};}
  function spawn(marker){const p=marker?.point;if(!valid(p))return null;for(let d=0;d<=80;d+=.75){for(let i=0;i<24;i++){const a=i*Math.PI/12,x=p[0]+d*Math.cos(a),z=p[1]+d*Math.sin(a);if(clear(x,z)&&surface(x,z)==='source sidewalk')return {x,z};}}return null;}
- return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,clear,step,surface,spawn};
+ return {roads,buildings,sidewalks,bounds,buildingIndex,walkIndex,roadIndex,junctionIndex,network,clear,step,surface,spawn};
 }
-export function corridorMapLayer(bundle){return {roads:bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),polygons:bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
+export function corridorMapLayer(bundle){return {roads:bundle.roads.filter(r=>r.ground).flatMap(r=>r.paths.map(points=>({kind:r.mlk?'primary':'residential',points,width:groundRoadWidth(r),preview:true}))),polygons:[...bundle.buildings.flatMap(b=>b.polygons.map(rings=>({kind:'building',rings}))),...bundle.sidewalks.flatMap(b=>b.polygons.map(rings=>({kind:'sidewalk',rings}))),...corridorJoins(bundle.roads).joins.map(j=>({kind:'junction',rings:[joinRing(j)]}))],markers:bundle.markers.map(m=>({point:m.point,label:m.label}))};}
