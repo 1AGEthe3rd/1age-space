@@ -358,6 +358,24 @@ function renderDistrict() {
     addEventListener('resize', renderPreview);
     return;
   }
+  // One-time, same-tab regional return; reject stale, blocked or out-of-bounds poses.
+  const regionalKey='hq1-regional-return-v1';
+  const regionalLink=document.querySelector('a[href="./regional-casino/"]');
+  if(regionalLink){
+    regionalLink.hidden=!!interior;
+    regionalLink.addEventListener('click',event=>{
+      if(interior||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      try{sessionStorage.setItem(regionalKey,JSON.stringify({x:camera.position.x,z:camera.position.z,yaw,pitch,at:Date.now()}));}catch{}
+    });
+  }
+  if(!interior&&search.get('regionalReturn')==='1'){
+    try{const raw=sessionStorage.getItem(regionalKey);sessionStorage.removeItem(regionalKey);const p=JSON.parse(raw);
+      if(p&&[p.x,p.z,p.yaw,p.pitch,p.at].every(Number.isFinite)&&Date.now()-p.at>=0&&Date.now()-p.at<86400000&&p.x>=districtBounds.minX&&p.x<=districtBounds.maxX&&p.z>=districtBounds.minZ&&p.z<=districtBounds.maxZ&&clear(p.x,p.z)&&(activities?.clearWalk(p.x,p.z)??true)){
+        camera.position.set(p.x,1.75,p.z);yaw=p.yaw;pitch=Math.max(-.85,Math.min(.85,p.pitch));canvas.dataset.regionalReturn='restored';
+      }
+    }catch{}
+    const url=new URL(location.href);url.searchParams.delete('regionalReturn');history.replaceState(null,'',url);
+  }
   mountMerchantPlaces();
   mountMlkCorridorDirectory();
   if(interior?.destination.interior==='javan')mountJavanCatalog();
