@@ -1,3 +1,4 @@
+import {createEmploymentPanel} from '../world/gameplay/employment-panel.mjs';
 import {loadEmploymentSnapshot} from '../world/gameplay/employment-snapshot.mjs';
 import {createEmploymentHolograms} from '../world/gameplay/employment-holograms.mjs';
 import {casinoSuiteForId} from './casino-venues.mjs';
@@ -48,6 +49,7 @@ const requested = new Map();
 const keys = new Set();
 const scene = new THREE.Scene();
 const employmentHolograms=createEmploymentHolograms(THREE,scene);
+const employmentPanel=createEmploymentPanel();
 // Fail closed until an authorized Work feed and verified entrance anchors are available.
 let employmentBusinesses=[],employmentOpenings=[];
 let employmentLoading=false;
@@ -765,7 +767,7 @@ function frame(now) {
     }
   }else{for(const key of ['resortVenue','resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase','resortBlackjackCards','resortBlackjackDealing','resortRouletteMoving','resortRouletteNumber','resortReelStates'])delete renderer.domElement.dataset[key];}
   if(now>=nextEmploymentRefresh){nextEmploymentRefresh=now+60000;void refreshEmployment();}
-  if(now-lastEmploymentUpdate>=250){lastEmploymentUpdate=now;employmentHolograms.update({position:camera.position,businesses:indoor?[]:employmentBusinesses,openings:employmentOpenings});}
+  if(now-lastEmploymentUpdate>=250){lastEmploymentUpdate=now;employmentPanel.update(employmentHolograms.update({position:camera.position,businesses:indoor?[]:employmentBusinesses,openings:employmentOpenings}));}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
