@@ -166,19 +166,27 @@ export function enterAirport(origin){
   const modalOpen=()=>Boolean(document.querySelector('dialog[open]'));
   addEventListener('pagehide',event=>{if(!event.persisted){travelCounter.dispose();flightBoard.dispose();boardGeometry.dispose();}});
   function nearGate(){return origin==='pdx'?nearPdxGate(camera.position.x,camera.position.z):nearDcaGate(camera.position.x,camera.position.z);}
-  function nearPersonalShip(){return spaceship?.exited && Math.hypot(camera.position.x-spaceship.state.x,camera.position.z-spaceship.state.z)<5;}
+  function nearPersonalShip(){return trip.status==='terminal' && spaceship?.exited && Math.hypot(camera.position.x-spaceship.state.x,camera.position.z-spaceship.state.z)<5;}
   function groundWalkable(x,z){
     if(!spaceship?.exited)return origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
     const terminalAccess=origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
     return terminalAccess || (Math.abs(x)<=23 && Math.abs(z)<=590);
   }
   function board(){
+    if(cinema.active||modalOpen())return;
     if(spaceship?.readyForOrbit()){const url=orbitalReturnURL(origin,spaceship.state.yaw);if(url)location.assign(url);return;}
     if(spaceship?.state.landed && !spaceship.exited && keys.has('Space')){spaceship.depart();return;}
     if(nearPersonalShip()){spaceship.exited=false;const s=spaceship.state;camera.position.set(s.x+Math.sin(s.yaw)*8,4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');return;}
     if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
-    if(spaceship && !spaceship.exited){spaceship.exited=true;const s=spaceship.state;camera.position.set(s.x+3.5,1.65,s.z);yaw=s.yaw;pitch=0;return;}
-    if(cinema.active||modalOpen())return;
+    if(spaceship && !spaceship.exited){
+      const s=spaceship.state;
+      const exitX=s.x>0 ? s.x-3.5 : s.x+3.5;
+      spaceship.exited=true;
+      camera.position.set(exitX,1.65,s.z);
+      yaw=s.yaw;
+      pitch=0;
+      return;
+    }
     if(trip.status==='terminal'&&nearGate()){
       cinema.begin(()=>{if(trip.status!=='terminal'||!nearGate()||!trip.board())return;
         terminal.visible=false;plane.visible=true;camera.position.set(0,1.45,2);yaw=0;pitch=0;windowView=false;camera.rotation.set(pitch,yaw,0,'YXZ');});
