@@ -12,5 +12,12 @@ try{for(const [name,width,height] of [['desktop',1280,800],['portrait',390,844],
  await page.locator('#venue').selectOption('chinook-winds');await page.locator('#enter').click();await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.venue==='chinook-winds');await page.screenshot({path:out+'/'+name+'-chinook-winds-arrival.png'});
  await page.keyboard.down('w');try{await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.doorOpen==='true',null,{timeout:25000});}finally{await page.keyboard.up('w');}
  await page.locator('#interact').click();await page.waitForFunction(()=>document.querySelector('body > canvas')?.dataset.scene==='interior');await page.screenshot({path:out+'/'+name+'-chinook-winds-interior.png'});
+ await page.goto('http://127.0.0.1:8080/hq1/');await page.locator('a[href="./regional-casino/"]').waitFor();
+ await page.waitForFunction(()=>!!document.querySelector('#district canvas'));
+ await page.locator('a[href="./regional-casino/"]').click();await page.waitForURL('**/regional-casino/**');
+ const saved=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('hq1-regional-return-v1')));assert.ok(saved&&Number.isFinite(saved.x)&&Number.isFinite(saved.z));
+ await page.locator('#exit').click();await page.waitForFunction(()=>document.querySelector('canvas[data-regional-return="restored"]'));
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('hq1-regional-return-v1')),null);
+ await page.screenshot({path:out+'/'+name+'-hq1-return.png'});
  assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close();}
