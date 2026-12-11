@@ -9,11 +9,11 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  await page.goto(base+'/hq1/?return=hq1-nnb-gym&cinema=1&lookSensitivity=1.2',{waitUntil:'domcontentloaded'});
  const transfer=page.locator('#nnb-corridor-link');await transfer.waitFor({state:'visible',timeout:45000});await page.screenshot({path:join(out,spec.name+'-nnb-corridor-action.png')});await transfer.click();
  await page.waitForURL(u=>u.pathname.endsWith('/mlk-corridor.html')&&u.searchParams.get('from')==='nnb-neighborhood');assert.equal(new URL(page.url()).searchParams.get('lookSensitivity'),'1.2');
- const canvas=page.locator('#district canvas');await canvas.waitFor({state:'visible',timeout:60000});
+ const canvas=page.locator('#district canvas');try{await canvas.waitFor({state:'visible',timeout:60000});}catch(e){console.log('Corridor load status:',await page.locator('#corridor-status').textContent(),errors);throw e;}
  const select=page.getByLabel('Explore named place');await select.locator('option[value="javan-imports"]').waitFor({state:'attached',timeout:60000});
  assert.equal(await select.inputValue(),'openhaus');await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk');assert.match(await page.locator('#corridor-status').innerText(),/not continuous geography/);
  await page.screenshot({path:join(out,spec.name+'-nnb-reference-arrival.png')});
- await page.locator('#corridor-coverage').click();await page.locator('#corridor-coverage-report').waitFor({state:'visible'});assert.match(await page.locator('#corridor-coverage-report').innerText(),/separate ground-level centerline components/);await page.screenshot({path:join(out,spec.name+'-coverage.png')});await page.getByRole('button',{name:'Close coverage',exact:true}).click();
+ await page.locator('#corridor-coverage').click();await page.locator('#corridor-coverage-report').waitFor({state:'visible'});assert.match(await page.locator('#corridor-coverage-report').innerText(),/separate ground-level centerline components/);assert.match(await page.locator('#corridor-coverage-report').innerText(),/coincident same-node junctions/);assert.ok(Number(await canvas.getAttribute('data-junction-count'))>0);await page.screenshot({path:join(out,spec.name+'-coverage.png')});await page.getByRole('button',{name:'Close coverage',exact:true}).click();
  await select.selectOption('javan-imports');assert.equal(await select.inputValue(),'javan-imports');
  await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk');
  await page.screenshot({path:join(out,spec.name+'-javan.png')});
