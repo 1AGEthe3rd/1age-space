@@ -13,23 +13,23 @@ try{
   const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(base).origin?r.continue():r.abort());
   try{
-   await page.goto(base+'/hq1/?return=hq1-alberta-workroom&cinema=1&traffic=off',{waitUntil:'domcontentloaded'});
+   await page.goto(base+'/hq1/?return=hq1-javan-imports&cinema=1&traffic=off',{waitUntil:'domcontentloaded'});
    await page.locator('#district canvas').waitFor({state:'visible',timeout:30000});
    const link=page.locator('#venue-entry');
    await link.waitFor({state:'visible',timeout:30000});
    await page.waitForFunction(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
-   assert.match(await link.getAttribute('href'),/inside=hq1-alberta-workroom/);
+   assert.match(await link.getAttribute('href'),/inside=hq1-javan-imports/);
    if(spec.touch)await link.tap();else await page.keyboard.press('e');
-   await page.waitForURL(u=>u.searchParams.get('inside')==='hq1-alberta-workroom',{timeout:30000});
+   await page.waitForURL(u=>u.searchParams.get('inside')==='hq1-javan-imports',{timeout:30000});
    await page.locator('#district canvas').waitFor({state:'visible',timeout:30000});
    await page.waitForFunction(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
    assert.equal(new URL(page.url()).searchParams.get('cinema'),'1');
-   await page.screenshot({path:join(out,spec.name+'-workroom.png')});
+   await page.screenshot({path:join(out,spec.name+'-javan.png')});
    await page.locator('header a').first().click();
-   await page.waitForURL(u=>u.searchParams.get('return')==='hq1-alberta-workroom'&&!u.searchParams.has('inside'),{timeout:30000});
+   await page.waitForURL(u=>u.searchParams.get('return')==='hq1-javan-imports'&&!u.searchParams.has('inside'),{timeout:30000});
    await page.locator('#venue-entry').waitFor({state:'visible',timeout:30000});
    await page.waitForFunction(()=>document.querySelector('[data-hq1-venue-transition]')?.hidden);
-   assert.match(await page.locator('#venue-entry').getAttribute('href'),/inside=hq1-alberta-workroom/);
+   assert.match(await page.locator('#venue-entry').getAttribute('href'),/inside=hq1-javan-imports/);
    await page.screenshot({path:join(out,spec.name+'-returned.png')});
    assert.deepEqual(errors,[],spec.name+' browser exceptions');console.log(spec.name+': actual HQ1 entrance, interior and exterior return passed');
   }finally{await context.close();}

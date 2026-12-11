@@ -1,0 +1,3 @@
+import {mkdir,writeFile} from 'node:fs/promises';import {dirname} from 'node:path';import {acquireCorridor} from '../hq1/portland/mlk-corridor-data.mjs';
+const out=process.argv[2];if(!out)throw Error('Output path required');
+const data=await acquireCorridor();await mkdir(dirname(out),{recursive:true});await writeFile(out,JSON.stringify(data));console.log(JSON.stringify({summary:data.summary,sources:data.sources,bounds:data.bounds,unresolved:data.unresolved.slice(0,10)},null,2));
