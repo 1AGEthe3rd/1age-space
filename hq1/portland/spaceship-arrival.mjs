@@ -17,17 +17,22 @@ export function createSpaceshipArrival(search, airport) {
     state,
     tick(dt, controls = {}) {
       if (state.landed) return;
-      dt = Math.min(.05, Math.max(0, Number(dt)||0));
+      const elapsed = Math.min(0.2, Number(dt));
+      if (!(elapsed > 0)) return;
+      const steps = Math.ceil(elapsed / 0.05);
+      const step = elapsed / steps;
       const axis = v => Math.max(-1,Math.min(1,Number(v)||0));
-      state.yaw += axis(controls.turn)*dt;
-      state.speed = Math.max(0,Math.min(60,state.speed+axis(controls.throttle)*18*dt));
-      const lowOverRunway = state.y < terrainClearance && overRunway(state.x, state.z);
-      const xLimit = lowOverRunway ? runwayHalfWidth : 450;
-      const zLimit = lowOverRunway ? runwayHalfLength : 700;
-      state.x = Math.max(-xLimit, Math.min(xLimit, state.x - Math.sin(state.yaw) * state.speed * dt));
-      state.z = Math.max(-zLimit, Math.min(zLimit, state.z - Math.cos(state.yaw) * state.speed * dt));
-      const floor = overRunway(state.x, state.z) ? 1 : terrainClearance;
-      state.y = Math.max(floor, Math.min(300, state.y + axis(controls.climb) * 18 * dt));
+      for (let i = 0; i < steps; i++) {
+        state.yaw += axis(controls.turn)*step;
+        state.speed = Math.max(0,Math.min(60,state.speed+axis(controls.throttle)*18*step));
+        const lowOverRunway = state.y < terrainClearance && overRunway(state.x, state.z);
+        const xLimit = lowOverRunway ? runwayHalfWidth : 450;
+        const zLimit = lowOverRunway ? runwayHalfLength : 700;
+        state.x = Math.max(-xLimit, Math.min(xLimit, state.x - Math.sin(state.yaw) * state.speed * step));
+        state.z = Math.max(-zLimit, Math.min(zLimit, state.z - Math.cos(state.yaw) * state.speed * step));
+        const floor = overRunway(state.x, state.z) ? 1 : terrainClearance;
+        state.y = Math.max(floor, Math.min(300, state.y + axis(controls.climb) * 18 * step));
+      }
     },
     depart() {
       if (!state.landed) return false;
