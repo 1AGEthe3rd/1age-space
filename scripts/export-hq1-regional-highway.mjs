@@ -1,9 +1,9 @@
 import {writeFile,mkdir} from 'node:fs/promises';
 import {i5Query,parseI5Ways,highwayComponents,highwayDirectedEdges,highwayPreviewSegments} from '../hq1/regional-highway.mjs';
-const endpoint='https://overpass-api.de/api/interpreter';
-const response=await fetch(endpoint,{method:'POST',body:new URLSearchParams({data:i5Query}),signal:AbortSignal.timeout(150000)});
-if(!response.ok)throw Error('Source request failed: '+response.status);
-const raw=await response.json();if(raw.remark)throw Error(raw.remark);
+const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+let raw,endpoint;
+for(const candidate of endpoints){try{const url=new URL(candidate);url.searchParams.set('data',i5Query);const response=await fetch(url,{signal:AbortSignal.timeout(90000)});if(!response.ok)throw Error('HTTP '+response.status);const result=await response.json();if(result.remark||!result.elements?.length)throw Error(result.remark||'Empty source response');raw=result;endpoint=candidate;break;}catch(e){console.warn(candidate,e.message);}}
+if(!raw)throw Error('All geographic sources unavailable');
 console.log('Source elements:',raw.elements?.length??0,'first way fields:',Object.keys(raw.elements?.find(e=>e.type==='way')??{}));const main=(raw.elements??[]).filter(w=>w.type==='way'&&w.tags?.highway==='motorway'&&/(^|;\\s*)I[ -]*5($|\\s*;)/i.test(w.tags?.ref??''));const nodes=new Set(main.flatMap(w=>w.nodes??[]));const ramps=(raw.elements??[]).filter(w=>w.tags?.highway==='motorway_link'&&w.nodes?.some(n=>nodes.has(n)));const ways=parseI5Ways({elements:[...main,...ramps]});console.log('Matched mainline:',main.length,'attached ramps:',ramps.length);if(!ways.length)throw Error('No valid I-5 ways');
 const components=highwayComponents(ways),edges=highwayDirectedEdges(ways);const summary={ways:ways.length,components:components.length,edges:edges.length,ramps:ways.filter(w=>w.highway==='motorway_link').length,bridges:ways.filter(w=>w.bridge&&w.bridge!=='no').length};
 await mkdir('hq1/data',{recursive:true});await writeFile('hq1/data/i5-regional.json',JSON.stringify({source:endpoint,attribution:'© OpenStreetMap contributors',retrieved:new Date().toISOString(),ways,components,edges,summary,previewOrigin:[-122.67,45.55],previewSegments:highwayPreviewSegments(ways),continuous:false}));
