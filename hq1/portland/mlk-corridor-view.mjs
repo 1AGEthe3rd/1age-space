@@ -1,3 +1,4 @@
+import {continuityAudit} from './corridor-continuity-audit.mjs';
 import {joinRing} from './corridor-joins.mjs';
 import {corridorReference,corridorReturn,corridorTopology} from './corridor-connection.mjs';
 import {residentialProfile,roofPlan,facadeFaces,neighborhoodStops} from './mlk-residential-detail.mjs';
@@ -18,6 +19,10 @@ try{
  const report=document.createElement('dialog');report.id='corridor-coverage-report';report.style.cssText='max-width:min(86vw,400px);max-height:70dvh;overflow:auto;background:#102a28;color:#e7f3e8;border:1px solid #71958a;padding:18px;border-radius:10px';const heading=document.createElement('h2');heading.textContent='NE MLK source coverage';report.append(heading);
  const note=document.createElement('p');note.textContent=topology.components.length+' separate ground-level centerline components. These are not verified pedestrian routes. Grade-separated or unresolved connections are not joined.';report.append(note);for(const [i,c] of topology.components.entries()){const row=document.createElement('p');row.textContent='Component '+(i+1)+' · '+c.roadIds.length+' road records · '+(c.meters/1000).toFixed(2)+' km of centerline';report.append(row);}const close=document.createElement('button');close.textContent='Close coverage';close.onclick=()=>report.close();report.append(close);document.body.append(report);coverage.onclick=()=>{reset();report.showModal();};report.addEventListener('close',()=>reset());
  const detail=document.createElement('p');detail.textContent=world.network.joins.length+' coincident same-node junctions · '+world.network.networkMlkComponents.length+' MLK groups across adjacent ground-level roads · '+world.network.unresolved.length+' discordant node clusters · '+world.network.missing.length+' roads with incomplete endpoint evidence. Not a pedestrian route certification.';report.insertBefore(detail,close);
+ const audit=continuityAudit(data.roads,world.network),auditSummary=document.createElement('p');auditSummary.id='corridor-gap-summary';
+ auditSummary.textContent=audit.candidates.length+' nearby cross-component endpoint candidates within '+audit.candidateRadius+' m. Review only; no speculative connections. Distant or mid-segment gaps need separate review.';report.insertBefore(auditSummary,close);
+ if(audit.candidates.length){const list=document.createElement('ol');list.id='corridor-gap-candidates';for(const c of audit.candidates.slice(0,5)){const li=document.createElement('li');li.textContent=c.meters.toFixed(2)+' m · road '+c.a.roadId+' / '+c.b.roadId+' · '+c.reason;list.append(li);}report.insertBefore(list,close);}
+
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));$('district').append(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color('#becdd4');scene.fog=new T.Fog('#becdd4',75,230);
  const camera=new T.PerspectiveCamera(64,1,.1,300);
