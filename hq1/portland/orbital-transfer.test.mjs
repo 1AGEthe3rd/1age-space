@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readOrbitalTransfer,orbitalReturnURL} from './orbital-transfer.mjs';
+import {createSpaceshipArrival} from './spaceship-arrival.mjs';
+test('validated airport heading wraps around',()=>{
+ assert.deepEqual(readOrbitalTransfer('?flightVersion=1&arrival=spaceship&airport=pdx&heading=-90','pdx'),{airport:'pdx',heading:270});
+ assert.equal(readOrbitalTransfer('?flightVersion=1&arrival=spaceship&airport=dca','pdx'),null);
+});
+test('return destination is fixed and heading normalized',()=>{
+ const u=new URL(orbitalReturnURL('dca',-Math.PI/2));
+ assert.equal(u.origin,'https://1age.world');
+ assert.equal(u.searchParams.get('heading'),'270');
+ assert.equal(orbitalReturnURL('unknown',0),null);
+});
+test('landing requires runway, altitude and low speed; departure enables ascent',()=>{
+ const ship=createSpaceshipArrival('?arrival=spaceship','pdx');
+ assert.equal(ship.confirmLanding(),false);
+ Object.assign(ship.state,{x:30,y:1,speed:0});
+ assert.equal(ship.confirmLanding(),false);
+ Object.assign(ship.state,{x:0,speed:3});
+ assert.equal(ship.confirmLanding(),false);
+ ship.state.speed=0;
+ assert.equal(ship.confirmLanding(),true);
+ assert.equal(ship.depart(),true);
+ for(let i=0;i<400;i++)ship.tick(.05,{climb:1});
+ assert.equal(ship.readyForOrbit(),true);
+});
