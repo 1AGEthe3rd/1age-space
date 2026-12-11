@@ -1,0 +1,17 @@
+// Source acquisition only: never infer links across missing or grade-separated ways.
+export const i5Query='[out:json][timeout:120];way["highway"~"^(motorway|motorway_link)$"](45.52,-122.80,45.91,-122.55);out body geom;';
+export function parseI5Ways(data){return (data?.elements??[]).filter(w=>w.type==='way'&&Array.isArray(w.nodes)&&Array.isArray(w.geometry)&&w.nodes.length===w.geometry.length&&w.geometry.length>1&&w.geometry.every(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon))).map(w=>({id:w.id,highway:w.tags?.highway??null,nodes:w.nodes,points:w.geometry.map(p=>[p.lon,p.lat]),bridge:w.tags?.bridge??null,tunnel:w.tags?.tunnel??null,layer:w.tags?.layer??null,oneway:w.tags?.oneway??null,lanes:w.tags?.lanes??null}));}
+export function highwayComponents(ways){const byNode=new Map();for(const w of ways)for(const n of w.nodes){if(!byNode.has(n))byNode.set(n,[]);byNode.get(n).push(w.id);}const byId=new Map(ways.map(w=>[w.id,w])),seen=new Set(),components=[];for(const w of ways){if(seen.has(w.id))continue;const queue=[w.id],group=[];seen.add(w.id);for(let i=0;i<queue.length;i++){const id=queue[i];group.push(id);for(const n of byId.get(id).nodes)for(const other of byNode.get(n))if(!seen.has(other)){seen.add(other);queue.push(other);}}components.push(group);}return components;}
+
+// Directional edges follow source node order and explicit OSM one-way tags.
+export function highwayDirectedEdges(ways){const edges=[];for(const w of ways){const direction=w.oneway==='-1'?-1:['yes','1','true'].includes(w.oneway)?1:['no','0','false'].includes(w.oneway)?0:w.highway==='motorway'?1:null;if(direction===null)continue;for(let i=1;i<w.nodes.length;i++){const a=w.nodes[i-1],b=w.nodes[i];if(direction>=0)edges.push({from:a,to:b,way:w.id});if(direction<=0)edges.push({from:b,to:a,way:w.id});}}return edges;}
+
+// Local tangent-plane preview, not surveyed elevation or engineering geometry.
+export function projectHighwayPoint(point,origin=[-122.67,45.55]){const r=6371008.8,k=Math.PI/180;return [(point[0]-origin[0])*k*r*Math.cos(origin[1]*k),-(point[1]-origin[1])*k*r];}
+export function highwayPreviewSegments(ways,origin){return ways.flatMap(w=>w.points.slice(1).map((p,i)=>({way:w.id,a:projectHighwayPoint(w.points[i],origin),b:projectHighwayPoint(p,origin),bridge:w.bridge&&w.bridge!=='no',ramp:w.highway==='motorway_link',elevation:null})).filter(s=>Math.hypot(s.b[0]-s.a[0],s.b[1]-s.a[1])>.01));}
+
+// Illustrative flat strips only, using tagged lane count where available; no inferred bridge height.
+export function highwaySurfacePreview(ways,origin){const result=[];for(const w of ways){const lanes=Number(w.lanes);const tagged=Number.isInteger(lanes)&&lanes>0&&lanes<=12;const width=tagged?lanes*3.6:(w.highway==='motorway_link'?3.6:7.2);for(const s of highwayPreviewSegments([w],origin)){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],length=Math.hypot(dx,dz),nx=-dz/length*width/2,nz=dx/length*width/2;result.push({...s,width,widthStatus:tagged?'lane-count estimate':'illustrative default',corners:[[s.a[0]+nx,s.a[1]+nz],[s.a[0]-nx,s.a[1]-nz],[s.b[0]-nx,s.b[1]-nz],[s.b[0]+nx,s.b[1]+nz]]});}}return result;}
+
+// Flat preview containment only. Not suitable for vehicle collision or grade-separated travel.
+export function highwayPreviewContains(strip,x,z){if(!Number.isFinite(x)||!Number.isFinite(z))return false;const dx=strip.b[0]-strip.a[0],dz=strip.b[1]-strip.a[1],l2=dx*dx+dz*dz;if(l2<=0)return false;const px=x-strip.a[0],pz=z-strip.a[1],t=(px*dx+pz*dz)/l2;return t>=0&&t<=1&&Math.abs(px*dz-pz*dx)/Math.sqrt(l2)<=strip.width/2;}

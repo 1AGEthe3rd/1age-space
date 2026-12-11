@@ -1,3 +1,4 @@
+import {pdxPublicDirectory,pdxReferences} from './pdx-detail.mjs';
 import {createTransitCinema} from '../../world/gameplay/transit-cinema.mjs';
 import {attachWorldSky} from '../../world/gameplay/city-sky.mjs';
 import {airportWeatherRegion,airportParticleAllowed,weatherPreview,withWeatherPreview} from '../../world/gameplay/weather-regions.mjs';
@@ -97,6 +98,19 @@ export function enterAirport(origin){
   const view=document.createElement('button');view.type='button';view.textContent='◉';view.setAttribute('aria-label','Switch passenger view');view.hidden=true;panel.append(view);
   const travelButton=document.createElement('button');travelButton.type='button';travelButton.textContent='Travel services';panel.append(travelButton);
   const groundLink=document.createElement('a');panel.append(groundLink);
+  let pdxDirectoryButton=null;
+  if(origin==='pdx'){
+    pdxDirectoryButton=document.createElement('button');pdxDirectoryButton.type='button';pdxDirectoryButton.textContent='Shops & dining';panel.append(pdxDirectoryButton);
+    const directory=document.createElement('dialog');directory.id='pdx-concessions';directory.setAttribute('aria-labelledby','pdx-concessions-heading');
+    Object.assign(directory.style,{maxWidth:'min(86vw,420px)',maxHeight:'75dvh',overflow:'auto',padding:'20px',background:'#132724',color:'#eff6ee',border:'1px solid #77918a',borderRadius:'12px'});
+    const heading=document.createElement('h2');heading.id='pdx-concessions-heading';heading.textContent='PDX shops & dining';directory.append(heading);
+    const note=document.createElement('p');note.textContent='Selected public airport listings. Virtual displays do not represent exact merchant locations. No real orders or purchases.';directory.append(note);
+    const list=document.createElement('ul');for(const item of pdxPublicDirectory){const li=document.createElement('li'),a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.name+' · '+item.kind;a.style.color='#acdccc';li.append(a);list.append(li);}directory.append(list);
+    const map=document.createElement('a');map.href=pdxReferences.map;map.target='_blank';map.rel='noopener noreferrer';map.textContent='Official airport map';map.style.color='#acdccc';directory.append(map);
+    const close=document.createElement('button');close.type='button';close.textContent='Close directory';close.style.display='block';close.style.marginTop='16px';close.onclick=()=>directory.close();directory.append(close);
+    document.body.append(directory);pdxDirectoryButton.onclick=()=>{if(trip.status==='terminal'&&!cinema.active){keys.clear();reader.reset();delete canvas.dataset.directoryClosed;directory.showModal();}};
+    directory.addEventListener('close',()=>{keys.clear();reader.reset();input={move:{x:0,y:0},look:{x:0,y:0}};canvas.tabIndex=0;canvas.focus({preventScroll:true});canvas.dataset.directoryClosed='true';});
+  }
   document.body.append(panel);
   const title=document.querySelector('h1'),back=document.querySelector('header a');
   title.textContent=airports[origin].code+' · Virtual airport';
@@ -187,7 +201,8 @@ export function enterAirport(origin){
     action.disabled=flying||(trip.status==='terminal'&&!nearGate());
     view.hidden=!aboard||trip.status==='arrived';
     groundLink.hidden=aboard;groundLink.href=cinema.destination(withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search));groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
-    back.hidden=aboard;travelButton.hidden=aboard;
+    back.hidden=aboard;travelButton.hidden=aboard;if(pdxDirectoryButton)pdxDirectoryButton.hidden=aboard;
+    canvas.dataset.airport=airportCode;canvas.dataset.tripStatus=trip.status;canvas.dataset.walkX=String(camera.position.x);canvas.dataset.walkZ=String(camera.position.z);
     if(!aboard)flightBoard.paint();
     airportWeather.setRegion(airportWeatherRegion(origin,trip.destination,phase.name));
     // Surface observations are not actual cruise-altitude weather. Suppress precipitation aloft.
