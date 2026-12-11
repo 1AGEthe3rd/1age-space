@@ -1,3 +1,4 @@
+import {pdxDetailBlocked,buildPdxDetail} from './pdx-detail.mjs';
 // Original compressed, walkable interpretation of the public PDX main-terminal architecture.
 // Not an as-built floor plan or real gate assignment; all dimensions are illustrative.
 // Reference: https://www.zgf.com/work/5683-port-of-portland-pdx-airport-main-terminal-expansion
@@ -10,6 +11,7 @@ export const pdxPlanters=Object.freeze([
 export function pdxWalkable(x,z){
   const b=pdxTerminalBounds;
   return x>b.minX+.3&&x<b.maxX-.3&&z>b.minZ+.3&&z<b.maxZ-.3
+    &&!pdxDetailBlocked(x,z)
     &&!pdxPlanters.some(p=>Math.abs(x-p.x)<1.55&&Math.abs(z-p.z)<1.55)
     &&!(Math.abs(x)>9.1&&z>10&&z<17)
     &&!(Math.abs(x)>8.7&&z< -9&&z> -18);
@@ -109,6 +111,7 @@ export function buildPdxTerminal(T,terminal,createBox,sign,destination){
   sign(terminal,'World Flight · '+destination,0,3.65,-22,8);
   box(terminal,0,1.5,-24.9,5.2,3,.18,'#425b60');
   for(const x of [-2.7,2.7])box(terminal,x,1.7,-24.6,.28,3.4,.28,wood);
+  buildPdxDetail(terminal,box,sign);
   // Batch opaque architectural boxes by material for mobile draw-call reduction.
   for(const [material,meshes] of batches){
     const batch=new T.InstancedMesh(meshes[0].geometry,material,meshes.length);
