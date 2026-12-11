@@ -84,7 +84,7 @@ export function buildKenton({box,sign,group,origin}){
   add(-36,3.65,9.2,16,1.3,.22,'#58655c');
   add(-36,4.35,13.6,16.2,.2,9.4,'#6f7065');
   // Existing original studio stays open; improve its glazing frames and merchandise displays.
-  for(const side of [-1,1]){add(-36+side*1.12,1.35,9.11,.10,2.7,.15,'#405352');add(-36+side*4.5,.91,10.1,3.9,.10,.52,'#9c8a70');}
+  for(const side of [-1,1]){add(-36+side*1.12,1.35,9.11,.10,2.7,.15,'#405352');}
   label('1AGE · DESIGN STUDIO',-36,3.64,9.05,5.2,Math.PI);
   label('MAX · Kenton',-11,2.4,-7.1,3.3,-Math.PI/2);
 }
