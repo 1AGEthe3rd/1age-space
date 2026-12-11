@@ -12,7 +12,10 @@ import {createDcaLife} from './dca-life.mjs';
 import {createVirtualFlightBoard} from '../../world/gameplay/travel-flight-board.mjs';
 import {createTravelCounter} from '../../world/gameplay/travel-counter.mjs';
 
+import {createSpaceshipArrival} from './spaceship-arrival.mjs';
+
 export function enterAirport(origin){
+  const spaceship=createSpaceshipArrival(location.search,origin);
   const trip=createJourney(origin),scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.08,1600);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
@@ -121,6 +124,7 @@ export function enterAirport(origin){
   addEventListener('pagehide',event=>{if(!event.persisted){travelCounter.dispose();flightBoard.dispose();boardGeometry.dispose();}});
   function nearGate(){return origin==='pdx'?nearPdxGate(camera.position.x,camera.position.z):nearDcaGate(camera.position.x,camera.position.z);}
   function board(){
+    if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
     if(cinema.active||modalOpen())return;
     if(trip.status==='terminal'&&nearGate()){
       cinema.begin(()=>{if(trip.status!=='terminal'||!nearGate()||!trip.board())return;
@@ -152,6 +156,16 @@ export function enterAirport(origin){
     const pad=reader.sample(pads,!modal&&!document.hidden&&document.hasFocus());
     if(pad.edges.includes(0)&&!document.activeElement?.matches('button,a'))board();
     if(pad.edges.includes(10)||pad.edges.includes(11))switchView();
+    if(spaceship && !spaceship.state.landed){
+      spaceship.tick(dt,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))});
+      const s=spaceship.state;
+      camera.position.set(s.x,s.y+1.5,s.z);camera.rotation.set(-.12,s.yaw,0,'YXZ');
+      status.textContent=`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
+      action.textContent='Confirm landing';action.disabled=false;
+      view.hidden=true;groundLink.hidden=true;
+      renderer.render(scene,camera);return;
+    }
+    if(spaceship && !spaceship.exited){spaceship.exited=true;const spawn=origin==='pdx'?pdxSpawn:dcaSpawn;camera.position.set(spawn.x,spawn.y,spawn.z);yaw=0;pitch=0;}
     trip.tick(dt);const phase=trip.sample();
     const walking=!modal&&(trip.status==='terminal'||trip.status==='boarded');
     if(walking&&!windowView){
