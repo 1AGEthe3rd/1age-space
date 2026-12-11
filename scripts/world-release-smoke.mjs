@@ -230,22 +230,32 @@ try{
     const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
     await page.locator('.resort-card').first().waitFor();
     await shot('mgm-blackjack-free-play');
-    await page.getByRole('button',{name:'Close place details',exact:true}).click();
-    await canvas.focus();
+    async function closeResort(){
+      const old=Number(await canvas.getAttribute('data-resort-close')||0);
+      await page.getByRole('button',{name:'Close place details',exact:true}).click();
+      await page.waitForFunction(n=>Number(document.querySelector('#district canvas')?.dataset.resortClose||0)>n,old);
+      await canvas.focus();
+    }
+    await closeResort();
     // Return to the main aisle, then approach poker from its unobstructed south side.
     await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
-    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=11.5,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=12.55,{},{timeout:20000});}finally{await page.keyboard.up('s');}
     await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    const beforeSeat=await canvas.evaluate(c=>[Number(c.dataset.resortX),Number(c.dataset.resortZ)]);
     await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.resortSeated==='true');
     await page.getByRole('button',{name:'Deal poker hand',exact:true}).click();
     if(await page.locator('.holdem-seat').count()!==3)throw Error('Expected three computer opponents');
     if(await page.locator('.holdem-seat .resort-card').count()!==6)throw Error('Expected six hidden opponent cards');
     for(const c of await page.locator('.holdem-seat .resort-card').allTextContents())if(c!=='▧')throw Error('Opponent card exposed before showdown');
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortCards==='8'&&d.resortDealing==='false';});
     await shot('mgm-holdem-four-seat-preflop');
     for(const stage of ['Check · flop','Check · turn','Check · river','Showdown'])await page.getByRole('button',{name:stage,exact:true}).click();
     await page.getByText(/Your best five:/).waitFor();
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortCards==='13'&&d.resortDealing==='false';});
     await shot('mgm-holdem-showdown');
-    await page.getByRole('button',{name:'Close place details',exact:true}).click();
+    await closeResort();
+    await page.waitForFunction(p=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortSeated==='false'&&Math.abs(Number(d.resortX)-p[0])<.01&&Math.abs(Number(d.resortZ)-p[1])<.01;},beforeSeat);
     await shot('mgm-poker-table');
     await canvas.focus();
     await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}

@@ -1,8 +1,9 @@
+import {createHoldemVisual} from './poker-table-visual.mjs';
 import * as T from '../space/shared/three.module.js';
 import {resortReference,resortZones,resortBounds,resortClear} from './resort-directory.mjs';
 import {gameNames} from '../world/gameplay/resort-games.mjs';
 export function createResortInterior(){
- const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);
+ const scene=new T.Scene(),stations=[],blocks=[],materials=new Map(),cube=new T.BoxGeometry(1,1,1);let holdemVisual=null;
  scene.background=new T.Color('#e3ded2');
  function material(color){if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.69}));return materials.get(color);}
  function box(x,y,z,w,h,d,color,solid=false){
@@ -86,6 +87,9 @@ export function createResortInterior(){
   box(x,.43,z,3.0,.86,1.7,'#5a493d',true);box(x,.9,z,3.12,.12,1.82,'#376650');
   box(x,.97,z-.80,3.0,.06,.12,'#9b7955');
   const station=gameStation(kind,x,z+1.15);
+  if(kind==='holdem'){
+   holdemVisual=createHoldemVisual({scene,x,z,blocks});station.userData.showPoker=holdemVisual.show;station.userData.resortSeat=holdemVisual.seat;return;
+  }
   const cards=[];
   const count=kind==='stud'?7:5;
   for(let i=0;i<count;i++){
@@ -109,5 +113,5 @@ export function createResortInterior(){
  sign('POKER · FREE TABLE PRACTICE',-13.8,3.1,12.5,5.4);
  sign('FREE PLAY · NO STAKES OR PRIZES',-10.0,3.1,8.0,4.7);
  scene.add(new T.HemisphereLight('#fff8e7','#8a918b',2.3));const light=new T.DirectionalLight('#fff1d8',1.65);light.position.set(-10,24,15);scene.add(light);
- return {scene,stations,spawn:25,clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
+ return {scene,stations,spawn:25,tickResort:dt=>holdemVisual?.tick(dt),clear:(x,z)=>resortClear(x,z,blocks),harborZone:'resort',weatherExterior:null,trafficLabel:'Independent public resort concept'};
 }

@@ -382,6 +382,9 @@ function activate(target) {
   if(!indoor) return showPlace(record(target));
   if(target.userData.resortGame&&indoor?.harborZone==='resort'){
     if(target.position.distanceTo(camera.position)>3.4)return;
+    keys.clear();input=emptyInput();pointer=null;
+    const seat=target.userData.resortSeat;
+    if(seat){indoor.resortReturn={position:camera.position.clone(),yaw,pitch};camera.position.set(seat.x,seat.y,seat.z);yaw=seat.yaw;pitch=-.24;camera.rotation.set(pitch,yaw,0,'YXZ');walkCinema.reset();}
     return openResortGame({kind:target.userData.resortGame,host:$('#place-details'),title:$('#place-title'),station:target,dialog:details});
   }
   if(target.userData.demoMenu&&indoor?.dining){if(target.position.distanceTo(camera.position)<=3.4||indoor.seated)return showDiningMenu(target.userData.servingId);return;}
@@ -739,7 +742,11 @@ function frame(now) {
   indoor?.trafficTick?.(dt);
   updateWater(now/1000);
   if(worldMap){worldMap.setAvailable(Boolean(moving&&!indoor));if(!indoor&&moving)worldMap.updatePose(driver?.driving?driver.mapPose:{x:camera.position.x,z:camera.position.z,heading:yaw,forward:'negative-z'},now);}
-  if(indoor?.harborZone==='resort'){renderer.domElement.dataset.resortZ=String(camera.position.z);renderer.domElement.dataset.resortX=String(camera.position.x);}else{delete renderer.domElement.dataset.resortZ;delete renderer.domElement.dataset.resortX;}
+  if(indoor?.harborZone==='resort'){
+    const state=indoor.tickResort?.(dt),data=renderer.domElement.dataset;
+    data.resortZ=String(camera.position.z);data.resortX=String(camera.position.x);data.resortSeated=String(Boolean(indoor.resortReturn));
+    if(state){data.resortCards=String(state.count);data.resortDealing=String(state.moving);data.resortPokerPhase=state.phase;}
+  }else{for(const key of ['resortZ','resortX','resortSeated','resortCards','resortDealing','resortPokerPhase'])delete renderer.domElement.dataset[key];}
   renderer.render(indoor?.scene||scene,camera);
 }
 function bind(canvas) {
@@ -760,7 +767,14 @@ function bind(canvas) {
   addEventListener('keyup',event=>keys.delete(event.code));
   addEventListener('blur',()=>{keys.clear();pointer=null;input=emptyInput();});
   subscribeInput(state=>{input=state;});
-  for(const dialog of [places,details]) dialog.addEventListener('close',()=>{keys.clear();});
+  for(const dialog of [places,details]) dialog.addEventListener('close',()=>{
+    keys.clear();input=emptyInput();
+    if(dialog===details&&indoor?.harborZone==='resort'&&!details.open&&!places.open){
+      const pose=indoor.resortReturn;if(pose){camera.position.copy(pose.position);yaw=pose.yaw;pitch=pose.pitch;camera.rotation.set(pitch,yaw,0,'YXZ');indoor.resortReturn=null;walkCinema.reset();}
+      canvas.focus({preventScroll:true});
+      canvas.dataset.resortClose=String(Number(canvas.dataset.resortClose||0)+1);
+    }
+  });
   canvas.addEventListener('pointerdown',event=>{
     if(sceneTransition.active||event.button!==0||pointer) return;
     canvas.focus({preventScroll:true});
