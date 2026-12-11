@@ -12,3 +12,26 @@ test('nearby endpoints without same ID, discordant node, and multipart records c
  const result=corridorJoins([a,b,c,{...road(4,[3,6],[[0,20],[0,25]]),paths:[[[0,20],[0,21]],[[0,22],[0,25]]]}]);
  assert.equal(result.joins.length,0);assert.equal(result.unresolved.length,1);assert.equal(result.unresolved[0].maxGap,2);assert.deepEqual(result.missing,[4]);assert.equal(result.networkMlkComponents.length,4);
 });
+
+import {continuityAudit} from '../hq1/portland/corridor-continuity-audit.mjs';
+test('audit locates disconnected endpoint candidates without connecting them',()=>{
+ const roads=[road(1,[1,2],[[0,0],[0,10]]),road(2,[3,4],[[0,12],[0,20]]),road(3,[2,3],[[0,10],[0,12]],{ground:false})];
+ const network=corridorJoins(roads),audit=continuityAudit(roads,network,{candidateRadius:3});
+ assert.equal(audit.components.length,2);assert.equal(audit.candidates.length,1);
+ assert.equal(audit.candidates[0].meters,2);assert.equal(audit.candidates[0].reason,'different source node IDs');
+ assert.equal(audit.candidates[0].status,'review only; do not join');
+ assert.deepEqual(audit.excluded.map(r=>r.roadId),[3]);assert.equal(network.joins.length,0);
+});
+test('audit separates discordant and missing source node evidence, and ignores distant endpoints',()=>{
+ const roads=[road(1,[1,2],[[0,0],[0,10]]),road(2,[2,3],[[0,12],[0,20]]),road(3,[null,4],[[0,21],[0,30]]),road(4,[5,6],[[100,0],[100,10]])];
+ const audit=continuityAudit(roads,corridorJoins(roads),{candidateRadius:3});
+ assert.equal(audit.candidates.length,2);
+ assert.deepEqual(audit.candidates.map(c=>c.reason),['missing source node','same node, unresolved geometry or record']);
+ assert.equal(audit.discordantNodes[0].node,2);assert.deepEqual(audit.missingRoadIds,[3]);
+});
+test('connected side street groups are not reported as disconnected; joined endpoints are recorded',()=>{
+ const roads=[road(1,[1,2],[[0,0],[0,10]]),road(2,[3,4],[[2,10],[2,20]]),road(3,[2,3],[[0,10],[2,10]],{mlk:false})];
+ const audit=continuityAudit(roads,corridorJoins(roads));
+ assert.equal(audit.components.length,1);assert.equal(audit.candidates.length,0);assert.equal(audit.endpoints.filter(e=>e.matched).length,2);
+ assert.throws(()=>continuityAudit(roads,corridorJoins(roads),{candidateRadius:0}));
+});
