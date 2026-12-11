@@ -23,6 +23,7 @@ try{
  auditSummary.textContent=audit.candidates.length+' nearby cross-component endpoint candidates within '+audit.candidateRadius+' m. Review only; no speculative connections. Distant or mid-segment gaps need separate review.';report.insertBefore(auditSummary,close);
  const grade=excludedGradeAudit(data.roads,world.network),gradeSummary=document.createElement('p');gradeSummary.id='corridor-grade-summary';gradeSummary.textContent=grade.excluded.length+' excluded MLK grade records · '+grade.possibleMultiGroupRecords.length+' records contact multiple ground groups. Elevation and access unverified.';report.insertBefore(gradeSummary,close);
  const walkSummary=document.createElement('p');walkSummary.id='corridor-walk-summary';walkSummary.textContent=data.sidewalks.length+' source sidewalk records · '+(data.crosswalks?.length??0)+' source crosswalk line records on map. Sidewalk thickness illustrative; paint layout, curb ramps and accessibility unverified.';report.insertBefore(walkSummary,close);
+ const markingSummary=document.createElement('p');markingSummary.id='corridor-marking-summary';markingSummary.textContent=world.crossingPreviews.length+' source records with modeled street marking previews. Line position from municipal inventory; width illustrative; grade, paint pattern and access unverified.';report.insertBefore(markingSummary,close);
 
 
  if(audit.candidates.length){const list=document.createElement('ol');list.id='corridor-gap-candidates';for(const c of audit.candidates.slice(0,5)){const li=document.createElement('li');li.textContent=c.meters.toFixed(2)+' m · road '+c.a.roadId+' / '+c.b.roadId+' · '+c.reason;list.append(li);}report.insertBefore(list,close);}
@@ -44,6 +45,9 @@ try{
  for(const bend of roadBends(r,width))shapeMesh(g,[joinRing(bend)],0,'#4a4e50',.031);
  return g;}
  function junctionGroup(j){const g=new T.Group();shapeMesh(g,[joinRing(j)],0,'#4a4e50',.033);return g;}
+ // Batched marking meshes keep the original GIS line geometry, not an invented zebra pattern.
+ function crossingGroup(r){const g=new T.Group(),batch=new T.InstancedMesh(cube,mat('#eee8d6'),r.segments.length),dummy=new T.Object3D();
+ r.segments.forEach(([a,b],i)=>{const dx=b[0]-a[0],dz=b[1]-a[1];dummy.position.set((a[0]+b[0])/2,.047,(a[1]+b[1])/2);dummy.rotation.set(0,Math.atan2(dx,dz),0);dummy.scale.set(.15,.006,Math.hypot(dx,dz));dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);});batch.instanceMatrix.needsUpdate=true;g.add(batch);g.userData.crossing=true;return g;}
  function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,sidewalkPreview.top-sidewalkPreview.base,'#b9b6ac',sidewalkPreview.base);return g;}
  function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
  function pitchedRoof(g,roof,profile){
@@ -108,10 +112,10 @@ try{
  }
  }
  return g;}
- function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['j',world.junctionIndex,junctionGroup],['s',world.walkIndex,sidewalkGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
+ function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['j',world.junctionIndex,junctionGroup],['c',world.crossingIndex,crossingGroup],['s',world.walkIndex,sidewalkGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
  for(const [id,g] of visible)if(!desired.has(id)){scene.remove(g);g.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(m.isMesh&&m.geometry!==cube)m.geometry.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose();}});visible.delete(id);}
  for(const [id,{r,build}] of desired)if(!visible.has(id)){const g=build(r);visible.set(id,g);scene.add(g);}
- ground.position.x=position.x;ground.position.z=position.z;renderer.domElement.dataset.junctionCount=String(world.network.joins.length);renderer.domElement.dataset.residentialVisible=String([...visible.values()].filter(g=>g.userData.residential).length);
+ ground.position.x=position.x;ground.position.z=position.z;renderer.domElement.dataset.junctionCount=String(world.network.joins.length);renderer.domElement.dataset.crossingVisible=String([...visible.values()].filter(g=>g.userData.crossing).length);renderer.domElement.dataset.crossingPreviewCount=String(world.crossingPreviews.length);renderer.domElement.dataset.residentialVisible=String([...visible.values()].filter(g=>g.userData.residential).length);
  }
  const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
