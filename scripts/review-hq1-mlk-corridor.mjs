@@ -19,6 +19,20 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  for(const place of ['atelier-yaffe','natural-grocers','park-the-carts']){
   if(await select.locator('option[value="'+place+'"]').count()){await select.selectOption(place);await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk');await page.screenshot({path:join(out,spec.name+'-'+place+'.png')});}
  }
+ for(const pod of ['kees-loaded','park-the-carts']){
+  await select.selectOption(pod);await page.waitForFunction(id=>document.querySelector('#corridor-place-detail')?.getAttribute('href')?.endsWith('pod='+id),pod);
+  const link=page.locator('#corridor-place-detail');await link.waitFor({state:'visible'});await page.screenshot({path:join(out,spec.name+'-'+pod+'-address.png')});
+  await link.click();await page.waitForURL(u=>u.pathname.endsWith('/mlk-cart-pod.html')&&u.searchParams.get('pod')===pod);
+  await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.cartCount==='8');await page.screenshot({path:join(out,spec.name+'-'+pod+'-layout.png')});
+  const initial=Number(await canvas.getAttribute('data-z'));
+  if(spec.touch){const session=await ctx.newCDPSession(page),b=await page.getByRole('button',{name:'Left movement joystick'}).boundingBox();assert.ok(b);await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height*.09}]});
+   try{await page.waitForFunction(z=>+document.querySelector('#district canvas').dataset.z<z-.5,initial,{timeout:20000});}finally{await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();}
+  }else{await canvas.focus();await page.keyboard.down('w');try{await page.waitForFunction(z=>+document.querySelector('#district canvas').dataset.z<z-.5,initial,{timeout:20000});}finally{await page.keyboard.up('w');}}
+  await page.screenshot({path:join(out,spec.name+'-'+pod+'-walk.png')});
+  await page.locator('#pod-source').click();await page.locator('#pod-info').waitFor({state:'visible'});assert.ok(await page.locator('#pod-sources a').count()>=2);await page.locator('#pod-close').click();
+  await page.locator('#pod-return').click();await page.waitForURL(u=>u.pathname.endsWith('/mlk-corridor.html')&&u.searchParams.get('place')===pod);
+  await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.surface==='source sidewalk');assert.equal(await select.inputValue(),pod);
+ }
  await page.getByRole('link',{name:'Return to NNB neighborhood'}).click();await page.locator('#venue-entry').waitFor({state:'visible',timeout:45000});
  assert.match(await page.locator('#venue-entry').getAttribute('href'),/venue=hq1-nnb-gym/);assert.deepEqual(errors,[]);
  console.log(spec.name+': actual corridor walk, map, known-place arrivals and existing NNB return passed');
