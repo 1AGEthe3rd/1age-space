@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
-import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting,ambientRoutes,localActivityRoutes,ambientPose,ambientSignalAssociations,advanceAmbientActors} from '../hq1/portland/mlk-corridor-runtime.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting,ambientRoutes,localActivityRoutes,ambientPose,ambientSignalAssociations,advanceAmbientActors,sidewalkLinkCovered,businessWalkRoutes,businessWalkPose} from '../hq1/portland/mlk-corridor-runtime.mjs';
 const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
 const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
 test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
@@ -130,4 +130,24 @@ test('ambient actors yield to player and do not materialize into occupied space'
  assert.equal(second.reason,'spacing');
  const [near]=advanceAmbientActors([{key:'p0',route}],.05,{vehicle:'green'},{x:0,z:0});
  assert.equal(near.pose.visible,false);assert.equal(near.state.time,0);
+});
+
+test('sidewalk links reject even narrow gaps and holes, but allow covered adjoining polygons',()=>{
+ const a=[1,2],b=[9,2],clear=()=>true;
+ assert.equal(sidewalkLinkCovered(a,b,[[ring(0,0,5,4)],[ring(5,0,10,4)]],clear),true);
+ assert.equal(sidewalkLinkCovered(a,b,[[ring(0,0,4.99,4)],[ring(5.01,0,10,4)]],clear),false);
+ assert.equal(sidewalkLinkCovered(a,b,[[ring(0,0,10,4),ring(4.99,1,5.01,3)]],clear),false);
+ assert.equal(sidewalkLinkCovered(a,b,[[ring(0,0,10,4)]],(x)=>x<4||x>6),false);
+});
+test('business routines require public source, nearby sidewalk and covered link',()=>{
+ const routes=[{id:'p-1',kind:'pedestrian',a:[1,2],b:[7,2],length:6}];
+ const marker={id:'shop',label:'Example shop',point:[10,2],source:'https://example.com',status:'public location source; entrance unverified'};
+ const polys=[[ring(0,0,12,4)]],spawn=()=>({x:10,z:2});
+ const result=businessWalkRoutes([marker,{...marker,id:'candidate',status:'address-point candidate; entrance unverified'}],routes,()=>polys,()=>true,spawn);
+ assert.equal(result.length,1);assert.equal(result[0].destination,'Example shop');assert.deepEqual(result[0].path,[[1,2],[7,2],[10,2]]);
+ assert.equal(businessWalkRoutes([marker],routes,()=>[[ring(0,0,7.5,4)],[ring(8,0,12,4)]],()=>true,spawn).length,0);
+ const r=result[0],travel=r.length/1.1,wait=businessWalkPose(r,travel+1);
+ assert.equal(wait.waiting,true);assert.equal(wait.x,10);assert.equal(wait.z,2);
+ const back=businessWalkPose(r,travel+4);assert.equal(back.waiting,false);assert.ok(back.x<10&&back.x>7);
+ assert.deepEqual(ambientPose(r,travel+1),wait);
 });
