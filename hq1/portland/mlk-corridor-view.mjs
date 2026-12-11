@@ -1,0 +1,78 @@
+import * as T from '../../space/shared/three.module.js';
+import {subscribeInput} from '../../space/shared/gamepad.mjs';
+import {emptyInput} from '../../space/shared/gamepad-model.mjs';
+import {createWorldMap} from '../../world/gameplay/world-map.mjs';
+import {corridorRuntime,corridorMapLayer,groundRoadWidth} from './mlk-corridor-runtime.mjs';
+import {distanceToSegment} from './mlk-corridor-data.mjs';
+const $=id=>document.getElementById(id),status=$('corridor-status'),select=$('corridor-places');
+const neutral=()=>emptyInput();
+try{
+ const response=await fetch('./data/mlk-corridor.json');if(!response.ok)throw Error('Source bundle unavailable');
+ const data=await response.json(),world=corridorRuntime(data);
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));$('district').append(renderer.domElement);
+ const scene=new T.Scene();scene.background=new T.Color('#becdd4');scene.fog=new T.Fog('#becdd4',75,230);
+ const camera=new T.PerspectiveCamera(64,1,.1,300);
+ scene.add(new T.HemisphereLight('#fff5df','#8a9290',2.15));const sun=new T.DirectionalLight('#fff3d7',2.4);sun.position.set(25,35,10);scene.add(sun);
+ const mats=new Map(),mat=(c)=>{if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.86}));return mats.get(c);};
+ const cube=new T.BoxGeometry(),plane=new T.PlaneGeometry(600,600),ground=new T.Mesh(plane,mat('#777d6d'));ground.rotation.x=-Math.PI/2;ground.position.y=-.065;scene.add(ground);
+ const visible=new Map(),maxRadius=180;let tileKey='',yaw=0,pitch=0,position=null,input=neutral(),pointer=null;
+ const keys=new Set(),reset=()=>{keys.clear();input=neutral();pointer=null;};
+ function box(parent,x,y,z,w,h,d,color,angle=0){const m=new T.Mesh(cube,mat(color));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=angle;parent.add(m);return m;}
+ function shapeOf(poly,anchor){const make=(ring,C)=>{const path=new C();ring.forEach(([x,z],i)=>i?path.lineTo(x-anchor[0],-(z-anchor[1])):path.moveTo(x-anchor[0],-(z-anchor[1])));return path;};const shape=make(poly[0],T.Shape);shape.holes=poly.slice(1).map(r=>make(r,T.Path));return shape;}
+ function shapeMesh(parent,poly,height,color,y){const a=poly[0][0],s=shapeOf(poly,a),g=height?new T.ExtrudeGeometry(s,{depth:height,bevelEnabled:false}):new T.ShapeGeometry(s);g.rotateX(-Math.PI/2);const mesh=new T.Mesh(g,mat(color));mesh.position.set(a[0],y,a[1]);parent.add(mesh);}
+ function roadGroup(r){const g=new T.Group(),width=groundRoadWidth(r);
+ for(const path of r.paths)for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.05)continue;const x=(a[0]+b[0])/2,z=(a[1]+b[1])/2,h=Math.atan2(dx,dz);box(g,x,.012,z,width,.036,len+.03,'#4a4e50',h);
+ if(r.mlk){for(const off of [-.13,.13])box(g,x+Math.cos(h)*off,.035,z-Math.sin(h)*off,.08,.008,len,'#c7a259',h);}}
+ return g;}
+ function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,0,'#b9b6ac',.045);return g;}
+ function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
+ function buildingGroup(b){const g=new T.Group(),commercial=b.businesses.length>0||/commercial|retail|office/i.test(b.use??''),h=b.height??Math.min(14,Math.max(3.6,(b.stories??(commercial?1:2))*3.1));
+ const colors=commercial?['#9a7962','#b4a795','#9b9186','#9f6857']:['#a5aaa0','#b6a394','#9aacae','#9d9a84'];const color=colors[Math.abs(b.id)%colors.length];
+ for(const p of b.polygons){shapeMesh(g,p,h,color,.055);shapeMesh(g,p,0,'#626a68',h+.06);
+ const ring=p[0],center=ring.slice(0,-1).reduce((a,v)=>[a[0]+v[0]/(ring.length-1),a[1]+v[1]/(ring.length-1)],[0,0]);
+ let face=null;
+ for(let i=1;i<ring.length;i++){const a=ring[i-1],d=ring[i],dx=d[0]-a[0],dz=d[1]-a[1],len=Math.hypot(dx,dz);if(len<3)continue;
+ const x=(a[0]+d[0])/2,z=(a[1]+d[1])/2;let nx=-dz/len,nz=dx/len;if(nx*(x-center[0])+nz*(z-center[1])<0){nx=-nx;nz=-nz;}const angle=Math.atan2(nx,nz);const shift=.08;
+ // Inferred generic windows/trim on source walls; not photographic reconstruction.
+ const levels=Math.min(4,Math.max(1,Math.floor(h/3.1)));for(let floor=0;floor<levels;floor++){const y=1.7+floor*3.1;if(y+1>=h)continue;const count=Math.min(8,Math.max(1,Math.floor(len/3.1)));for(let j=0;j<count;j++){const t=(j+.5)/count-.5;box(g,x+dx*t+nx*shift,y,z+dz*t+nz*shift,Math.min(1.8,len/count*.65),commercial&&floor===0?1.85:1.15,.085,'#526a75',angle);}}
+ const nearby=world.roadIndex.near(x,z,45).filter(r=>r.mlk);let dist=Infinity;for(const r of nearby)for(const path of r.paths)for(let j=1;j<path.length;j++)dist=Math.min(dist,distanceToSegment([x,z],path[j-1],path[j]));
+ if(!face||dist<face.dist||dist===face.dist&&len>face.len)face={x,z,nx,nz,angle,len,dist};
+ }
+ if(commercial&&face&&face.len>=3){const f=face;box(g,f.x+f.nx*.13,1.12,f.z+f.nz*.13,1.2,2.2,.14,'#354c50',f.angle);box(g,f.x+f.nx*.16,2.55,f.z+f.nz*.16,Math.min(4.6,f.len*.7),.16,.4,'#56554c',f.angle);
+ // Door and sign placement are explicitly provisional. Never enter private source footprint.
+ if(b.businesses.length)sign(g,b.businesses.map(p=>p.name).join(' / ')+' · candidate',f.x+f.nx*.21,Math.min(h-.4,3.1),f.z+f.nz*.21,f.angle,Math.min(8,f.len*.9));
+ }
+ }
+ return g;}
+ function updateScene(){const key=Math.floor(position.x/30)+':'+Math.floor(position.z/30);if(key===tileKey)return;tileKey=key;const desired=new Map();for(const [prefix,index,build] of [['r',world.roadIndex,roadGroup],['s',world.walkIndex,sidewalkGroup],['b',world.buildingIndex,buildingGroup]])for(const r of index.near(position.x,position.z,maxRadius))desired.set(prefix+r.id,{r,build});
+ for(const [id,g] of visible)if(!desired.has(id)){scene.remove(g);g.traverse(m=>{if(m.isMesh&&m.geometry!==cube)m.geometry.dispose();if(m.material?.map){m.material.map.dispose();m.material.dispose();}});visible.delete(id);}
+ for(const [id,{r,build}] of desired)if(!visible.has(id)){const g=build(r);visible.set(id,g);scene.add(g);}
+ ground.position.x=position.x;ground.position.z=position.z;
+ }
+ const markerGroup=new T.Group();scene.add(markerGroup);
+ const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
+ if(!destinations.length)throw Error('No source sidewalk arrival');
+ for(const m of destinations){if(/food cart/i.test(m.category))sign(markerGroup,m.label+' · site candidate',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
+ const button=document.createElement('button');button.id='corridor-map';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
+ const map=createWorldMap({button,title:'NE MLK · source geography',credit:'City of Portland GIS · road widths and building detail illustrative',getStatus:()=> 'Flat walking development · no verified route guidance',onInput:reset,initialScale:.35});
+ map.setLayer('corridor',corridorMapLayer(data));
+ function go(m){if(!m?.spawn)return;position={...m.spawn};yaw=0;pitch=0;reset();tileKey='';updateScene();map.updatePose({...position,heading:yaw});select.value=m.id;status.textContent=m.label+' · '+m.status;}
+ select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
+ go(destinations.find(m=>m.id===new URLSearchParams(location.search).get('place'))??destinations.find(m=>m.id==='javan-imports')??destinations[0]);
+ subscribeInput(v=>input=v);
+ const canvas=renderer.domElement;canvas.tabIndex=0;
+ addEventListener('keydown',e=>{if(e.target?.matches('select,input,textarea'))return;if(e.code==='KeyG'&&!e.repeat){map.setOpen(!map.open);return;}if(e.code==='Escape'&&map.open){map.setOpen(false);return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}});
+ addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+ canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY};};
+ canvas.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.004;pitch-=(e.clientY-pointer.y)*.004;pointer.x=e.clientX;pointer.y=e.clientY;};canvas.onlostpointercapture=()=>pointer=null;
+ function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}resize();addEventListener('resize',resize);
+ let last=0;renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
+ yaw-=input.look.x*dt*1.6;pitch=T.MathUtils.clamp(pitch-input.look.y*dt*1.4,-.8,.8);
+ const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x,z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y,s=5.8*dt/Math.max(1,Math.hypot(x,z));
+ position=world.step(position,s*(Math.cos(yaw)*x+Math.sin(yaw)*z),s*(-Math.sin(yaw)*x+Math.cos(yaw)*z));updateScene();camera.position.set(position.x,1.75,position.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ const surface=world.surface(position.x,position.z);let nearest=null,dist=Infinity;
+ for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
+ const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · estimated façades and doors';
+ canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
+ });
+}catch(e){status.textContent='Geographic corridor unavailable — '+e.message+' · existing HQ1 remains available.';console.error(e);}
