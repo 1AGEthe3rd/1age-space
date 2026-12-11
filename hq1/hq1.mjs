@@ -229,6 +229,8 @@ function renderDistrict() {
     #nlc-film-tools{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 146px);display:flex;gap:5px;flex-wrap:wrap;max-width:min(94vw,330px);justify-content:flex-end}
     #nlc-film-tools button{min-height:39px;padding:6px 11px;border:1px solid #8b3cff;border-radius:19px;background:#100719ee;color:#ffb1df;font:600 12px system-ui;touch-action:manipulation}
     #nlc-film-tools button[aria-pressed=true]{border-color:#1bfd9c;color:#1bfd9c}
+    body.nlc-filming{background:#000}
+    body.nlc-scenic #oneage-controller,body.nlc-scenic .drive-panel,body.nlc-scenic footer{visibility:hidden!important}
     body.nlc-filming header,body.nlc-filming footer,body.nlc-filming #hq1-map,body.nlc-filming #hq1-map-panel{visibility:hidden!important}
     body.nlc-filming #oneage-controller,body.nlc-filming .drive-panel{opacity:0!important}
     body.nlc-filming #nlc-film-tools{bottom:auto;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:48px;height:48px;opacity:0}
@@ -238,7 +240,76 @@ function renderDistrict() {
     @media(max-height:450px) and (orientation:landscape){#nlc-film-tools{bottom:72px}}
   `;
   if(nlcEligible)document.head.append(nlcStyle);
-  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton;
+  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton,nlcMusicButton,nlcCameraButton;
+  // Build 005: production framing and camera-only shots, never player teleportation.
+  const nlcFilm={ratio:'device',shot:'live',pan:false,start:0,aspect:1};
+  const nlcFilmCamera=new THREE.PerspectiveCamera(64,1,.1,130);
+  const nlcFilmTarget=new THREE.Vector3(),nlcFilmOffset=new THREE.Vector3();
+  const nlcShotNames={live:'Live gameplay',northleftchef:'NorthLeftChef exterior',street:'MLK streetscape',alberta:'Alberta Street',killingsworth:'Killingsworth',jarrett:'Jarrett corridor',neighborhood:'Soul District',plaza:'Plaza',church:'Church frontage'};
+  let nlcFilmDialog=null,nlcFilmShotSelect=null,nlcFilmPanButton=null,nlcFilmNotice=null;
+  function nlcScenic(){return nlcEnabled&&nlcFilm.shot!=='live';}
+  function nlcResetCamera(){
+    nlcFilm.shot='live';nlcFilm.pan=false;
+    if(nlcFilmShotSelect)nlcFilmShotSelect.value='live';
+    if(nlcFilmPanButton){nlcFilmPanButton.disabled=true;nlcFilmPanButton.textContent='Pan: Off';nlcFilmPanButton.setAttribute('aria-pressed','false');}
+  }
+  function nlcFrameSize(){
+    const ratio=nlcEnabled&&nlcCapture?nlcFilm.ratio:'device';
+    const w=window.innerWidth,h=window.innerHeight;
+    const aspect=ratio==='portrait'?9/16:ratio==='landscape'?16/9:w/Math.max(1,h);
+    const width=Math.max(1,Math.floor(Math.min(w,h*aspect)));
+    const height=Math.max(1,Math.floor(Math.min(h,w/aspect)));
+    if(ratio==='device'){host.style.removeProperty('width');host.style.removeProperty('height');host.style.removeProperty('inset');host.style.removeProperty('margin');}
+    else{host.style.width=width+'px';host.style.height=height+'px';host.style.inset='0';host.style.margin='auto';}
+    nlcFilm.aspect=width/height;return {width,height};
+  }
+  function nlcCameraFor(source,now){
+    if(!nlcScenic()&&(!nlcCapture||nlcFilm.ratio==='device'))return source;
+    nlcFilmCamera.copy(source,false);
+    if(nlcScenic()){
+      const shot=previewCameras[nlcFilm.shot];
+      if(!shot)return source;
+      nlcFilmCamera.position.fromArray(shot.position);nlcFilmTarget.fromArray(shot.target);
+      if(nlcFilm.pan&&!nlcArtMotion.matches){
+        // Slow tripod pan, no camera travel through geometry.
+        const angle=Math.sin((now-nlcFilm.start)/1000*.14)*.14;
+        nlcFilmOffset.copy(nlcFilmTarget).sub(nlcFilmCamera.position).applyAxisAngle(nlcFilmUp,angle);
+        nlcFilmTarget.copy(nlcFilmCamera.position).add(nlcFilmOffset);
+      }
+      nlcFilmCamera.lookAt(nlcFilmTarget);nlcFilmCamera.fov=64;
+    }
+    nlcFilmCamera.aspect=nlcFilm.aspect;
+    nlcFilmCamera.updateProjectionMatrix();nlcFilmCamera.updateMatrixWorld(true);
+    return nlcFilmCamera;
+  }
+  const nlcFilmUp=new THREE.Vector3(0,1,0);
+  function mountNlcCamera(){
+    const dialog=document.createElement('dialog');dialog.className='merchant-places nlc-radio-dialog';dialog.setAttribute('aria-label','NLC film studio');nlcFilmDialog=dialog;
+    const add=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;dialog.append(e);return e;};
+    add('h2','NLC Film Studio');
+    add('p','Choose a camera and frame. Film hides the HUD; use your device screen recorder. Framing adds black margins when your device does not match the chosen aspect ratio.');
+    const ratio=add('select','');ratio.setAttribute('aria-label','Filming aspect ratio');
+    for(const [value,label] of [['device','Device / full screen'],['portrait','9:16 · Shorts / Reels'],['landscape','16:9 · YouTube']]){const option=document.createElement('option');option.value=value;option.textContent=label;ratio.append(option);}
+    ratio.onchange=()=>{nlcFilm.ratio=ratio.value;resize();};
+    const shot=add('select','');shot.setAttribute('aria-label','Filming camera');nlcFilmShotSelect=shot;
+    for(const [value,label] of Object.entries(nlcShotNames)){const option=document.createElement('option');option.value=value;option.textContent=label;shot.append(option);}
+    nlcFilmNotice=add('p','Live gameplay retains existing walking and vehicle cameras. Scenic cameras pause character input, not the city.');nlcFilmNotice.setAttribute('role','status');
+    const pan=add('button','Pan: Off');pan.type='button';pan.disabled=true;pan.setAttribute('aria-pressed','false');nlcFilmPanButton=pan;
+    pan.onclick=()=>{nlcFilm.pan=!nlcFilm.pan;nlcFilm.start=performance.now();pan.textContent=nlcFilm.pan?'Pan: On':'Pan: Off';pan.setAttribute('aria-pressed',String(nlcFilm.pan));};
+    shot.onchange=()=>{
+      if(shot.value!=='live'&&activities?.mapVehiclePose()){
+        shot.value='live';nlcFilmNotice.textContent='Exit your vehicle before choosing a scenic camera.';return;
+      }
+      nlcFilm.shot=shot.value;nlcFilm.start=performance.now();resetEntranceInput();
+      pan.disabled=!nlcScenic()||nlcArtMotion.matches;
+      if(!nlcScenic()){nlcFilm.pan=false;pan.textContent='Pan: Off';pan.setAttribute('aria-pressed','false');}
+      nlcFilmNotice.textContent=nlcScenic()?'Scenic camera selected. Restore live gameplay from Camera.':'Live gameplay selected.';
+    };
+    const start=add('button','Start clean view');start.type='button';start.onclick=()=>{dialog.close();setNlcCapture(true);};
+    const close=add('button','Close');close.type='button';close.onclick=()=>{dialog.close();syncNlcMode();};
+    dialog.addEventListener('close',syncNlcMode);
+    document.body.append(dialog);
+  }
   // Build 004: private local audio, real frequency analysis, no network requests.
   const nlcMusic={audio:null,context:null,analyser:null,bins:null,url:null,bass:0,mid:0,last:0,epoch:0,track:''};
   let nlcMusicDialog=null,nlcMusicStatus=null,nlcMusicPlay=null,nlcMusicFile=null;
@@ -472,9 +543,11 @@ function renderDistrict() {
     nlcRoot.classList.toggle('nlc-art',nlcEnabled&&nlcArtwork);
     nlcUpdateArt(performance.now());
     nlcRoot.classList.toggle('nlc-filming',nlcEnabled&&nlcCapture);
+    nlcRoot.classList.toggle('nlc-scenic',nlcScenic());
     if(nlcModeButton){
       nlcMusicButton.hidden=!nlcEnabled;
-      if(!nlcEnabled)nlcPauseMusic();
+      nlcCameraButton.hidden=!nlcEnabled;
+      if(!nlcEnabled){nlcPauseMusic();nlcResetCamera();}
       nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
       nlcModeButton.setAttribute('aria-pressed',String(nlcEnabled));
       nlcGradeButton.textContent=nlcGrade==='dream'?'Dream':'Acid Lofi';
@@ -491,17 +564,19 @@ function renderDistrict() {
   function setNlcCapture(value){
     nlcCapture=Boolean(value)&&nlcEnabled;
     if(nlcCapture)worldMap?.setOpen(false);
-    syncNlcMode();
+    syncNlcMode();resize();
     nlcCaptureButton?.blur();
   }
   if(nlcEligible&&!preview&&!interior){
     const tools=document.createElement('div');tools.id='nlc-film-tools';tools.setAttribute('aria-label','NorthLeftChef filming tools');
     const makeButton=(id,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.addEventListener('click',action);tools.append(b);return b;};
-    nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();});
+    nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();resize();});
     nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
     nlcArtButton=makeButton('nlc-film-art',()=>{nlcArtwork=!nlcArtwork;syncNlcMode();});
     mountNlcMusic();
     nlcMusicButton=makeButton('nlc-film-music',()=>nlcMusicDialog.showModal());nlcMusicControls();
+    mountNlcCamera();
+    nlcCameraButton=makeButton('nlc-film-camera',()=>nlcFilmDialog.showModal());
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
     document.body.append(tools);
@@ -538,7 +613,7 @@ function renderDistrict() {
       if(fog)fog.lerp(haze,dream?.60:.40);
       const wet=weather?.isRaining()??false;
       nlcApplyIllustration(dream,wet);
-      try{return renderOriginal(renderScene,renderCamera);}
+      try{return renderOriginal(renderScene,nlcCameraFor(renderCamera,now));}
       finally{
         nlcRestoreIllustration();
         ambient.color.copy(originals.ambient);ambient.groundColor.copy(originals.ground);sun.color.copy(originals.sun);
@@ -610,9 +685,9 @@ function renderDistrict() {
     return venue.destination.interior?localDestination(url.search):url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
+  function useEntrance() { if(venueTransition.active||nlcScenic())return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
-    if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
+    if (venueTransition.active || nlcScenic() || event.target.closest?.('#oneage-controller')) return;
     if(worldMap&&!event.repeat&&!document.querySelector('dialog[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable=true]')){
       if(event.code==='KeyG'){event.preventDefault();worldMap.setOpen(!worldMap.open);return;}
       if(event.code==='Escape'&&worldMap.open){event.preventDefault();worldMap.setOpen(false);return;}
@@ -628,7 +703,7 @@ function renderDistrict() {
   addEventListener('blur', () => { keys.clear(); gamepad.reset(); touch = null; controls = { move:{x:0,y:0},look:{x:0,y:0} }; });
   const ray = new THREE.Raycaster();
   canvas.addEventListener('pointerdown', event => {
-    if (preview || venueTransition.active || touch || event.button !== 0) return;
+    if (preview || venueTransition.active || nlcScenic() || touch || event.button !== 0) return;
     touch = { id:event.pointerId, x:event.clientX, y:event.clientY, distance:0 };
     canvas.setPointerCapture(event.pointerId);
   });
@@ -654,9 +729,10 @@ function renderDistrict() {
     if (ray.intersectObjects(targets).length) useEntrance();
   });
   function resize() {
-    camera.aspect = innerWidth / innerHeight;
+    const {width,height}=nlcFrameSize();
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight, false);
+    renderer.setSize(width, height, false);
   }
   addEventListener('resize', resize);
   resize();
@@ -698,6 +774,13 @@ function renderDistrict() {
     signals?.(now/1000);
     wildlife?.tick(now/1000);
     streetTraffic?.tick(dt);
+    if(nlcScenic()){
+      keys.clear();touch=null;
+      const shotCamera=nlcCameraFor(camera,now);
+      weather?.(dt,shotCamera,false,false);
+      radio?.tick(camera.position.x,camera.position.z);
+      renderer.render(scene,camera);return;
+    }
     if(document.querySelector('.merchant-places[open]')){keys.clear();renderer.render(scene,walkingRenderCamera);return;}
     if (pad.edges.includes(0) && !document.activeElement?.matches('a,button') && !document.querySelector('dialog[open]')) useEntrance();
     const exitYaw=activities?.takeExitYaw();
