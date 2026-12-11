@@ -1,3 +1,4 @@
+import {commercialProfile,cartPods} from './mlk-commercial.mjs';
 import * as T from '../../space/shared/three.module.js';
 import {subscribeInput} from '../../space/shared/gamepad.mjs';
 import {emptyInput} from '../../space/shared/gamepad-model.mjs';
@@ -27,20 +28,32 @@ try{
  function sidewalkGroup(r){const g=new T.Group();for(const p of r.polygons)shapeMesh(g,p,0,'#b9b6ac',.045);return g;}
  function sign(g,label,x,y,z,angle,width=5){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle='#192e2b';ctx.fillRect(0,0,1024,160);ctx.strokeStyle='#d5bf8b';ctx.lineWidth=8;ctx.strokeRect(6,6,1012,148);ctx.fillStyle='#f7f1dc';ctx.font='bold 64px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,80,980);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(width,width*.156),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.y=angle;g.add(m);}
  function buildingGroup(b){const g=new T.Group(),commercial=b.businesses.length>0||/commercial|retail|office/i.test(b.use??''),h=b.height??Math.min(14,Math.max(3.6,(b.stories??(commercial?1:2))*3.1));
- const colors=commercial?['#9a7962','#b4a795','#9b9186','#9f6857']:['#a5aaa0','#b6a394','#9aacae','#9d9a84'];const color=colors[Math.abs(b.id)%colors.length];
+ const colors=commercial?['#9a7962','#b4a795','#9b9186','#9f6857']:['#a5aaa0','#b6a394','#9aacae','#9d9a84'];const profile=commercialProfile(b.businesses[0]?.category??b.use),color=commercial&&b.businesses.length?profile.base:colors[Math.abs(b.id)%colors.length];
  for(const p of b.polygons){shapeMesh(g,p,h,color,.055);shapeMesh(g,p,0,'#626a68',h+.06);
  const ring=p[0],center=ring.slice(0,-1).reduce((a,v)=>[a[0]+v[0]/(ring.length-1),a[1]+v[1]/(ring.length-1)],[0,0]);
  let face=null;
  for(let i=1;i<ring.length;i++){const a=ring[i-1],d=ring[i],dx=d[0]-a[0],dz=d[1]-a[1],len=Math.hypot(dx,dz);if(len<3)continue;
  const x=(a[0]+d[0])/2,z=(a[1]+d[1])/2;let nx=-dz/len,nz=dx/len;if(nx*(x-center[0])+nz*(z-center[1])<0){nx=-nx;nz=-nz;}const angle=Math.atan2(nx,nz);const shift=.08;
  // Inferred generic windows/trim on source walls; not photographic reconstruction.
- const levels=Math.min(4,Math.max(1,Math.floor(h/3.1)));for(let floor=0;floor<levels;floor++){const y=1.7+floor*3.1;if(y+1>=h)continue;const count=Math.min(8,Math.max(1,Math.floor(len/3.1)));for(let j=0;j<count;j++){const t=(j+.5)/count-.5;box(g,x+dx*t+nx*shift,y,z+dz*t+nz*shift,Math.min(1.8,len/count*.65),commercial&&floor===0?1.85:1.15,.085,'#526a75',angle);}}
+ const levels=Math.min(4,Math.max(1,Math.floor(h/3.1)));for(let floor=0;floor<levels;floor++){const y=1.7+floor*3.1;if(y+1>=h)continue;const count=Math.min(8,Math.max(1,Math.floor(len/3.1)));for(let j=0;j<count;j++){const t=(j+.5)/count-.5;box(g,x+dx*t+nx*shift,y,z+dz*t+nz*shift,Math.min(1.8,len/count*.65),commercial&&floor===0?1.85:1.15,.085,commercial?profile.glazing:'#526a75',angle);}}
  const nearby=world.roadIndex.near(x,z,45).filter(r=>r.mlk);let dist=Infinity;for(const r of nearby)for(const path of r.paths)for(let j=1;j<path.length;j++)dist=Math.min(dist,distanceToSegment([x,z],path[j-1],path[j]));
  if(!face||dist<face.dist||dist===face.dist&&len>face.len)face={x,z,nx,nz,angle,len,dist};
  }
- if(commercial&&face&&face.len>=3){const f=face;box(g,f.x+f.nx*.13,1.12,f.z+f.nz*.13,1.2,2.2,.14,'#354c50',f.angle);box(g,f.x+f.nx*.16,2.55,f.z+f.nz*.16,Math.min(4.6,f.len*.7),.16,.4,'#56554c',f.angle);
+ if(commercial&&face&&face.len>=3){const f=face;box(g,f.x+f.nx*.13,1.12,f.z+f.nz*.13,1.2,2.2,.14,'#354c50',f.angle);box(g,f.x+f.nx*.16,2.55,f.z+f.nz*.16,Math.min(4.6,f.len*.7),.16,.4,profile.trim,f.angle);
+ const trim=(a,y,depth,w,h,d,c)=>box(g,f.x+Math.cos(f.angle)*a+f.nx*depth,y,f.z-Math.sin(f.angle)*a+f.nz*depth,w,h,d,c,f.angle);
+ for(const side of [-1,1])trim(side*.64,1.18,.18,.085,2.36,.13,profile.trim);
+ trim(0,2.28,.18,1.36,.11,.13,profile.trim);trim(.39,1.12,.24,.045,.24,.09,'#b6bdb6');
+ if(b.businesses.length&&h>=3.3){
+  const span=Math.min(f.len-.3,profile.kind==='grocery'?10:6);
+  for(const side of [-1,1])if(span>=4){
+    trim(side*span*.32,.47,.12,span*.27,.82,.13,profile.trim);
+    trim(side*span*.32,1.66,.13,span*.27,1.46,.12,profile.glazing);
+    for(const v of [-1,1])trim(side*span*.32+v*span*.13,1.66,.21,.06,1.52,.09,profile.trim);
+  }
+  if(profile.awning)trim(0,2.69,.35,span,.16,.65,profile.trim);
+ }
  // Door and sign placement are explicitly provisional. Never enter private source footprint.
- if(b.businesses.length)sign(g,b.businesses.map(p=>p.name).join(' / ')+' · candidate',f.x+f.nx*.21,Math.min(h-.4,3.1),f.z+f.nz*.21,f.angle,Math.min(8,f.len*.9));
+ if(b.businesses.length)sign(g,b.businesses.map(p=>p.name).join(' / ')+' · virtual frontage',f.x+f.nx*.21,Math.min(h-.4,3.1),f.z+f.nz*.21,f.angle,Math.min(8,f.len*.9));
  }
  }
  return g;}
@@ -52,11 +65,15 @@ try{
  const markerGroup=new T.Group();scene.add(markerGroup);
  const destinations=data.markers.map(m=>({...m,spawn:world.spawn(m)})).filter(m=>m.spawn);
  if(!destinations.length)throw Error('No source sidewalk arrival');
- for(const m of destinations){if(/food cart/i.test(m.category))sign(markerGroup,m.label+' · site candidate',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
+ for(const m of destinations){if(cartPods[m.id])sign(markerGroup,m.label+' · pod address',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
+ const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
+ const sourceLink=document.createElement('a');sourceLink.id='corridor-place-source';sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.hidden=true;sourceLink.textContent='Public source';document.querySelector('header').append(sourceLink);
  const button=document.createElement('button');button.id='corridor-map';button.className='world-map-toggle';button.textContent='Map';document.body.append(button);
  const map=createWorldMap({button,title:'NE MLK · source geography',credit:'City of Portland GIS · road widths and building detail illustrative',getStatus:()=> 'Flat walking development · no verified route guidance',onInput:reset,initialScale:.35});
  map.setLayer('corridor',corridorMapLayer(data));
  function go(m){if(!m?.spawn)return;position={...m.spawn};yaw=0;pitch=0;reset();tileKey='';updateScene();map.updatePose({...position,heading:yaw});select.value=m.id;status.textContent=m.label+' · '+m.status;}
+ function nearbyPlace(){let best=null,distance=6;for(const m of destinations){const d=Math.hypot(m.spawn.x-position.x,m.spawn.z-position.z);if(d<distance){best=m;distance=d;}}return best;}
+ function updatePlace(){const m=nearbyPlace();placeLink.hidden=!m||!cartPods[m.id];sourceLink.hidden=!m||!/^https:\/\//.test(m.source??'');if(m){sourceLink.href=m.source;if(cartPods[m.id]){placeLink.href='./mlk-cart-pod.html?pod='+encodeURIComponent(m.id);placeLink.textContent='Explore '+m.label+' (virtual layout)';}}}
  select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
  go(destinations.find(m=>m.id===new URLSearchParams(location.search).get('place'))??destinations.find(m=>m.id==='javan-imports')??destinations[0]);
  subscribeInput(v=>input=v);
@@ -73,6 +90,6 @@ try{
  const surface=world.surface(position.x,position.z);let nearest=null,dist=Infinity;
  for(const road of world.roadIndex.near(position.x,position.z,30))for(const path of road.paths)for(let i=1;i<path.length;i++){const d=distanceToSegment([position.x,position.z],path[i-1],path[i]);if(d<dist){dist=d;nearest=road;}}
  const name=nearest&&dist<30?nearest.name:'Neighborhood';$('guidance').textContent=name+' · '+surface+' · estimated façades and doors';
- canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
+ updatePlace();canvas.dataset.x=String(position.x);canvas.dataset.z=String(position.z);canvas.dataset.surface=surface;map.updatePose({...position,heading:yaw},now);renderer.render(scene,camera);
  });
 }catch(e){status.textContent='Geographic corridor unavailable — '+e.message+' · existing HQ1 remains available.';console.error(e);}
