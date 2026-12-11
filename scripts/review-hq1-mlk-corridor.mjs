@@ -29,6 +29,13 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.lighting==='night'&&+d.ambientPedestrians<=2&&+d.ambientVehicles<=2;});
  await page.screenshot({path:join(out,spec.name+'-ambient-night.png')});
  await page.getByRole('button',{name:'Switch to daytime'}).click();
+ assert.match(await page.locator('#corridor-business-summary').innerText(),/source-supported sidewalk destination routines/);
+ const businessCount=Number(await canvas.getAttribute('data-business-routes'));assert.ok(Number.isInteger(businessCount)&&businessCount>=0);
+ if(await select.locator('option[value="business-walk-review-1"]').count()){
+  assert.ok(businessCount>0);await select.selectOption('business-walk-review-1');
+  await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.surface==='source sidewalk'&&+d.businessWalkers>0;});
+  await page.screenshot({path:join(out,spec.name+'-business-routine.png')});
+ }
  await select.selectOption('streetlight-review-1');await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.surface==='source sidewalk'&&+d.streetlightVisible>0&&d.lighting==='day';});
  await page.screenshot({path:join(out,spec.name+'-streetlight-day.png')});
  await page.getByRole('button',{name:'Switch to nighttime'}).click();await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.lighting==='night'&&+d.activeStreetlights>0&&+d.activeStreetlights<=4;});
