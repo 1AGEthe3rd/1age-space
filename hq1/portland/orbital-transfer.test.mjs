@@ -42,3 +42,22 @@ test('reject invalid touchdown state and repeated landing',()=>{
  assert.equal(ship.confirmLanding(),true);
  assert.equal(ship.confirmLanding(),false);
 });
+
+for (const airport of ['pdx', 'dca']) {
+  test(airport + ' keeps low flight inside all four runway edges until clear', () => {
+    for (const [axis, edge, yaw] of [
+      ['x', 20, -Math.PI / 2], ['x', -20, Math.PI / 2],
+      ['z', 550, Math.PI], ['z', -550, 0]
+    ]) {
+      const ship = createSpaceshipArrival('?arrival=spaceship', airport);
+      Object.assign(ship.state, {x: 0, z: 0, y: 2, speed: 60, yaw});
+      ship.state[axis] = edge - Math.sign(edge);
+      ship.tick(0.05);
+      assert.equal(ship.state.y, 2);
+      assert.equal(ship.state[axis], edge);
+      for (let i = 0; i < 9; i++) ship.tick(0.05, {climb: 1});
+      assert.ok(Math.abs(ship.state[axis]) > Math.abs(edge));
+      assert.ok(ship.state.y >= 8);
+    }
+  });
+}
