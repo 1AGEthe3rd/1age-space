@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'hq1/portland/mlk-corridor*'
+      - 'hq1/portland/corridor-connection.mjs'
+      - 'tests/hq1-corridor-connection.test.mjs'
       - 'hq1/portland/mlk-commercial.mjs'
       - 'hq1/portland/mlk-residential-detail.mjs'
       - 'tests/hq1-mlk-residential-detail.test.mjs'
@@ -25,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/hq1-mlk-corridor.test.mjs tests/hq1-mlk-commercial.test.mjs tests/hq1-mlk-residential-detail.test.mjs && node --check hq1/portland/mlk-corridor-view.mjs && node --check hq1/portland/mlk-cart-pod-view.mjs
+      - run: node --test tests/hq1-corridor-connection.test.mjs tests/hq1-mlk-corridor.test.mjs tests/hq1-mlk-commercial.test.mjs tests/hq1-mlk-residential-detail.test.mjs && node --check hq1/portland/mlk-corridor-view.mjs && node --check hq1/portland/mlk-cart-pod-view.mjs
       - name: Obtain exact-count municipal source snapshot
         run: node scripts/export-hq1-mlk-corridor.mjs hq1/portland/data/mlk-corridor.json
       - uses: actions/upload-artifact@v4
