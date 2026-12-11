@@ -108,8 +108,8 @@ export function enterAirport(origin){
     const list=document.createElement('ul');for(const item of pdxPublicDirectory){const li=document.createElement('li'),a=document.createElement('a');a.href=item.source;a.target='_blank';a.rel='noopener noreferrer';a.textContent=item.name+' · '+item.kind;a.style.color='#acdccc';li.append(a);list.append(li);}directory.append(list);
     const map=document.createElement('a');map.href=pdxReferences.map;map.target='_blank';map.rel='noopener noreferrer';map.textContent='Official airport map';map.style.color='#acdccc';directory.append(map);
     const close=document.createElement('button');close.type='button';close.textContent='Close directory';close.style.display='block';close.style.marginTop='16px';close.onclick=()=>directory.close();directory.append(close);
-    document.body.append(directory);pdxDirectoryButton.onclick=()=>{if(trip.status==='terminal'&&!cinema.active){keys.clear();reader.reset();directory.showModal();}};
-    directory.addEventListener('close',()=>{keys.clear();reader.reset();});
+    document.body.append(directory);pdxDirectoryButton.onclick=()=>{if(trip.status==='terminal'&&!cinema.active){keys.clear();reader.reset();delete canvas.dataset.directoryClosed;directory.showModal();}};
+    directory.addEventListener('close',()=>{keys.clear();reader.reset();input={move:{x:0,y:0},look:{x:0,y:0}};canvas.tabIndex=0;canvas.focus({preventScroll:true});canvas.dataset.directoryClosed='true';});
   }
   document.body.append(panel);
   const title=document.querySelector('h1'),back=document.querySelector('header a');
