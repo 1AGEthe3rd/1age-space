@@ -25,3 +25,20 @@ test('landing requires runway, altitude and low speed; departure enables ascent'
  for(let i=0;i<400;i++)ship.tick(.05,{climb:1});
  assert.equal(ship.readyForOrbit(),true);
 });
+
+test('reject mismatched airports and unsupported protocol versions',()=>{
+ assert.equal(createSpaceshipArrival('?arrival=spaceship&airport=dca','pdx'),null);
+ assert.equal(createSpaceshipArrival('?arrival=spaceship&flightVersion=2','pdx'),null);
+});
+test('reject invalid touchdown state and repeated landing',()=>{
+ const ship=createSpaceshipArrival('?arrival=spaceship','dca');
+ Object.assign(ship.state,{x:0,y:1,z:0,speed:0});
+ for(const [key,value] of [['x',NaN],['y',0],['z',Infinity],['speed',-1]]){
+  const previous=ship.state[key];
+  ship.state[key]=value;
+  assert.equal(ship.confirmLanding(),false);
+  ship.state[key]=previous;
+ }
+ assert.equal(ship.confirmLanding(),true);
+ assert.equal(ship.confirmLanding(),false);
+});
