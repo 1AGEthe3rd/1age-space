@@ -27,6 +27,7 @@ try{
  const demo=document.createElement('p');demo.id='corridor-signal-demo-summary';demo.textContent=world.signalSites.length+' animated signal displays · '+world.rampPreviews.length+' sidewalk ramp inventory markers. Simulated phases only, not live traffic control or verified ramp geometry.';report.insertBefore(demo,close);
  const lightSummary=document.createElement('p');lightSummary.id='corridor-streetlight-summary';lightSummary.textContent=(data.streetlights?.length??0)+' source streetlight records · '+world.streetlightSites.length+' fixture previews at clear sidewalk points. Day/night preview; fixture heights and light output illustrative.';report.insertBefore(lightSummary,close);
  const activitySummary=document.createElement('p');activitySummary.id='corridor-activity-summary';activitySummary.textContent=world.activity.pedestrian.length+' local sidewalk movement segments · '+world.activity.vehicle.length+' local street movement segments. Ambient simulation: nearby signal-associated vehicles pause during non-green phases; actor spacing only. No real traffic, business schedules or linked route network.';report.insertBefore(activitySummary,close);
+ const businessSummary=document.createElement('p');businessSummary.id='corridor-business-summary';businessSummary.textContent=world.businessRoutes.length+' source-supported sidewalk destination routines · '+(world.businessRoutes.map(r=>r.destination).join(', ')||'none with a covered local link')+'. Simulated three-second visits at public sidewalk points; no verified entrances, opening hours or real customer activity.';report.insertBefore(businessSummary,close);
 
  const markingSummary=document.createElement('p');markingSummary.id='corridor-marking-summary';markingSummary.textContent=world.crossingPreviews.length+' source records with modeled street marking previews. Line position from municipal inventory; width illustrative; grade, paint pattern and access unverified.';report.insertBefore(markingSummary,close);
 
@@ -78,18 +79,18 @@ try{
  const actorStates=new Map();
  function updateActivity(now,dt,phase){
  const tile=Math.floor(position.x/30)+':'+Math.floor(position.z/30);
- if(tile!==activityTile){activityTile=tile;localPedestrians=localActivityRoutes(world.pedestrianIndex.near(position.x,position.z,75),position,{limit:6});localVehicles=localActivityRoutes(world.vehicleIndex.near(position.x,position.z,75),position,{limit:4});}
- const night=lighting.mode==='night',entries=[],actors=new Map();let pCount=0,vCount=0,first='',held=0;
+ if(tile!==activityTile){activityTile=tile;const errands=localActivityRoutes(world.businessIndex.near(position.x,position.z,45),position,{limit:2,radius:45}),reserved=new Set(errands.map(r=>r.baseRouteId));localPedestrians=[...errands,...localActivityRoutes(world.pedestrianIndex.near(position.x,position.z,75).filter(r=>!reserved.has(r.id)),position,{limit:6-errands.length})];localVehicles=localActivityRoutes(world.vehicleIndex.near(position.x,position.z,75),position,{limit:4});}
+ const night=lighting.mode==='night',entries=[],actors=new Map();let pCount=0,vCount=0,first='',held=0,errands=0,waiting=0;
  for(const [pool,routes,limit,prefix] of [[pedestrianPool,localPedestrians,night?2:6,'p'],[vehiclePool,localVehicles,night?2:4,'v']])pool.forEach((g,i)=>{
  const r=routes[i],key=prefix+i;if(!r||i>=limit){g.visible=false;actorStates.delete(key);return;}
  const previous=actorStates.get(key);entries.push({key,route:r,offset:i*.17,state:previous?.routeId===r.id?previous:null});actors.set(key,g);
  });
  for(const result of advanceAmbientActors(entries,dt,phase,position)){const {key,state,pose:p}=result,g=actors.get(key),r=entries.find(e=>e.key===key).route;actorStates.set(key,state);g.visible=p.visible;
  g.position.set(p.x,r.kind==='pedestrian'?sidewalkPreview.top:.03,p.z);g.rotation.y=p.yaw;
- if(result.held&&p.visible)held++;
- if(g.userData.legs){g.userData.legs.forEach((leg,j)=>{leg.rotation.x=result.held?0:Math.sin(now*.008+j*Math.PI)*.35;});if(g.visible){pCount++;if(!first)first=p.x.toFixed(3)+','+p.z.toFixed(3);}}else if(g.visible)vCount++;
+ if(result.held&&p.visible)held++;if(p.visible&&r.destination){errands++;if(p.waiting)waiting++;}
+ if(g.userData.legs){g.userData.legs.forEach((leg,j)=>{leg.rotation.x=result.held||p.waiting?0:Math.sin(now*.008+j*Math.PI)*.35;});if(g.visible){pCount++;if(!first)first=p.x.toFixed(3)+','+p.z.toFixed(3);}}else if(g.visible)vCount++;
  }
- canvas.dataset.ambientPedestrians=String(pCount);canvas.dataset.ambientVehicles=String(vCount);canvas.dataset.ambientPedestrianPose=first;canvas.dataset.ambientVehicleRoutes=String(localVehicles.length);canvas.dataset.ambientHeld=String(held);canvas.dataset.ambientSignalRoutes=String(localVehicles.filter(r=>r.signalId!=null).length);
+ canvas.dataset.ambientPedestrians=String(pCount);canvas.dataset.ambientVehicles=String(vCount);canvas.dataset.ambientPedestrianPose=first;canvas.dataset.ambientVehicleRoutes=String(localVehicles.length);canvas.dataset.ambientHeld=String(held);canvas.dataset.businessWalkers=String(errands);canvas.dataset.businessWaiting=String(waiting);canvas.dataset.businessRoutes=String(world.businessRoutes.length);canvas.dataset.ambientSignalRoutes=String(localVehicles.filter(r=>r.signalId!=null).length);
  }
  function pitchedRoof(g,roof,profile){
  const [a,b,c,d]=roof.corners,[r,s]=roof.ridge,base=roof.wallHeight+.055,top=roof.ridgeHeight+.055;
@@ -175,6 +176,7 @@ try{
  const nearby=localActivityRoutes(world.vehicleIndex.near(spawn.x,spawn.z,75),spawn,{limit:4});if(!nearby.length)continue;
  const target=nearby[0],x=(target.a[0]+target.b[0])/2,z=(target.a[1]+target.b[1])/2;
  destinations.push({id:'activity-review-1',label:'Neighborhood activity review',point,spawn,yaw:Math.atan2(spawn.x-x,spawn.z-z),status:'local simulated pedestrians and vehicles; not real traffic'});break;}
+ for(const r of world.businessRoutes){const [x,z]=r.b;let spawn=null;for(let d=3;d<=9&&!spawn;d++)for(let i=0;i<16;i++){const a=i*Math.PI/8,p=[x+Math.cos(a)*d,z+Math.sin(a)*d];if(world.clear(...p)&&world.surface(...p)==='source sidewalk'){spawn={x:p[0],z:p[1]};break;}}if(!spawn)continue;destinations.push({id:'business-walk-review-1',label:'Business walking routine review',point:r.b,spawn,yaw:Math.atan2(spawn.x-x,spawn.z-z),status:'simulated sidewalk visit near '+r.destination+'; entrance and operating hours unverified'});break;}
  if(!destinations.length)throw Error('No source sidewalk arrival');
  for(const m of destinations){if(cartPods[m.id])sign(markerGroup,m.label+' · pod address',m.spawn.x,2.6,m.spawn.z,0,5);const opt=document.createElement('option');opt.value=m.id;opt.textContent=m.label;select.append(opt);}
  const placeLink=document.createElement('a');placeLink.id='corridor-place-detail';placeLink.hidden=true;placeLink.textContent='Place details';document.querySelector('header').append(placeLink);
