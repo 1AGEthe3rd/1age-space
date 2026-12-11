@@ -16,13 +16,14 @@ export const nlcDoors = [
 ].map(door => ({
   ...door,
   x:nlcSite.position.x + door.offset,
-  z:nlcSite.position.z + nlcSite.frontage + .4,
+  z:nlcSite.position.z - nlcSite.frontage - .4,
   range:2.2,
-  arrival:{ x:nlcSite.position.x + door.offset, z:nlcSite.position.z + nlcSite.frontage + 3.4, heading:Math.PI },
+  arrival:{ x:nlcSite.position.x + door.offset, z:nlcSite.position.z - nlcSite.frontage - 3.4, heading:0 },
 }));
 
-export function buildNorthLeftChefSite({ box, sign, scene, material }, {doorInteractions=null}={}) {
+export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, material }, {doorInteractions=null}={}) {
   const { position:{x,z}, width:w, depth:d, height:h, frontage:f } = nlcSite;
+  let box=worldBox,sign=worldSign;
   box(0,-.36,-94,78,.56,44,'#716d5a');
   const asphalt=material('asphalt','#504d47',8,12);
   const concrete=material('paving','#c7beb1',7,10);
@@ -39,24 +40,27 @@ export function buildNorthLeftChefSite({ box, sign, scene, material }, {doorInte
     for (const lane of [-.11,.11]) box(lane,.041,at,.075,.011,5.25,'#ccab57');
   }
   box(-19,.023,-113.1,36,.05,6.2,asphalt);
-  box(-18.6,.033,-86.5,24.6,.06,17.3,asphalt);
-  box(-17.6,.045,-94.4,22.3,.09,1.5,concrete);
-  box(-13.8,.049,-86.5,4,.012,13.1,concrete);
-  box(-10.6,.049,-86.5,4,.012,2.2,concrete); // Driveway/sidewalk connection to MLK.
-  for (const near of [{ start:-28.4, z:-91.1, count:8 },{ start:-28.4,z:-81.5,count:6 }]) {
+  box(-18.6,.033,-107.4,24.6,.06,5.1,asphalt);
+  box(-17.6,.045,-105.5,22.3,.09,1.2,concrete);
+  
+  box(-10.6,.049,-107.4,4,.012,2.2,concrete); // Driveway/sidewalk connection to MLK.
+  for (const near of [{ start:-28.4, z:-108.3, count:8 }]) {
     for (let i=0;i<=near.count;i++) box(near.start+i*2.51,.07,near.z,.060,.012,3.6,'#b6a05b');
   }
   for (const x of [-25,-11.1]) {
-    box(x,.846,-80,.13,1.69,.13,'#53504a');
-    box(x,1.65,-80,.31,.21,.055,'#d5d2c5');
+    box(x,.846,-109,.13,1.69,.13,'#53504a');
+    box(x,1.65,-109,.31,.21,.055,'#d5d2c5');
   }
   const mark = sign('NE JESSUP ST',scene,-8.8,3.2,-110.1,1.9,{background:'#336049'});
   mark.rotation.y=Math.PI/2;
   box(-8.8,1.55,-110.1,.10,3.1,.10,'#5c6259');
-  box(-8.4,2.35,-80.3,.15,4.7,.15,'#4c514b');
-  box(-8.4,4.53,-80.3,1.85,.62,.19,'#b4b0a6');
-  sign('5601',scene,-8.4,4.53,-80.19,1.42,{background:'#332f2a'});
+  box(-8.4,2.35,-108,.15,4.7,.15,'#4c514b');
+  box(-8.4,4.53,-108,1.85,.62,.19,'#b4b0a6');
+  sign('5601',scene,-8.4,4.53,-107.89,1.42,{background:'#332f2a'});
 
+  // North-facing frontage; preserve building footprint and reflect façade geometry only.
+  box=(a,y,b,...rest)=>worldBox(a,y,2*z-b,...rest);
+  sign=(label,parent,a,y,b,...rest)=>{const mesh=worldSign(label,parent,a,y,2*z-b,...rest);mesh.rotation.y=Math.PI;return mesh;};
   const back=material('paving','#bdb6a4',6,2);
   const red='#9b4639', frame='#2c2d29';
   // Visual approximation from the June 2025 leasing brochure; no source images embedded.
@@ -93,7 +97,7 @@ export function buildNorthLeftChefSite({ box, sign, scene, material }, {doorInte
       const left=edges[index], right=edges[index+1], width=right-left;
       const xx=x+(left+right)/2;
       if(index===1&&doorInteractions){
-        const built=buildVenueDoorLeaf(THREE,{box,scene,x:door.x,z:z+f,width,height:2.76,glass:glazing,frame,band:red});
+        const built=buildVenueDoorLeaf(THREE,{box:worldBox,scene,x:door.x,z:z-f,width,height:2.76,glass:glazing,frame,band:red});
         doorInteractions.set(door.id,built);
         // Opaque shadow backing belongs to the separate-scene threshold, not a fake interior.
         box(door.x,1.59,z+f-.9,width,2.76,.09,'#252723');
