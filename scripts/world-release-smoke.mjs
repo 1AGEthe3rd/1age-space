@@ -202,5 +202,8 @@ try{
     await page.getByRole('button',{name:'Serve virtual order',exact:true}).click();
     await page.getByText(/Served in this simulation: Sandwich/).waitFor();
     await shot('restaurant-demo-order');
+    assert.equal(await page.locator('#district canvas').getAttribute('data-served-props'),'1');
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await shot('restaurant-served-props');
   });
 }finally{await browser.close();}

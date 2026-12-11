@@ -43,12 +43,12 @@ def seam_audit(corridor,west,east,combined):
     return {"components":len(components),"westSeamDistanceMeters":distance(corridor,west),"eastSeamDistanceMeters":distance(corridor,east),
       "touchesBothDistricts":any(p.intersection(west).area>.01 and p.intersection(east).area>.01 for p in components),
       "note":"Exact polygon union after source clipping; no buffers to bridge gaps. Touching geometry alone does not certify pedestrian connectivity or grade."}
-def assemble(source,geo_dir):
+def assemble(source,geo_dir,*,expected_bounds=(-1570,-1084,-672,-854),context=CONTEXT,provenance=None):
     report=source["report"]
     geo=json.loads((geo_dir/"index.json").read_text())
     if report["status"]!="review-only" or report["activated"] is not False or report["errors"] or report["origin"]!=geo["origin"] or report["meters"]!=geo["meters"]:raise ValueError("Invalid source manifest or projection")
-    if report["bounds"]!=[-1570,-1084,-672,-854] or len(geo["districtBounds"])!=2:raise ValueError("Unexpected district bounds")
-    context_region=box(*CONTEXT);east_region,west_region=[box(*b).intersection(context_region) for b in geo["districtBounds"]]
+    if list(report["bounds"])!=list(expected_bounds) or len(geo["districtBounds"])!=2:raise ValueError("Unexpected district bounds")
+    context_region=box(*context);east_region,west_region=[box(*b).intersection(context_region) for b in geo["districtBounds"]]
     west=empty();east=empty();corridor=empty()
     # Original district geometry wins all overlaps; corridor data fills only the missing strip.
     for key in geo["tiles"]:
@@ -67,7 +67,8 @@ def assemble(source,geo_dir):
     if candidates:
         # Use interior point of a source-supported pedestrian surface.
         p=max(candidates,key=lambda p:p.area).representative_point();spawn=[round(p.x,2),round(p.y,2)]
-    out_report={**report,"bounds":list(CONTEXT),"spawn":spawn,"roads":len(result["osm"]["roads"]),"sidewalks":sum(k=="sidewalk" for k,_ in result["dc"]["surfaces"]),"crosswalks":sum(k=="crosswalk" for k,_ in result["dc"]["surfaces"]),"integration":audit,"sourceRun":SOURCE_RUN,"sourceArtifact":SOURCE_ARTIFACT,"sourceSha256":SOURCE_SHA,"activated":False}
+    out_report={**report,"bounds":list(context),"spawn":spawn,"roads":len(result["osm"]["roads"]),"sidewalks":sum(k=="sidewalk" for k,_ in result["dc"]["surfaces"]),"crosswalks":sum(k=="crosswalk" for k,_ in result["dc"]["surfaces"]),"integration":audit,"sourceRun":SOURCE_RUN,"sourceArtifact":SOURCE_ARTIFACT,"sourceSha256":SOURCE_SHA,"activated":False}
+    if provenance is not None:out_report.update(provenance)
     out_report["limitations"]=report["limitations"]+["Context from existing committed city tiles only","No invented connection; uncovered ground is not walkable","No elevation verification"]
     return {"data":result,"report":out_report}
 def main():

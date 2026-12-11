@@ -1,6 +1,7 @@
 import * as T from '../space/shared/three.module.js';
 import {createDemoBasket,demoItems} from '../world/gameplay/demo-basket.mjs';
 import {createDiningDemo} from '../world/gameplay/dining-demo.mjs';
+import {createDiningDisplay} from '../world/gameplay/dining-props.mjs';
 
 export const applications=[
   ['Page','Explore orbital profiles and social links.'],
@@ -36,7 +37,7 @@ function sign(text,width) {
 }
 
 export function createInterior(suite) {
-  const scene=new T.Scene(), obstacles=[], stations=[],dining=suite.dining?createDiningDemo(suite.dining):null,basket=suite.type==='grocery'?createDemoBasket():null;
+  const scene=new T.Scene(), obstacles=[], stations=[],diningDisplays=new Map(),dining=suite.dining?createDiningDemo(suite.dining):null,basket=suite.type==='grocery'?createDemoBasket():null;
   const width=suite.type==='market'?13:suite.type==='restaurant'?12:10;
   const depth=suite.area?suite.area*.09290304/width:suite.type==='restaurant'?15:11;
   const cube=new T.BoxGeometry(), materials=new Map();
@@ -51,25 +52,27 @@ export function createInterior(suite) {
     const mesh=sign(text,w);mesh.position.set(x,y,z);scene.add(mesh);return mesh;
   }
   const back=-depth/2, side=width/2, wall=suite.type==='plants'?'#afb99c':'#b8ada0';
+  function addServingSurface(id,x,y,z){const display=createDiningDisplay(T);display.group.position.set(x,y,z);scene.add(display.group);diningDisplays.set(id,display);return id;}
   function diningTable(x,z,color){
     box(x,.37,z,1.38,.74,.84,color,true);
     box(x,.79,z,1.47,.10,.95,'#c0a789');
+    const tableId=addServingSurface('table-'+x+'-'+z,x,.845,z);
     for(const dz of [-1,1]){
       const sz=z+dz*.85;
       const seat=box(x,.48,sz,.64,.10,.64,'#6b5242',true);
       box(x,.83,sz+dz*.28,.64,.62,.10,color,true);
-      seat.userData.demoSeat={x,z:sz,yaw:dz>0?0:Math.PI};
+      seat.userData.demoSeat={x,z:sz,yaw:dz>0?0:Math.PI,tableId};
       stations.push(seat);
     }
     const menu=panel('DEMO MENU',x,1.04,z+.13,.70);
-    menu.userData.demoMenu=true;stations.push(menu);
+    menu.userData.demoMenu=true;menu.userData.servingId=tableId;stations.push(menu);
   }
   function diningCounter(x,z){
     box(x,.55,z,3.1,1.1,.92,suite.accent||'#856446',true);
     box(x,1.14,z,3.2,.10,1.04,'#ddd0b6');
     box(x-.85,1.40,z,.65,.40,.50,'#343c3b');
     box(x+.65,1.38,z,.38,.37,.35,'#b7b2a9');
-    const menu=panel('DEMO ORDER COUNTER',x,1.76,z+.52,2.5);menu.userData.demoMenu=true;stations.push(menu);
+    const menu=panel('DEMO ORDER COUNTER',x,1.76,z+.52,2.5);menu.userData.demoMenu=true;menu.userData.servingId=addServingSurface('counter',x,1.195,z+.16);stations.push(menu);
   }
   box(0,-.09,0,width,.18,depth,'#8c7561');
   for(let x=-side+.55;x<side;x+=.55) box(x,.005,0,.012,.012,depth,'#6b584b');
@@ -133,7 +136,7 @@ export function createInterior(suite) {
     for(let i=0;i<4;i++) plant(-side+1,back+2+i*2,1+i%2*.46);
     box(side-1.3,.54,-1,1.5,1.08,3.5,'#856446',true);
     box(side-1.3,1.12,-1,1.66,.09,3.65,'#dcd0b6');
-    const cafe=panel('CAFÉ · DEMO MENU',side-1.35,1.65,-.2,1.6);cafe.userData.demoMenu=true;stations.push(cafe);
+    const cafe=panel('CAFÉ · DEMO MENU',side-1.35,1.65,-.2,1.6);cafe.userData.demoMenu=true;cafe.userData.servingId=addServingSurface('counter',side-1.3,1.17,-.75);stations.push(cafe);
     diningTable(.1,-2.7,'#758775');
     for(const x of [-1.7,.2]) box(x,.035,back+2,.68,.07,1.75,'#677b70');
   } else if(suite.type==='restaurant'){
@@ -169,7 +172,7 @@ export function createInterior(suite) {
   }
   scene.add(new T.HemisphereLight('#fff2dd','#a08b77',2.2));
   const lamp=new T.PointLight('#fff2d2',85,30,2);lamp.position.set(0,3.45,0);scene.add(lamp);
-  return {scene,stations,basket,dining,spawn:depth/2-1,clear(x,z){
+  return {scene,stations,basket,dining,showServed(id,receipt){const display=diningDisplays.get(id)||diningDisplays.values().next().value;return display?.display(receipt)||0;},resetServed(){for(const d of diningDisplays.values())d.reset();},spawn:depth/2-1,clear(x,z){
     return Math.abs(x)<side-.28&&Math.abs(z)<depth/2-.28&&!obstacles.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
   }};
 }

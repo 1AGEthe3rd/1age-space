@@ -1,0 +1,44 @@
+name: HQ2 wider public pedestrian connection review
+on:
+  push:
+    branches: [build/hq2-living-cities-001-20261210]
+    paths: ['scripts/hq2_wider_connection.py','.github/workflows/hq2-wider-connection-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/test_hq2_public_connection.py && python scripts/test_hq2_connection_integration.py
+      - name: Acquire wider review without modifying active tiles
+        id: acquire
+        continue-on-error: true
+        run: python scripts/hq2_wider_connection.py --source-output wider-source/data.json --output hq2/connection-review/data.json
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Render actual review
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/hq2-connection-server.log 2>&1 &
+          NODE_PATH="$PWD/node_modules" node scripts/smoke_hq2_connection.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq2-wider-connection-review
+          path: |
+            wider-source/data.json
+            hq2/connection-review/data.json
+            connection-review-*.png
+          if-no-files-found: warn
+          retention-days: 30
+      - if: steps.acquire.outcome != 'success'
+        run: exit 1

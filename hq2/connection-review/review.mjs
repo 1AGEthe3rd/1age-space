@@ -16,7 +16,7 @@ try{
  // Overlap seams mark the original district boundaries, not connected roads.
  for(const x of [-1530,-712]){const g=new T.BufferGeometry().setFromPoints([new T.Vector3(x,.22,t),new T.Vector3(x,.22,b)]);scene.add(new T.Line(g,new T.LineBasicMaterial({color:'#f2bf66'})));}
  const ped=buildPedestrianSurfaces(data),water=data.dc.surfaces.filter(([k])=>k==='water').map(([,rings])=>rings);
- const clear=(x,z)=>x>=l&&x<=r&&z>=t&&z<=b&&ped.kind(x,z)!==null&&!water.some(rings=>surfaceContains(rings,x,z))&&!tile.blockers.some(test=>test(x,z));
+ const clear=(x,z)=>x>=l&&x<=r&&z>=t&&z<=b&&ped.kind(x,z)!==null&&!water.some(rings=>surfaceContains(rings,x,z))&&!tile.blockers.some(test=>test(x,z))&&!data.dc.buildings.some(([,rings])=>surfaceContains(rings,x,z));
  let walking=false,yaw=0,pitch=0,last=0,drag=null,x=report.spawn?.[0]??cx,z=report.spawn?.[1]??cz;const keys=new Set();
  const valid=Array.isArray(report.spawn)&&clear(x,z)&&!Object.keys(report.errors).length;
  $('view').disabled=!valid;$('status').textContent=report.roads+' ground-level road pieces · '+report.sidewalks+' sidewalk pieces · '+report.crosswalks+' crossings · '+(report.graph.sharedNodeCrossStripCandidate?'shared-node street candidate found':'no verified cross-strip street candidate')+(Object.keys(report.errors).length?' · partial source acquisition':'');

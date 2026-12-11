@@ -336,7 +336,7 @@ function enterSuiteNow(suite,{fromMetro=false}={}) {
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
   if(!rooms.has(suite)) rooms.set(suite,suite===doorLabSuite?createDoorLab(THREE):suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
-  indoor.basket?.clear();indoor.dining?.reset();indoor.seated=null;
+  indoor.basket?.clear();indoor.dining?.reset();indoor.resetServed?.();delete renderer.domElement.dataset.servedProps;indoor.seated=null;
   walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -378,8 +378,8 @@ function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
-  if(target.userData.demoMenu&&indoor?.dining){if(target.position.distanceTo(camera.position)<=3.4||indoor.seated)return showDiningMenu();return;}
-  if(target.userData.demoSeat&&indoor?.dining){if(indoor.seated)return standDining();const seat=seatTarget(target.userData.demoSeat,camera.position,indoor.clear);if(seat){indoor.seated=seat;keys.clear();input=emptyInput();yaw=seat.yaw;pitch=0;walkCinema.reset();}return;}
+  if(target.userData.demoMenu&&indoor?.dining){if(target.position.distanceTo(camera.position)<=3.4||indoor.seated)return showDiningMenu(target.userData.servingId);return;}
+  if(target.userData.demoSeat&&indoor?.dining){if(indoor.seated)return standDining();const seat=seatTarget(target.userData.demoSeat,camera.position,indoor.clear);if(seat){indoor.seated={...seat,tableId:target.userData.demoSeat.tableId};keys.clear();input=emptyInput();yaw=seat.yaw;pitch=0;walkCinema.reset();}return;}
   if(target.userData.demoItem||target.userData.demoCheckout){
     if(!indoor?.basket||target.position.distanceTo(camera.position)>3.4)return;
     return showDemoShopping(target.userData);
@@ -397,15 +397,15 @@ function activate(target) {
   details.showModal();
 }
 function standDining(){const seat=indoor?.seated;if(!seat)return;camera.position.set(seat.returnX,1.68,seat.returnZ);indoor.seated=null;keys.clear();input=emptyInput();renderer.domElement.focus();}
-function showDiningMenu(){
-  const dining=indoor?.dining;if(!dining)return;const body=$('#place-details'),basket=dining.basket;
+function showDiningMenu(servingId){
+  const dining=indoor?.dining;if(!dining)return;const body=$('#place-details'),basket=dining.basket,destination=indoor.seated?.tableId||servingId;
   function render(){
     $('#place-title').textContent='Demo menu';body.replaceChildren();
     label('p','Illustrative food and drinks. Not the operator’s real menu. No orders, prices or payments.',body);
     for(const item of dining.menu){const row=label('div',item.name+' ',body);label('button','Add '+item.name,row).onclick=()=>{basket.add(item.id);render();};}
     label('p','Demo order · '+basket.count+' items',body);
     for(const row of basket.list()){const line=label('div',row.name+' × '+row.quantity+' ',body);label('button','Remove '+row.name,line).onclick=()=>{basket.remove(row.id);render();};}
-    const submit=label('button','Serve virtual order',body);submit.disabled=!basket.count;submit.onclick=()=>{dining.serve();render();};
+    const submit=label('button','Serve virtual order',body);submit.disabled=!basket.count;submit.onclick=()=>{const receipt=dining.serve();const count=indoor.showServed?.(destination,receipt)||0;renderer.domElement.dataset.servedProps=String(count);render();};
     if(dining.served.length)label('p','Served in this simulation: '+dining.served.map(i=>i.name+' × '+i.quantity).join(', ')+'. No real order or charge.',body);
     if(indoor.seated)label('button','Stand up',body).onclick=()=>{details.close();standDining();};
   }
