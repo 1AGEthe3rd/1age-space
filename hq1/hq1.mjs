@@ -217,12 +217,15 @@ function renderDistrict() {
   let nlcEnabled=nlcEligible&&search.get('nlc')!=='off'&&!interior;
   let nlcCapture=false;
   let nlcGrade=search.get('nlcGrade')==='dream'?'dream':'acid';
+  let nlcArtwork=search.get('nlcArt')!=='off';
   const nlcRoot=document.body;
   const nlcStyle=document.createElement('style');
   nlcStyle.textContent=`
     body.nlc-acid #district > canvas{filter:contrast(1.16) saturate(1.55) brightness(.93)}
     body.nlc-acid.nlc-dream #district > canvas{filter:contrast(1.24) saturate(1.82) brightness(.89)}
     body.nlc-acid #district::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 46%,transparent 42%,#20063238 78%,#10031b94 100%);z-index:1}
+    body.nlc-acid.nlc-art #district::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.65' filter='url(%23n)'/%3E%3C/svg%3E");background-size:96px 96px;mix-blend-mode:soft-light}
+    body.nlc-acid.nlc-art #district::after{background:radial-gradient(ellipse at 50% 44%,transparent 38%,#45127d38 78%,#130322a0 100%),repeating-linear-gradient(0deg,transparent 0 3px,#0a03230d 3px 4px)}
     #nlc-film-tools{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 146px);display:flex;gap:5px;flex-wrap:wrap;max-width:min(94vw,330px);justify-content:flex-end}
     #nlc-film-tools button{min-height:39px;padding:6px 11px;border:1px solid #8b3cff;border-radius:19px;background:#100719ee;color:#ffb1df;font:600 12px system-ui;touch-action:manipulation}
     #nlc-film-tools button[aria-pressed=true]{border-color:#1bfd9c;color:#1bfd9c}
@@ -235,16 +238,81 @@ function renderDistrict() {
     @media(max-height:450px) and (orientation:landscape){#nlc-film-tools{bottom:72px}}
   `;
   if(nlcEligible)document.head.append(nlcStyle);
-  let nlcModeButton,nlcGradeButton,nlcCaptureButton;
+  let nlcModeButton,nlcGradeButton,nlcCaptureButton,nlcArtButton;
+  // Build 002 — separate, non-interactive art scene group. No material or road edits.
+  const nlcArtGroup=new THREE.Group();
+  nlcArtGroup.name='NLC Acid Lofi art layer';
+  const nlcArtMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const nlcDrifters=[];
+  const nlcRoofColors=[0x9c43ff,0xff459b,0x1bfd9c,0xff922b];
+  if(nlcEligible&&!interior){
+    scene.add(nlcArtGroup);
+    const accents=nlcRoofColors.map(color=>new THREE.MeshBasicMaterial({color,toneMapped:false}));
+    const lineGeometry=new THREE.BoxGeometry(1,1,1);
+    const skylineBoxes=[];
+    // Use existing map footprints; avoid roads and preserve all real geometry.
+    // These slim stylized edge trims are ground-level facade accents, not roof surveys.
+    for(const [i,b] of mapFootprints.entries()){
+      if(![b.x,b.z,b.w,b.d].every(Number.isFinite)||b.w<2||b.d<2)continue;
+      if(i%2!==0||skylineBoxes.length>=112)continue;
+      const x=b.x+b.w/2,z=b.z+b.d/2;
+      // Outlines sit just outside each footprint. Low height keeps signs and windows readable.
+      for(const side of [-1,1]){
+        skylineBoxes.push({x:x+side*(b.w/2+.025),y:.27,z,w:.045,h:.055,d:b.d,color:i%4});
+        skylineBoxes.push({x,y:.27,z:z+side*(b.d/2+.025),w:b.w,h:.055,d:.045,color:i%4});
+      }
+    }
+    const marker=new THREE.Object3D();
+    for(let k=0;k<accents.length;k++){
+      const boxes=skylineBoxes.filter(b=>b.color===k);
+      if(!boxes.length)continue;
+      const mesh=new THREE.InstancedMesh(lineGeometry,accents[k],boxes.length);
+      boxes.forEach((b,i)=>{marker.position.set(b.x,b.y,b.z);marker.scale.set(b.w,b.h,b.d);marker.updateMatrix();mesh.setMatrixAt(i,marker.matrix);});
+      mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();nlcArtGroup.add(mesh);
+    }
+    // Floating geometric shapes from NLC's logo vocabulary. Distant, sparse, slow.
+    const shapes=[new THREE.TorusGeometry(2.1,.065,8,48),new THREE.OctahedronGeometry(1.4),new THREE.IcosahedronGeometry(1.65,0)];
+    const centers=[[-12,12,-27],[15,15,-67],[-22,15,-103],[20,17,-147],[-16,15,-193],[16,18,-224]];
+    for(const [i,p] of centers.entries()){
+      const m=new THREE.MeshBasicMaterial({color:nlcRoofColors[i%4],wireframe:i%3!==0,transparent:true,opacity:.64,depthWrite:false,toneMapped:false});
+      const mesh=new THREE.Mesh(shapes[i%3],m);mesh.position.set(...p);mesh.rotation.set(.3+i*.1,.2,0);nlcArtGroup.add(mesh);nlcDrifters.push({mesh,p,phase:i*.83});
+    }
+    // Abstract halftone suns: camera-facing discs set at a safe distance above the city.
+    const disc=document.createElement('canvas');disc.width=256;disc.height=256;
+    const g=disc.getContext('2d');
+    g.clearRect(0,0,256,256);g.save();g.beginPath();g.arc(128,128,113,0,Math.PI*2);g.clip();
+    const gradient=g.createLinearGradient(0,15,0,241);gradient.addColorStop(0,'#ffb52d');gradient.addColorStop(.48,'#ff6c44');gradient.addColorStop(1,'#f224a7');
+    g.fillStyle=gradient;g.fillRect(0,0,256,256);g.globalCompositeOperation='destination-out';
+    for(let i=0;i<8;i++)g.fillRect(0,128+i*14,256,2+i*.95);g.restore();
+    const sunTexture=new THREE.CanvasTexture(disc);sunTexture.colorSpace=THREE.SRGBColorSpace;
+    for(const p of [[-40,25,-66],[35,28,-186]]){
+      const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTexture,transparent:true,opacity:.7,depthWrite:false,toneMapped:false}));
+      sprite.position.set(...p);sprite.scale.set(11,11,1);nlcArtGroup.add(sprite);
+    }
+  }
+  function nlcUpdateArt(now){
+    nlcArtGroup.visible=nlcEnabled&&nlcArtwork;
+    if(!nlcArtGroup.visible)return;
+    const t=nlcArtMotion.matches?0:now/1000;
+    for(const {mesh,p,phase} of nlcDrifters){
+      mesh.position.y=p[1]+Math.sin(t*.23+phase)*.5;
+      mesh.rotation.y=.2+t*.085+phase;
+    }
+  }
   function syncNlcMode(){
     nlcRoot.classList.toggle('nlc-acid',nlcEnabled);
     nlcRoot.classList.toggle('nlc-dream',nlcEnabled&&nlcGrade==='dream');
+    nlcRoot.classList.toggle('nlc-art',nlcEnabled&&nlcArtwork);
+    nlcUpdateArt(performance.now());
     nlcRoot.classList.toggle('nlc-filming',nlcEnabled&&nlcCapture);
     if(nlcModeButton){
       nlcModeButton.textContent=nlcEnabled?'NLC: On':'NLC: Off';
       nlcModeButton.setAttribute('aria-pressed',String(nlcEnabled));
       nlcGradeButton.textContent=nlcGrade==='dream'?'Dream':'Acid Lofi';
       nlcGradeButton.hidden=!nlcEnabled;
+      nlcArtButton.hidden=!nlcEnabled;
+      nlcArtButton.textContent=nlcArtwork?'Art: On':'Art: Off';
+      nlcArtButton.setAttribute('aria-pressed',String(nlcArtwork));
       nlcCaptureButton.hidden=!nlcEnabled;
       nlcCaptureButton.textContent=nlcCapture?'Restore HUD':'Film';
       nlcCaptureButton.setAttribute('aria-label',nlcCapture?'Restore filming controls':'Hide interface for filming');
@@ -262,6 +330,7 @@ function renderDistrict() {
     const makeButton=(id,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.addEventListener('click',action);tools.append(b);return b;};
     nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();});
     nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
+    nlcArtButton=makeButton('nlc-film-art',()=>{nlcArtwork=!nlcArtwork;syncNlcMode();});
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
     document.body.append(tools);
@@ -280,6 +349,7 @@ function renderDistrict() {
     const violet=new THREE.Color('#9966dd'),indigo=new THREE.Color('#573285'),orange=new THREE.Color('#ffc16b'),sky=new THREE.Color('#34234e'),haze=new THREE.Color('#5b3b76');
     renderer.render=(renderScene,renderCamera)=>{
       if(!nlcEnabled||renderScene!==scene)return renderOriginal(renderScene,renderCamera);
+      nlcUpdateArt(performance.now());
       const dream=nlcGrade==='dream',a=ambient.intensity,s=sun.intensity;
       originals.ambient.copy(ambient.color);originals.ground.copy(ambient.groundColor);originals.sun.copy(sun.color);
       const background=scene.background?.isColor?scene.background:null;
@@ -336,7 +406,7 @@ function renderDistrict() {
     if(!nlcEligible)return result;
     const u=new URL(result,location.href);
     if(u.origin!==location.origin||u.pathname!==location.pathname)return result;
-    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);
+    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);u.searchParams.set('nlcArt',nlcArtwork?'1':'off');
     return u.pathname+u.search+u.hash;
   }
   function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
