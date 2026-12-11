@@ -1,8 +1,9 @@
+import {createVenueDoor} from '../../world/gameplay/venue-door.mjs';
 import {buildPlazaDetails} from './plaza-details.mjs';
 import * as THREE from '../../space/shared/three.module.js';
 
 // Plaza-facing elevation reconstructed from founder footage. Scene distances are compressed.
-export function buildOpenhaus({box, sign, scene, material}, {position, appearance}, blockers) {
+export function buildOpenhaus({box, sign, scene, material}, {position, appearance}, blockers, {onDoor=null}={}) {
   const {width, height, depth} = appearance;
   const {x, z} = position;
   const face = z + depth / 2;
@@ -25,8 +26,28 @@ export function buildOpenhaus({box, sign, scene, material}, {position, appearanc
   add(-9.48,.30,.03,.43,.60,.65,charcoal);
   add(-6.4,.15,-.38,6.5,.12,.85,'#928578');
   // Rendered entrance remains fixed; use an unbatched hit target for pointer entry.
-  add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
-  const door=box(x-7.45,1.46,face-.59,2.05,2.78,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
+  let door;
+  if(onDoor){
+    // Retain the footage-informed recessed threshold and conservative solid building envelope.
+    // The radio workspace is an original separate scene, not a surveyed interior.
+    const width=2.05,height=2.78,dx=x-7.45,dz=face-.67;
+    const gate=createVenueDoor({x:dx,z:dz,width,height,reach:2.65});
+    const pivot=new THREE.Group();pivot.position.set(dx-width/2,0,dz);scene.add(pivot);
+    const leaf=(a,y,b,w,h,d,c)=>box(a,y,b,w,h,d,c,{parent:pivot,unbatched:true});
+    const glass=new THREE.MeshStandardMaterial({color:'#789590',roughness:.3,metalness:.12,transparent:true,opacity:.48,depthWrite:false});
+    door=leaf(width/2,1.46,0,width,height,.085,glass);
+    for(const a of [.045,width-.045])leaf(a,1.46,0,.09,height,.12,charcoal);
+    for(const y of [.115,2.805])leaf(width/2,y,0,width,.09,.12,charcoal);
+    leaf(width/2,.45,.045,width,.55,.075,'#586d6a');
+    leaf(width-.21,1.13,.10,.055,.31,.13,'#c4c8b7');
+    // Fixed jamb, threshold and shaded backing remain architectural approximations.
+    for(const a of [-1.075,1.075])add(-7.45+a,1.46,-.67,.10,2.86,.21,charcoal);
+    add(-7.45,.10,-.56,2.19,.09,.32,'#929b94');
+    onDoor({gate,tick(dt,player,reduced){pivot.rotation.y=gate.tick(dt,player,reduced);}});
+  }else{
+    add(-7.45,1.46,-.67,2.05,2.78,.12,'#586d6a');
+    door=box(x-7.45,1.46,face-.59,2.05,2.78,.16,new THREE.MeshBasicMaterial({visible:false}),{unbatched:true});
+  }
   add(-width/2+.22,1.95,-.24,.44,3.9,.6,charcoal);
   const glass = '#83a49e';
   add(3.15,1.9,-.04,12.35,3.6,.26,charcoal);
