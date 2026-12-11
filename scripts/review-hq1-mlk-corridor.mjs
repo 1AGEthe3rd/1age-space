@@ -22,6 +22,8 @@ try{for(const spec of [{name:'desktop',width:1280,height:800,touch:false},{name:
  const actorPose=await canvas.getAttribute('data-ambient-pedestrian-pose');
  await page.waitForFunction(p=>{const d=document.querySelector('#district canvas').dataset;return d.ambientPedestrianPose&&d.ambientPedestrianPose!==p;},actorPose);
  await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return +d.ambientVehicles>0&&+d.ambientVehicles<=4;},{},{timeout:35000});
+ assert.ok(Number(await canvas.getAttribute('data-ambient-held'))>=0);assert.ok(Number(await canvas.getAttribute('data-ambient-signal-routes'))>=0);
+ assert.match(await page.locator('#corridor-activity-summary').innerText(),/signal-associated vehicles pause/);
  await page.screenshot({path:join(out,spec.name+'-ambient-activity.png')});
  await page.getByRole('button',{name:'Switch to nighttime'}).click();
  await page.waitForFunction(()=>{const d=document.querySelector('#district canvas').dataset;return d.lighting==='night'&&+d.ambientPedestrians<=2&&+d.ambientVehicles<=2;});
