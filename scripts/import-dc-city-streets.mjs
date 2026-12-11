@@ -1,0 +1,2 @@
+import {acquireCityStreets} from '../hq2/city-street-foundation.mjs';import {mkdir,writeFile,rename} from 'node:fs/promises';
+const data=await acquireCityStreets();await mkdir('dc-street-review',{recursive:true});await writeFile('dc-street-review/inventory.tmp',JSON.stringify({...data,attribution:'DC District Department of Transportation',acquiredAt:new Date().toISOString()}));await rename('dc-street-review/inventory.tmp','dc-street-review/inventory.json');console.log('Imported '+data.count+' source records; connectivity and elevation unverified');
