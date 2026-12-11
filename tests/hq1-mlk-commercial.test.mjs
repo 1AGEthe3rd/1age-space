@@ -7,7 +7,7 @@ test('reviewed identities retain exact existing municipal-address candidates',()
  assert.equal(commercialProfile('Grocery / health food').kind,'grocery');assert.equal(commercialProfile('Coffee shop').kind,'cafe');assert.equal(commercialProfile('Auto dealer / JDM imports').kind,'auto');
 });
 test('both original cart layouts remain bounded and identify vendor evidence without assigning invented stalls',()=>{
- assert.equal(cartLayout('unknown'),null);
+ for(const id of ['unknown','__proto__','constructor','toString'])assert.equal(cartLayout(id),null);
  for(const [id,pod] of Object.entries(cartPods)){const layout=cartLayout(id);assert.equal(layout.carts.length,pod.count);assert.equal(layout.layoutStatus,'original-virtual-layout-not-surveyed');
  for(const c of layout.carts){assert.ok(c.x-c.w/2>=layout.bounds.minX&&c.x+c.w/2<=layout.bounds.maxX);assert.ok(c.z-c.d/2>=layout.bounds.minZ&&c.z+c.d/2<=layout.bounds.maxZ);assert.equal(c.vendor,undefined);}
  assert.ok(pod.vendors.every(v=>v.name&&new URL(v.source).protocol==='https:'));
