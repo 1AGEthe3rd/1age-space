@@ -1,3 +1,4 @@
+import {seatTarget} from '../world/gameplay/dining-demo.mjs';
 import {createDoorLab} from '../world/gameplay/animated-door.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {createTileMapLoader} from './world-map-adapter.mjs';
@@ -335,7 +336,7 @@ function enterSuiteNow(suite,{fromMetro=false}={}) {
   else streetPose={position:camera.position.clone(),yaw,pitch,moving,title:$('h1').textContent,street:$('#current-street').textContent,streetHidden:$('#current-street').hidden};
   if(!rooms.has(suite)) rooms.set(suite,suite===doorLabSuite?createDoorLab(THREE):suite===trafficLabSuite?createTrafficLab(THREE):suite===stairLabSuite?createStairLab(THREE):suite===communitySuite?createCommunityDesign(THREE):suite===museumSuite?createArmyMuseumStudy(THREE):suite===bridgeSuite?createWilsonBridge(THREE):harborZone(suite)?createHarborScene(harborZone(suite)):suite===treasurySuite?createTreasuryInterior():createInterior(suite));
   indoor=rooms.get(suite);
-  indoor.basket?.clear();
+  indoor.basket?.clear();indoor.dining?.reset();indoor.seated=null;
   walkCinema.reset();
   camera.position.set(0,1.68,indoor.spawn);
   yaw=0; pitch=0; moving=true; current=null; nearby.hidden=true;
@@ -355,6 +356,7 @@ function exitSuite() {
 function exitSuiteNow() {
   if(!indoor)return;
   if(railReturn){const row=railReturn;railReturn=null;enterMetro(row);return;}
+  if(indoor.seated)indoor.seated=null;
   indoor=null; current=null; nearby.hidden=true;
   camera.position.copy(streetPose.position);
   walkCinema.reset();
@@ -376,6 +378,8 @@ function activate(target) {
   if(!target) return;
   if(doorSuites.has(target)) return enterSuite(doorSuites.get(target));
   if(!indoor) return showPlace(record(target));
+  if(target.userData.demoMenu&&indoor?.dining){if(target.position.distanceTo(camera.position)<=3.4||indoor.seated)return showDiningMenu();return;}
+  if(target.userData.demoSeat&&indoor?.dining){if(indoor.seated)return standDining();const seat=seatTarget(target.userData.demoSeat,camera.position,indoor.clear);if(seat){indoor.seated=seat;keys.clear();input=emptyInput();yaw=seat.yaw;pitch=0;walkCinema.reset();}return;}
   if(target.userData.demoItem||target.userData.demoCheckout){
     if(!indoor?.basket||target.position.distanceTo(camera.position)>3.4)return;
     return showDemoShopping(target.userData);
@@ -391,6 +395,21 @@ function activate(target) {
   label('p',app.description,body);
   link('Open 1AGE '+app.name,app.url,body);
   details.showModal();
+}
+function standDining(){const seat=indoor?.seated;if(!seat)return;camera.position.set(seat.returnX,1.68,seat.returnZ);indoor.seated=null;keys.clear();input=emptyInput();renderer.domElement.focus();}
+function showDiningMenu(){
+  const dining=indoor?.dining;if(!dining)return;const body=$('#place-details'),basket=dining.basket;
+  function render(){
+    $('#place-title').textContent='Demo menu';body.replaceChildren();
+    label('p','Illustrative food and drinks. Not the operator’s real menu. No orders, prices or payments.',body);
+    for(const item of dining.menu){const row=label('div',item.name+' ',body);label('button','Add '+item.name,row).onclick=()=>{basket.add(item.id);render();};}
+    label('p','Demo order · '+basket.count+' items',body);
+    for(const row of basket.list()){const line=label('div',row.name+' × '+row.quantity+' ',body);label('button','Remove '+row.name,line).onclick=()=>{basket.remove(row.id);render();};}
+    const submit=label('button','Serve virtual order',body);submit.disabled=!basket.count;submit.onclick=()=>{dining.serve();render();};
+    if(dining.served.length)label('p','Served in this simulation: '+dining.served.map(i=>i.name+' × '+i.quantity).join(', ')+'. No real order or charge.',body);
+    if(indoor.seated)label('button','Stand up',body).onclick=()=>{details.close();standDining();};
+  }
+  render();details.showModal();
 }
 function showDemoShopping(data){
   const basket=indoor?.basket;if(!basket)return;
@@ -644,6 +663,10 @@ function frame(now) {
   const driving=driver?.frame(dt,keys,input,physical,sampled.edges,now/1000,weatherTick.isRaining(),active&&!sceneTransition.active,sceneTransition.active)??false;
   let cinemaFrame={pitchOffset:0,entryOpacity:0};
   if(driving){walkCinema.reset();nearby.hidden=true;const vehiclePosition=driver.position;refreshTiles(vehiclePosition.x,vehiclePosition.z);}
+  else if(indoor?.seated&&!sceneTransition.active){
+    const seat=indoor.seated;keys.clear();camera.position.lerp(new THREE.Vector3(seat.x,seat.y,seat.z),Math.min(1,10*dt));
+    yaw-=input.look.x*2*dt;pitch=THREE.MathUtils.clamp(pitch-input.look.y*1.5*dt,-1.15,1.15);camera.rotation.set(pitch,yaw,0,'YXZ');nearby.hidden=false;nearby.textContent='Seated · menu / stand';current=indoor.stations.find(s=>s.userData.demoMenu);
+  }
   else if(moving&&!sceneTransition.active&&!places.open&&!details.open) {
     const x=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))+input.move.x;
     const z=Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp'))+input.move.y;
@@ -671,7 +694,7 @@ function frame(now) {
       current=indoor.stations.filter(screen=>screen.position.distanceTo(camera.position)<3.4)
         .sort((a,b)=>a.position.distanceTo(camera.position)-b.position.distanceTo(camera.position))[0];
       nearby.hidden=!current;
-      if(current) nearby.textContent=current.userData.demoItem?'Browse '+current.userData.demoItem.name:current.userData.demoCheckout?'Demo checkout':current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
+      if(current) nearby.textContent=current.userData.demoSeat?'Sit at table':current.userData.demoMenu?'Browse demo menu':current.userData.demoItem?'Browse '+current.userData.demoItem.name:current.userData.demoCheckout?'Demo checkout':current.userData.harborStation?current.userData.harborStation.title:current.userData.exhibit?current.userData.exhibit.title:current.userData.pickup?'Preview pickup':'Explore 1AGE '+current.userData.application.name;
     }
     if(!indoor&&now-lastNearby>150) {
       current=markers.map(marker=>{const p=marker.userData.streetPosition||marker.position;return {id:marker.userData.id,distance:Math.hypot(p.x-camera.position.x,p.z-camera.position.z)};})
@@ -755,7 +778,7 @@ function bind(canvas) {
     pointer=null;
   });
   $('#map-button').addEventListener('click',()=>{if(sceneTransition.active)return;keys.clear();populateList();places.showModal();});
-  nearby.addEventListener('click',()=>{if(sceneTransition.active)return;if(indoor?.doorLab){indoor.interact(camera.position.x,camera.position.z);return;}return metro&&indoor===metro?boardMetro():activate(current);});
+  nearby.addEventListener('click',()=>{if(sceneTransition.active)return;if(indoor?.doorLab){indoor.interact(camera.position.x,camera.position.z);return;}if(indoor?.seated)return showDiningMenu();return metro&&indoor===metro?boardMetro():activate(current);});
   for(const [id,dir] of [['rail-north',-1],['rail-south',1]]) $('#'+id).onclick=()=>{metro.depart(dir);updateMetro();renderer.domElement.focus();};
   $('#rail-transfer').onclick=()=>{if(metro?.transfer)enterMetro({railStop:TRANSFER,railLine:metro.transfer});};
   $('#place-search').addEventListener('input',populateList);

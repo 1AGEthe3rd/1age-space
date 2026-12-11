@@ -187,5 +187,20 @@ try{
     await page.getByRole('button',{name:'Add to demo basket'}).click();
     await page.getByText('Basket · 1 items',{exact:true}).waitFor();
     await shot('grocery-demo-basket');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('Busboys and Poets');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:/Enter Busboys and Poets/}).click();
+    await page.getByRole('heading',{name:/Busboys and Poets · restaurant/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await shot('restaurant-study');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:'Browse demo menu',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:'Browse demo menu',exact:true}).click();
+    await page.getByRole('button',{name:'Add Sandwich',exact:true}).click();
+    await page.getByRole('button',{name:'Serve virtual order',exact:true}).click();
+    await page.getByText(/Served in this simulation: Sandwich/).waitFor();
+    await shot('restaurant-demo-order');
   });
 }finally{await browser.close();}

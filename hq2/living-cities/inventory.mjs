@@ -1,5 +1,5 @@
 // Review statuses are deliberately conservative; no field-survey or completion certification.
-const interiors=new Set(['second-chance-market','nams-market','anacostia-organics','oneage-treasury','place-us-washington-mlk-gateway-phase-2','place-us-washington-grounded-1913']);
+const interiors=new Set(['second-chance-market','nams-market','anacostia-organics','oneage-treasury','place-us-washington-mlk-gateway-phase-2','place-us-washington-grounded-1913','place-us-washington-busboys-2004','place-us-washington-dcity-1301']);
 const scenes=new Set(['national-harbor','harbor-waterfront','harbor-capital-wheel','old-town-alexandria','woodrow-wilson-bridge','fort-belvoir','national-army-museum','community-design-lab','traffic-cinema-lab','mgm-national-harbor','king-street-metro','capital-one-arena']);
 const roads=new Set(['corridor-dumfries','corridor-prince-william-parkway','corridor-woodbridge','corridor-college-park','corridor-laurel','corridor-baltimore']);
 const properties=new Set(['corridor-potomac-mills','corridor-prince-william-parkway','corridor-woodbridge','corridor-college-park','corridor-laurel','corridor-baltimore']);

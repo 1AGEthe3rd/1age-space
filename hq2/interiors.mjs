@@ -1,5 +1,6 @@
 import * as T from '../space/shared/three.module.js';
 import {createDemoBasket,demoItems} from '../world/gameplay/demo-basket.mjs';
+import {createDiningDemo} from '../world/gameplay/dining-demo.mjs';
 
 export const applications=[
   ['Page','Explore orbital profiles and social links.'],
@@ -17,7 +18,9 @@ export const suites=[
   {parent:'anacostia-organics',title:'Dispensary reception study',address:'2022 Martin Luther King Jr. Avenue SE',type:'dispensary'},
   {parent:gateway,title:'HQ2 application showroom',address:'1911 Martin Luther King Jr. Avenue SE',area:1519,type:'apps'},
   {parent:gateway,title:'Creator market hall',address:'1111 Marion Barry Avenue SE',area:2205,type:'market'},
-  {parent:'place-us-washington-grounded-1913',title:'Plant shop & café study',address:'1913 Martin Luther King Jr. Avenue SE',type:'plants'},
+  {parent:'place-us-washington-grounded-1913',title:'Plant shop & café study',address:'1913 Martin Luther King Jr. Avenue SE',type:'plants',dining:'cafe'},
+  {parent:'place-us-washington-busboys-2004',title:'Busboys and Poets · restaurant & books study',address:'2004 Martin Luther King Jr. Avenue SE',type:'restaurant',dining:'bookstore',accent:'#814d3e'},
+  {parent:'place-us-washington-dcity-1301',title:'DCity Smokehouse · dining study',address:'1301 Marion Barry Avenue SE',type:'restaurant',dining:'smokehouse',accent:'#695047'},
 ];
 
 function sign(text,width) {
@@ -33,9 +36,9 @@ function sign(text,width) {
 }
 
 export function createInterior(suite) {
-  const scene=new T.Scene(), obstacles=[], stations=[],basket=suite.type==='grocery'?createDemoBasket():null;
-  const width=suite.type==='market'?13:10;
-  const depth=suite.area?suite.area*.09290304/width:11;
+  const scene=new T.Scene(), obstacles=[], stations=[],dining=suite.dining?createDiningDemo(suite.dining):null,basket=suite.type==='grocery'?createDemoBasket():null;
+  const width=suite.type==='market'?13:suite.type==='restaurant'?12:10;
+  const depth=suite.area?suite.area*.09290304/width:suite.type==='restaurant'?15:11;
   const cube=new T.BoxGeometry(), materials=new Map();
   function box(x,y,z,w,h,d,color,solid=false) {
     if(!materials.has(color)) materials.set(color,new T.MeshStandardMaterial({color,roughness:.7}));
@@ -48,6 +51,26 @@ export function createInterior(suite) {
     const mesh=sign(text,w);mesh.position.set(x,y,z);scene.add(mesh);return mesh;
   }
   const back=-depth/2, side=width/2, wall=suite.type==='plants'?'#afb99c':'#b8ada0';
+  function diningTable(x,z,color){
+    box(x,.37,z,1.38,.74,.84,color,true);
+    box(x,.79,z,1.47,.10,.95,'#c0a789');
+    for(const dz of [-1,1]){
+      const sz=z+dz*.85;
+      const seat=box(x,.48,sz,.64,.10,.64,'#6b5242',true);
+      box(x,.83,sz+dz*.28,.64,.62,.10,color,true);
+      seat.userData.demoSeat={x,z:sz,yaw:dz>0?0:Math.PI};
+      stations.push(seat);
+    }
+    const menu=panel('DEMO MENU',x,1.04,z+.13,.70);
+    menu.userData.demoMenu=true;stations.push(menu);
+  }
+  function diningCounter(x,z){
+    box(x,.55,z,3.1,1.1,.92,suite.accent||'#856446',true);
+    box(x,1.14,z,3.2,.10,1.04,'#ddd0b6');
+    box(x-.85,1.40,z,.65,.40,.50,'#343c3b');
+    box(x+.65,1.38,z,.38,.37,.35,'#b7b2a9');
+    const menu=panel('DEMO ORDER COUNTER',x,1.76,z+.52,2.5);menu.userData.demoMenu=true;stations.push(menu);
+  }
   box(0,-.09,0,width,.18,depth,'#8c7561');
   for(let x=-side+.55;x<side;x+=.55) box(x,.005,0,.012,.012,depth,'#6b584b');
   box(0,2,back-.09,width,4,.18,wall);
@@ -110,8 +133,23 @@ export function createInterior(suite) {
     for(let i=0;i<4;i++) plant(-side+1,back+2+i*2,1+i%2*.46);
     box(side-1.3,.54,-1,1.5,1.08,3.5,'#856446',true);
     box(side-1.3,1.12,-1,1.66,.09,3.65,'#dcd0b6');
-    panel('CAFÉ',side-1.35,1.55,-2.2,1.1);
+    const cafe=panel('CAFÉ · DEMO MENU',side-1.35,1.65,-.2,1.6);cafe.userData.demoMenu=true;stations.push(cafe);
+    diningTable(.1,-2.7,'#758775');
     for(const x of [-1.7,.2]) box(x,.035,back+2,.68,.07,1.75,'#677b70');
+  } else if(suite.type==='restaurant'){
+    const color=suite.accent;
+    diningCounter(0,back+1.0);
+    for(const x of [-3.65,3.65])for(const z of [-2.2,1.1,4.4])diningTable(x,z,color);
+    for(let i=0;i<4;i++)box(-4.8,.9+i*.42,back+2.5,.6,.09,1.45,'#9b805e');
+    if(suite.dining==='bookstore'){
+      box(-4.9,1.15,back+2.5,.55,2.3,1.55,'#765340',true);
+      for(let level=0;level<4;level++)for(let i=0;i<7;i++)box(-4.58,.42+level*.46,back+1.95+i*.17,.23,.31,.13,['#b38c54','#697e70','#894e46','#81919b'][i%4]);
+      panel('READING CORNER',-3.5,2.5,back+.14,2.0);
+    }else{
+      box(-4.9,1.1,back+2.5,.64,2.2,1.6,'#4b4b48',true);
+      panel('PICKUP · DEMO',3.1,2.35,back+.14,2.3);
+    }
+    panel('ORIGINAL CONCEPT · NO REAL ORDERS',0,3.2,back+.14,5.2);
   } else {
     for(let i=0;i<6;i++) {
       const x=(i%2?1:-1)*(side-1.45),z=back+2.1+Math.floor(i/2)*3.7;
@@ -131,7 +169,7 @@ export function createInterior(suite) {
   }
   scene.add(new T.HemisphereLight('#fff2dd','#a08b77',2.2));
   const lamp=new T.PointLight('#fff2d2',85,30,2);lamp.position.set(0,3.45,0);scene.add(lamp);
-  return {scene,stations,basket,spawn:depth/2-1,clear(x,z){
+  return {scene,stations,basket,dining,spawn:depth/2-1,clear(x,z){
     return Math.abs(x)<side-.28&&Math.abs(z)<depth/2-.28&&!obstacles.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
   }};
 }
