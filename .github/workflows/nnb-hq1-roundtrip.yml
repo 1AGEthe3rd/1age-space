@@ -74,8 +74,10 @@ jobs:
                     finally{await page.keyboard.up('d');}
                   }
                   await page.waitForFunction(()=>hq1TravelReview.venue==='hq1-nnb-gym');
+                  await page.evaluate(()=>{const canvas=document.querySelector('#district canvas');sessionStorage.removeItem('nnb-door-open');new MutationObserver(()=>{if(canvas.dataset.nnbDoor==='open')sessionStorage.setItem('nnb-door-open','1');}).observe(canvas,{attributes:true,attributeFilter:['data-nnb-door']});});
                   await page.locator('#venue-entry').click();
                   await page.waitForURL(url=>url.pathname==='/nnb/suite-2021-space.html');
+                  assert.equal(await page.evaluate(()=>sessionStorage.getItem('nnb-door-open')),'1','both HQ1 leaves must open before gym navigation');
                   const returned=new URL(page.url());
                   assert.equal(returned.searchParams.get('headwear'),'rainwear');
                   assert.equal(returned.searchParams.get('lookSensitivity'),'1.2');

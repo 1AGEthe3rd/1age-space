@@ -1,3 +1,6 @@
+import {corridorFromNNB} from './portland/corridor-connection.mjs';
+import {buildDoubleVenueDoor} from '../world/gameplay/double-venue-door.mjs';
+import {workroomId,createWorkroomInteraction,buildWorkroomDoor} from './portland/workroom-interaction.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
 import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
@@ -91,7 +94,16 @@ function renderDistrict() {
     workroom: { position:[-.8,2.61,-9.8], target:[-12.9,2.45,-14.1] },
   };
   const blockers = [];
+  // Enable continuous interaction in the existing original demonstration storefront only.
+  const workroomVenue=neighborhood.venues.find(v=>v.id===workroomId);
+  const workroom=!preview&&!interior?createWorkroomInteraction(workroomVenue):null;
+  let workroomDoor=null,nnbDoor=null,openhausDoor=null,javanDoor=null;
+  const javanId='hq1-javan-imports';
+  const openhausId='hq1-openhaus-radio';
+  const animateNNB=!preview&&!interior;
   const doorTargets = new Map();
+  const nlcDoorsAnimated=!preview&&!interior?new Map():null;
+  const nlcId='hq1-northleftchef';
   const materials = new Map();
   const boxBatches = new Map();
   const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -168,21 +180,23 @@ function renderDistrict() {
     buildChurch(builder);
     buildAlbertaBlocks(builder);
     buildJarrettBlock(builder);
-    const albertaSignal=buildShowrooms(builder,blockers);
+    const albertaSignal=buildShowrooms(builder,blockers,{onJavanDoor:!preview&&!interior?built=>{javanDoor=built;doorTargets.set(javanId,[built.target]);}:null});
     const killingsworthSignal=buildKillingsworth(builder);
     signals=seconds=>{albertaSignal(seconds);killingsworthSignal(seconds);};
     if (!preview) activities=createActivities(scene,camera,clear,{cinematic});
     else if(Object.hasOwn(javanReviewViews,view))for(const p of demoFleet)createVan(scene,p.x,p.z,p.heading,p.color,p);
     for (const building of [...neighboringBuildings, ...jarrettBlock, ...churchFrontages, ...neighborhood.venues]) {
       if (building.appearance.style === 'nlc') {
-        doorTargets.set(building.id, buildNorthLeftChefSite(builder));
+        doorTargets.set(building.id, buildNorthLeftChefSite(builder,{doorInteractions:nlcDoorsAnimated}));
       } else if (building.appearance.style === 'openhaus') {
-        doorTargets.set('hq1-openhaus-radio',[buildOpenhaus(builder, building, blockers)]);
+        doorTargets.set('hq1-openhaus-radio',[buildOpenhaus(builder, building, blockers,{onDoor:!preview&&!interior?built=>{openhausDoor=built;}:null})]);
       } else {
-        const door = buildFacade(builder, building);
+        const interactiveDoor=workroom&&building.id===workroomId?spec=>(workroomDoor=buildWorkroomDoor(THREE,spec,workroom)):
+          animateNNB&&building.id===NNB_VENUE?spec=>(nnbDoor=buildDoubleVenueDoor(THREE,spec,building)):null;
+        const door = buildFacade(builder, building,{interactiveDoor});
         if (building.id) doorTargets.set(building.id, [door]);
       }
-      const footprint=buildingFootprint(building);blockers.push(footprint);mapFootprints.push(footprint);
+      const footprint=buildingFootprint(building);if(!workroom||building.id!==workroomId)blockers.push(footprint);mapFootprints.push(footprint);
     }
     const loader = new THREE.TextureLoader();
     const logo = loader.load('../assets/1age-logo.svg', () => {
@@ -217,6 +231,9 @@ function renderDistrict() {
   let touch = null;
   let controls = { move:{x:0,y:0},look:{x:0,y:0} };
   let current, currentDoor, last = 0;
+  const corridorLink=!interior&&!preview?document.createElement('a'):null;
+  if(corridorLink){corridorLink.id='nnb-corridor-link';corridorLink.textContent='Explore NE MLK';corridorLink.href=corridorFromNNB(location.search);corridorLink.title='Separate geographic scene · openHAUS area reference, not surveyed NNB location';corridorLink.hidden=true;entry.parentElement.append(corridorLink);corridorLink.addEventListener('click',event=>{event.preventDefault();navigateVenue(corridorLink.href);});}
+
   const gamepad = new PadReader();
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const overlay=document.createElement('div');overlay.dataset.hq1VenueTransition='';
@@ -248,7 +265,7 @@ function renderDistrict() {
   motion.addEventListener?.('change',()=>{if(motion.matches)venueTransition.cancel();});
   function followLink(event){if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!cinematic)return;
     if(event.currentTarget.hidden)return;event.preventDefault();navigateVenue(event.currentTarget.href);}
-  entry.addEventListener('click',followLink);
+  entry.addEventListener('click',event=>{if((workroom&&current?.id===workroomId)||(nlcDoorsAnimated&&current?.id===nlcId)||(nnbDoor&&current?.id===NNB_VENUE)||(openhausDoor&&current?.id===openhausId)||(javanDoor&&current?.id===javanId)){event.preventDefault();useEntrance();return;}followLink(event);});
   const railLink=document.querySelector('#rail-link');railLink.href=localDestination(railLink.getAttribute('href'));railLink.addEventListener('click',followLink);
   if(interior){const back=document.querySelector('header a');back.href=localDestination(returnToVenue(interior));back.addEventListener('click',followLink);}
   function readGamepads() {
@@ -265,7 +282,16 @@ function renderDistrict() {
     return venue.destination.interior?localDestination(url.search):url.href;
   }
   subscribeInput(input => { controls = input; });
-  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return; if (current) navigateVenue(destination(current)); }
+  function useEntrance() { if(venueTransition.active)return; if (activities?.interact()) return;
+    if(workroom&&current?.id===workroomId){workroom.entry.interact(camera.position.x,camera.position.z);return;}
+    if(nnbDoor&&current?.id===NNB_VENUE){nnbDoor.gate.activate(camera.position);return;}
+    if(javanDoor&&current?.id===javanId){javanDoor.gate.activate(camera.position);return;}
+    if(openhausDoor&&current?.id===openhausId){if(openhausDoor.gate.activate(camera.position.x,camera.position.z)==='enter')navigateVenue(destination(current));return;}
+    if(nlcDoorsAnimated&&current?.id===nlcId){
+      const built=nlcDoorsAnimated.get(currentDoor?.id);if(!built)return;
+      if(built.gate.activate(camera.position.x,camera.position.z)==='enter')navigateVenue(destination(current));return;
+    }
+    if (current) navigateVenue(destination(current)); }
   addEventListener('keydown', event => {
     if (venueTransition.active || event.target.closest?.('#oneage-controller')) return;
     if(worldMap&&!event.repeat&&!document.querySelector('dialog[open]')&&!event.target.closest?.('input,textarea,select,[contenteditable=true]')){
@@ -317,7 +343,7 @@ function renderDistrict() {
   resize();
   function clear(x,z) {
     const padding = .34;
-    return !blockers.some(b => x > b.x-padding && x < b.x+b.w+padding && z > b.z-padding && z < b.z+b.d+padding);
+    return !(workroom?.blocked(x,z))&&!blockers.some(b => x > b.x-padding && x < b.x+b.w+padding && z > b.z-padding && z < b.z+b.d+padding);
   }
   if (preview) {
     function renderPreview() {
@@ -331,6 +357,24 @@ function renderDistrict() {
     renderPreview();
     addEventListener('resize', renderPreview);
     return;
+  }
+  // One-time, same-tab regional return; reject stale, blocked or out-of-bounds poses.
+  const regionalKey='hq1-regional-return-v1';
+  const regionalLink=document.querySelector('a[href="./regional-casino/"]');
+  if(regionalLink){
+    regionalLink.hidden=!!interior;
+    regionalLink.addEventListener('click',event=>{
+      if(interior||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      try{sessionStorage.setItem(regionalKey,JSON.stringify({x:camera.position.x,z:camera.position.z,yaw,pitch,at:Date.now()}));}catch{}
+    });
+  }
+  if(!interior&&search.get('regionalReturn')==='1'){
+    try{const raw=sessionStorage.getItem(regionalKey);sessionStorage.removeItem(regionalKey);const p=JSON.parse(raw);
+      if(p&&[p.x,p.z,p.yaw,p.pitch,p.at].every(Number.isFinite)&&Date.now()-p.at>=0&&Date.now()-p.at<86400000&&p.x>=districtBounds.minX&&p.x<=districtBounds.maxX&&p.z>=districtBounds.minZ&&p.z<=districtBounds.maxZ&&clear(p.x,p.z)&&(activities?.clearWalk(p.x,p.z)??true)){
+        camera.position.set(p.x,1.75,p.z);yaw=p.yaw;pitch=Math.max(-.85,Math.min(.85,p.pitch));canvas.dataset.regionalReturn='restored';
+      }
+    }catch{}
+    const url=new URL(location.href);url.searchParams.delete('regionalReturn');history.replaceState(null,'',url);
   }
   mountMerchantPlaces();
   mountMlkCorridorDirectory();
@@ -358,8 +402,11 @@ function renderDistrict() {
     const exitYaw=activities?.takeExitYaw();
     if (exitYaw!=null) {yaw=exitYaw;pitch=0;}
     if (activities?.frame(dt,keys,controls,gamepad.armed?Array.from(pads).find(p=>p?.connected&&p.mapping==='standard'&&p.index===gamepad.index):null,pad.edges,now/1000,weather?.isRaining()??false)) {
-      besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
+      nnbDoor?.gate.cancel();javanDoor?.gate.cancel();if(corridorLink)corridorLink.hidden=true;besuto?.hide();walkingRenderCamera=camera;current=null;entry.hidden=true;updateMap(now);updateWeather();renderer.render(scene,camera);return;
     }
+    workroomDoor?.tick(dt,[{x:camera.position.x,z:camera.position.z,radius:.34}],motion.matches);
+    if(openhausDoor){openhausDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset.openhausDoor=openhausDoor.gate.state;}
+    for(const [id,built] of nlcDoorsAnimated??[]){built.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset[id==='cafe'?'nlcCafeDoor':'nlcStudioDoor']=built.gate.state;}
     const x = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft')) + controls.move.x;
     const z = Number(keys.has('KeyS') || keys.has('ArrowDown')) - Number(keys.has('KeyW') || keys.has('ArrowUp')) + controls.move.y;
     const strength=Math.min(1,Math.hypot(x,z));
@@ -381,21 +428,38 @@ function renderDistrict() {
     camera.rotation.set(pitch+(assist?.pitchOffset??0),yaw,0,'YXZ');
     const nearby = interior
       ? (Math.hypot(camera.position.x,camera.position.z-6.45) < 2.2 ? { venue:interior } : null)
-      : approachAt(camera.position.x,camera.position.z);
-    const near = nearby?.venue;
+      : workroom?.entry.withinReach(camera.position.x,camera.position.z)?{venue:workroomVenue}:approachAt(camera.position.x,camera.position.z);
+    const near = workroom&&nearby?.venue?.id===workroomId&&!workroom.entry.withinReach(camera.position.x,camera.position.z)?null:nearby?.venue;
     const door = nearby?.door;
+    if(corridorLink)corridorLink.hidden=near?.id!==NNB_VENUE||venueTransition.active;
+    if(javanDoor){if(near?.id!==javanId)javanDoor.gate.cancel();const enter=javanDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);canvas.dataset.javanDoor=javanDoor.gate.state;canvas.dataset.javanDoorPending=String(javanDoor.gate.pending);if(enter&&near?.id===javanId)navigateVenue(destination(near));}
+    if(nnbDoor){
+      if(near?.id!==NNB_VENUE)nnbDoor.gate.cancel();
+      const enter=nnbDoor.tick(dt,{x:camera.position.x,z:camera.position.z,radius:.34},motion.matches);
+      canvas.dataset.nnbDoor=nnbDoor.gate.state;
+      canvas.dataset.nnbDoorPending=String(nnbDoor.gate.pending);
+      if(enter&&near?.id===NNB_VENUE){navigateVenue(destination(near));}
+    }
     if (near !== current || door !== currentDoor) {
       current = near;
       currentDoor = door;
       entry.hidden = !near;
       if (near) {
-        entry.href = destination(near);
+        entry.href = workroom&&near.id===workroomId?'#workroom-door':destination(near);
         entry.textContent = interior ? 'Return to HQ1' : 'Enter ' + near.name;
       }
       hint.textContent = near
         ? near.status + ' · E, A, or select the door'
         : interior?.status ?? defaultHint;
     }
+    if(workroom){const state=workroom.entry.door.state;canvas.dataset.workroomState=state;canvas.dataset.workroomInside=String(workroom.inside(camera.position.x,camera.position.z));canvas.dataset.walkX=String(camera.position.x);canvas.dataset.walkZ=String(camera.position.z);
+      if(current?.id===workroomId){const label=workroom.entry.door.target?'Close Alberta Workroom door':'Open Alberta Workroom door';if(entry.textContent!==label)entry.textContent=label;hint.textContent='Original virtual workroom · '+state+' · walk through when open';}}
+    if(javanDoor&&current?.id===javanId){const state=javanDoor.gate.state;const label=state==='opening'?'Opening Javan showroom…':'Enter Javan Imports';if(entry.textContent!==label)entry.textContent=label;hint.textContent='Independent virtual showroom · '+state+' · separate scene';}
+    if(openhausDoor&&current?.id===openhausId){const state=openhausDoor.gate.state;const label=state==='open'?'Enter openHAUS radio demo':state==='opening'?'Opening openHAUS door…':'Open openHAUS door';if(entry.textContent!==label)entry.textContent=label;hint.textContent='Proposed radio workspace · '+state+' · independent virtual interior';}
+    if(nnbDoor&&current?.id===NNB_VENUE){const state=nnbDoor.gate.state;const label=state==='opening'?'Opening NNB doors…':'Enter No Name Besuto';if(entry.textContent!==label)entry.textContent=label;hint.textContent='No Name Besuto · '+state+' · separate gym scene';}
+    if(nlcDoorsAnimated&&current?.id===nlcId){const built=nlcDoorsAnimated.get(currentDoor?.id);if(built){const state=built.gate.state,label=currentDoor.id==='cafe'?'café':'studio';
+      const text=state==='open'?'Enter NorthLeftChef '+label:state==='opening'?'Opening '+label+' door…':'Open NorthLeftChef '+label+' door';if(entry.textContent!==text)entry.textContent=text;
+      hint.textContent='NorthLeftChef '+label+' · '+state+' · separate venue scene';}}
     besuto?.follow(camera,yaw,pitch+(assist?.pitchOffset??0),camera.position.x-oldX,camera.position.z-oldZ,dt,clear);
     walkingRenderCamera=besuto?.camera??camera;
     if(isTravelReview(location))window.hq1TravelReview={x:camera.position.x,z:camera.position.z,outfit:travelState.headwear,besuto:!!besuto,venue:current?.id};
