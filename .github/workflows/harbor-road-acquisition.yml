@@ -1,0 +1,23 @@
+name: HQ2 harbor road acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/hq2-living-cities-001-20261210]
+    paths: ['scripts/import-harbor-roads.mjs', '.github/workflows/harbor-road-acquisition.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/import-harbor-roads.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harbor-road-source-review
+          path: harbor-road-review/source.json
+          if-no-files-found: error
