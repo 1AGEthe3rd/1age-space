@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {isMlk,project,distanceToPaths,sourceCollection} from '../hq1/portland/mlk-corridor-data.mjs';
-import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting,ambientRoutes,localActivityRoutes,ambientPose} from '../hq1/portland/mlk-corridor-runtime.mjs';
+import {pointInPolygon,corridorRuntime,corridorMapLayer,walkEyeHeight,sidewalkPreview,crossingPreviewSegments,junctionWayfinding,simulatedSignalPhase,signalPreviewSites,rampInventoryPreviews,streetlightPreviewSites,nearbyLightSites,corridorLighting,ambientRoutes,localActivityRoutes,ambientPose,ambientSignalAssociations,advanceAmbientActors} from '../hq1/portland/mlk-corridor-runtime.mjs';
 const ring=(a,b,c,d)=>[[a,b],[c,b],[c,d],[a,d],[a,b]];
 const bundle={type:'HQ1MLKGeographicCorridor',version:1,projection:'EPSG:32610',bounds:{minX:-50,maxX:50,minZ:-100,maxZ:100},roads:[{id:1,ground:true,mlk:true,paths:[[[0,-100],[0,100]]]},{id:2,ground:false,mlk:true,paths:[[[0,0],[30,0]]]}],buildings:[{id:3,polygons:[[ring(10,-10,20,10)]]}],sidewalks:[{id:4,polygons:[[ring(6,-100,9,100)]]}],markers:[{id:'javan-imports',point:[15,0],label:'Javan Imports'}]};
 test('source name, projection and measured metric distance',()=>{assert.equal(isMlk({PREFIX:'NE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),true);assert.equal(isMlk({PREFIX:'SE',STREETNAME:'MARTIN LUTHER KING JR',FTYPE:'BLVD'}),false);assert.deepEqual(project([-122.66,45.55]),[0,0]);assert.equal(distanceToPaths([3,5],[[[0,0],[0,10]]]),3);});
@@ -105,4 +105,29 @@ test('ambient motion stays in segment, pedestrians turn and vehicles hide during
  const routes=Array.from({length:9},(_,i)=>({...p,id:String(i),a:[i*10,0],b:[i*10,10]}));
  assert.equal(localActivityRoutes(routes,{x:0,z:0},{limit:4,radius:100}).length,4);
  assert.deepEqual(localActivityRoutes(routes,{x:0,z:0},{radius:6}).map(r=>r.id),['0']);
+});
+
+test('ambient signal association uses nearby intersection inventory rather than all signals',()=>{
+ const r={id:'v',kind:'vehicle',a:[0,0],b:[0,20],length:20};
+ const sites=[{id:1,type:'pedestrian',sourcePoint:[0,10]},{id:2,type:'intersection',sourcePoint:[3,10]},{id:3,type:'intersection',sourcePoint:[80,80]}];
+ assert.equal(ambientSignalAssociations([r],sites)[0].signalId,2);
+ assert.equal(ambientSignalAssociations([r],[sites[2]])[0].signalId,undefined);
+});
+test('simulated signal holds preserve local clocks and resume without a jump',()=>{
+ const route={id:'v',kind:'vehicle',a:[0,0],b:[0,20],length:20,signalId:2},key='v0';
+ const initial={routeId:route.id,time:1,pose:ambientPose(route,1)};
+ const [held]=advanceAmbientActors([{key,route,state:initial}],.1,{vehicle:'red'});
+ assert.equal(held.reason,'simulated signal');assert.equal(held.state.time,1);assert.deepEqual(held.pose,initial.pose);
+ const [go]=advanceAmbientActors([{key,route,state:held.state}],.1,{vehicle:'green'});
+ assert.ok(go.pose.z>held.pose.z&&go.pose.z-held.pose.z<.41);assert.equal(go.state.time,1.1);
+ const [hidden]=advanceAmbientActors([{key,route,state:{routeId:route.id,time:.2,pose:ambientPose(route,.2)}}],.1,{vehicle:'amber'});
+ assert.equal(hidden.pose.visible,false);assert.equal(hidden.state.time,.2);
+});
+test('ambient actors yield to player and do not materialize into occupied space',()=>{
+ const route={id:'p',kind:'pedestrian',a:[0,0],b:[0,20],length:20};
+ const [first,second]=advanceAmbientActors([{key:'p0',route},{key:'p1',route}],.05,{vehicle:'green'});
+ assert.equal(first.pose.visible,true);assert.equal(second.pose.visible,false);
+ assert.equal(second.reason,'spacing');
+ const [near]=advanceAmbientActors([{key:'p0',route}],.05,{vehicle:'green'},{x:0,z:0});
+ assert.equal(near.pose.visible,false);assert.equal(near.state.time,0);
 });
