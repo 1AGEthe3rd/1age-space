@@ -1,0 +1,13 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {buildRoadNetwork} from '../world/gameplay/connected-road-network.mjs';
+import {anchorPoint} from '../hq2/geographic-anchors.mjs';
+const source=JSON.parse(await readFile('harbor-road-review/source.json','utf8'));
+const graph=buildRoadNetwork(source.ways);
+const nodes=new Map(source.ways.flatMap(w=>w.nodes.map(n=>[n.id,n])));
+const nearest=(point)=>[...nodes.values()].map(n=>({id:n.id,distance:Math.hypot(n.x-point[0],n.z-point[1])})).sort((a,b)=>a.distance-b.distance).slice(0,5);
+const anchors=['old-town-alexandria','woodrow-wilson-bridge','mgm-national-harbor','national-harbor','harbor-tanger'];
+const candidates=Object.fromEntries(anchors.map(id=>[id,nearest(anchorPoint(id))]));
+const pairs=[['old-town-alexandria','mgm-national-harbor'],['mgm-national-harbor','old-town-alexandria'],['mgm-national-harbor','national-harbor'],['national-harbor','mgm-national-harbor'],['mgm-national-harbor','harbor-tanger']];
+const routes=pairs.map(([from,to])=>{const a=candidates[from][0],b=candidates[to][0];const route=graph.route(a.id,b.id);return {from,to,anchorOffsets:[a.distance,b.distance],connected:!!route,length:route?.length??null,bridgeEdges:route?.edges.filter(e=>e.bridge).length??0,ways:route?[...new Set(route.edges.map(e=>e.way))]:[]};});
+await writeFile('harbor-road-review/connectivity.json',JSON.stringify({sourceTimestamp:source.sourceTimestamp,edgeCount:graph.edges.size,candidates,routes,limitations:['Nearest source node is not a verified entrance','Turn restrictions and elevation not validated','No playable routes authorized']},null,2));
+console.log(JSON.stringify(routes,null,2));
