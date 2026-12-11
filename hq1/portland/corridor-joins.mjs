@@ -32,3 +32,17 @@ export function corridorJoins(roads,{tolerance=.50}={}){
 export function joinRing(join,steps=20){
  const [x,z]=join.point;return Array.from({length:steps+1},(_,i)=>{const angle=(i%steps)*2*Math.PI/steps;return [x+Math.cos(angle)*join.radius,z+Math.sin(angle)*join.radius];});
 }
+
+// Fill only the inside-record bend footprint implied by existing preview widths.
+// No endpoint extensions or joins between independent source records.
+export function roadBends(road,width){
+ if(road.ground!==true||!Number.isFinite(width)||width<=0)return [];
+ const result=[];
+ for(const path of road.paths??[])for(let i=1;i<path.length-1;i++){
+  const a=path[i-1],b=path[i],c=path[i+1],u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]];
+  const l=Math.hypot(...u),m=Math.hypot(...v);if(l<.05||m<.05)continue;
+  const cos=(u[0]*v[0]+u[1]*v[1])/(l*m);if(cos>.9999)continue;
+  result.push({point:b,radius:width/2});
+ }
+ return result;
+}
