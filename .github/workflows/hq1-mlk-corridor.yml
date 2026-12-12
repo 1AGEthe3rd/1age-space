@@ -29,6 +29,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Obtain venue address evidence
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/venue-audit"
+          node --input-type=module <<'JS'
+          import {auditVenueAddresses} from './hq1/portland/venue-address-audit.mjs';
+          import {writeFileSync} from 'node:fs';
+          const audit=await auditVenueAddresses();
+          writeFileSync(process.env.RUNNER_TEMP+'/venue-audit/addresses.json',JSON.stringify(audit,null,2));
+          console.log(JSON.stringify(audit,null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq1-venue-address-evidence
+          path: ${{ runner.temp }}/venue-audit/
+          if-no-files-found: warn
       - run: node --test tests/hq1-corridor-joins.test.mjs tests/hq1-corridor-connection.test.mjs tests/hq1-mlk-corridor.test.mjs tests/hq1-mlk-commercial.test.mjs tests/hq1-mlk-residential-detail.test.mjs && node --check hq1/portland/mlk-corridor-view.mjs && node --check hq1/portland/mlk-cart-pod-view.mjs
       - name: Obtain exact-count municipal source snapshot
         run: node scripts/export-hq1-mlk-corridor.mjs hq1/portland/data/mlk-corridor.json
