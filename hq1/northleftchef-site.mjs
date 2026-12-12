@@ -97,7 +97,7 @@ export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, ma
       const left=edges[index], right=edges[index+1], width=right-left;
       const xx=x+(left+right)/2;
       if(index===1&&doorInteractions){
-        const built=buildVenueDoorLeaf(THREE,{box:worldBox,scene,x:door.x,z:z-f,width,height:2.76,glass:glazing,frame,band:red});
+        const built=buildVenueDoorLeaf(THREE,{box:worldBox,scene,x:door.x,z:z-f,width,orientation:Math.PI,height:2.76,glass:glazing,frame,band:red});
         doorInteractions.set(door.id,built);
         // Opaque shadow backing belongs to the separate-scene threshold, not a fake interior.
         box(door.x,1.59,z+f-.9,width,2.76,.09,'#252723');
