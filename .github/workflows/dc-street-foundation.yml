@@ -16,6 +16,10 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/import-dc-city-streets.mjs
+      - continue-on-error: true
+        run: |
+          node scripts/import-dc-topology.mjs
+          cp dc-topology-review/inventory.json dc-street-review/intersections.json
       - run: cp hq2/city-street-review/index.html dc-street-review/index.html
       - run: node --test tests/road-surface.test.mjs
       - run: cp hq2/city-street-review/surface.html world/geography/road-surface.mjs dc-street-review/
