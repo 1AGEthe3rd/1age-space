@@ -22,7 +22,7 @@ jobs:
           cp dc-topology-review/inventory.json dc-street-review/intersections.json
           node scripts/audit-dc-intersections.mjs
       - run: cp hq2/city-street-review/index.html dc-street-review/index.html
-      - run: node --test tests/road-surface.test.mjs tests/intersection-grade.test.mjs tests/intersection-membership.test.mjs
+      - run: node --test tests/road-surface.test.mjs tests/intersection-grade.test.mjs tests/intersection-membership.test.mjs tests/subblock-endpoints.test.mjs
       - run: cp hq2/city-street-review/surface.html world/geography/road-surface.mjs dc-street-review/
       - run: |
           npm install --no-save --package-lock=false playwright
