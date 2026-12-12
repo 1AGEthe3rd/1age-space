@@ -19,6 +19,11 @@ jobs:
       - run: cp hq2/city-street-review/index.html dc-street-review/index.html
       - run: node --test tests/road-surface.test.mjs
       - run: cp hq2/city-street-review/surface.html world/geography/road-surface.mjs dc-street-review/
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory dc-street-review &
+          node scripts/dc-review-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: dc-street-inventory
