@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [build/hq2-living-cities-001-20261210]
-    paths: ['hq2/city-street-foundation.mjs','world/geography/street-inventory.mjs','scripts/import-dc-city-streets.mjs','.github/workflows/dc-street-foundation.yml']
+    paths: ['hq2/city-street-review/index.html','hq2/city-street-foundation.mjs','world/geography/street-inventory.mjs','scripts/import-dc-city-streets.mjs','.github/workflows/dc-street-foundation.yml']
 permissions:
   contents: read
 jobs:
