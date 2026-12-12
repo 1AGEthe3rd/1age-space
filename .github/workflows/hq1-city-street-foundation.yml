@@ -12,6 +12,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Audit venue addresses independently of city import
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'JS'
+          import {auditVenueAddresses} from './hq1/portland/venue-address-audit.mjs';
+          import {writeFileSync} from 'node:fs';
+          const audit=await auditVenueAddresses();
+          writeFileSync('artifacts/venue-address-audit.json',JSON.stringify(audit,null,2));
+          console.log(JSON.stringify(audit,null,2));
+          JS
       - run: |
           mkdir -p artifacts hq1/portland/data
           node --input-type=module <<'JS'
