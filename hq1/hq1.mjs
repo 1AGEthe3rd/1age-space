@@ -216,19 +216,24 @@ function renderDistrict() {
   const nlcEligible=search.get('return')==='hq1-northleftchef'||['1','off'].includes(search.get('nlc'));
   let nlcEnabled=nlcEligible&&search.get('nlc')!=='off'&&!interior;
   let nlcCapture=false;
-  let nlcGrade=search.get('nlcGrade')==='dream'?'dream':'acid';
+  let nlcGrade='acid';
+  let nlcIntensity=65;
   let nlcArtwork=search.get('nlcArt')!=='off';
   const nlcRoot=document.body;
   const nlcStyle=document.createElement('style');
   nlcStyle.textContent=`
-    body.nlc-acid #district > canvas{filter:contrast(1.16) saturate(1.55) brightness(.93)}
+    body.nlc-acid #district > canvas{filter:contrast(var(--nlc-contrast,1.16)) saturate(var(--nlc-saturation,1.55)) brightness(var(--nlc-brightness,.93))}
     body.nlc-acid.nlc-dream #district > canvas{filter:contrast(1.24) saturate(1.82) brightness(.89)}
     body.nlc-acid #district::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 46%,transparent 42%,#20063238 78%,#10031b94 100%);z-index:1}
     body.nlc-acid.nlc-art #district::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.16;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.65' filter='url(%23n)'/%3E%3C/svg%3E");background-size:96px 96px;mix-blend-mode:soft-light}
     body.nlc-acid.nlc-art #district::after{background:radial-gradient(ellipse at 50% 44%,transparent 38%,#45127d38 78%,#130322a0 100%),repeating-linear-gradient(0deg,transparent 0 3px,#0a03230d 3px 4px)}
     #nlc-film-tools{position:fixed;z-index:90;right:max(10px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 146px);display:flex;gap:5px;flex-wrap:wrap;max-width:min(94vw,330px);justify-content:flex-end}
     #nlc-film-tools button{min-height:39px;padding:6px 11px;border:1px solid #8b3cff;border-radius:19px;background:#100719ee;color:#ffb1df;font:600 12px system-ui;touch-action:manipulation}
-    #nlc-film-tools:not(.expanded) button:not(#nlc-film-menu):not(#nlc-film-avatar){display:none}
+    #nlc-film-tools:not(.expanded){visibility:hidden;pointer-events:none}
+    #nlc-film-mode,#nlc-film-grade,#nlc-film-art{display:none!important}
+    #nlc-film-tools label{color:#ffb1df;background:#100719;padding:10px;border-radius:12px;display:grid;gap:6px;width:100%}
+    #nlc-film-tools input{accent-color:#ff9200;width:100%}
+    body.nlc-acid header,body.nlc-acid footer,body.nlc-acid #guidance,body.nlc-acid #hq1-map,body.nlc-acid #hq1-map-panel{visibility:hidden!important}
     body.nlc-filming #nlc-film-tools #nlc-film-capture{display:block!important}
     body.nlc-acid:not(.nlc-hud-open) header,body.nlc-acid:not(.nlc-hud-open) footer,body.nlc-acid:not(.nlc-hud-open) #guidance{visibility:hidden}
     body.nlc-acid #oneage-controller .oneage-stick{width:clamp(76px,22vw,105px);height:clamp(76px,22vw,105px)}
@@ -631,6 +636,7 @@ function renderDistrict() {
     }
   }
   function syncNlcMode(){
+    nlcRoot.style.setProperty('--nlc-contrast',String(1+nlcIntensity*.00246));nlcRoot.style.setProperty('--nlc-saturation',String(1+nlcIntensity*.00846));nlcRoot.style.setProperty('--nlc-brightness',String(1-nlcIntensity*.00108));
     nlcRoot.classList.toggle('nlc-acid',nlcEnabled);
     nlcRoot.classList.toggle('nlc-dream',nlcEnabled&&nlcGrade==='dream');
     nlcRoot.classList.toggle('nlc-art',nlcEnabled&&nlcArtwork);
@@ -670,6 +676,7 @@ function renderDistrict() {
     nlcModeButton=makeButton('nlc-film-mode',()=>{nlcEnabled=!nlcEnabled;if(!nlcEnabled)nlcCapture=false;syncNlcMode();resize();});
     nlcGradeButton=makeButton('nlc-film-grade',()=>{nlcGrade=nlcGrade==='acid'?'dream':'acid';syncNlcMode();});
     nlcArtButton=makeButton('nlc-film-art',()=>{nlcArtwork=!nlcArtwork;syncNlcMode();});
+    const dial=document.createElement('label');dial.textContent='Acid Lofi intensity';const range=document.createElement('input');range.type='range';range.min='0';range.max='100';range.value=String(nlcIntensity);range.addEventListener('input',()=>{nlcIntensity=Number(range.value);syncNlcMode();});dial.append(range);tools.append(dial);
     mountNlcMusic();
     nlcMusicButton=makeButton('nlc-film-music',()=>nlcMusicDialog.showModal());nlcMusicControls();
     mountNlcCamera();
@@ -680,6 +687,8 @@ function renderDistrict() {
     nlcCaptureButton=makeButton('nlc-film-capture',()=>setNlcCapture(!nlcCapture));
     nlcCaptureButton.title='Film: hide HUD. Tap upper-right corner or press H to restore.';
     document.body.append(tools);
+    let tap=null;const surface=renderer.domElement;surface.addEventListener('pointerdown',e=>{tap={id:e.pointerId,x:e.clientX,y:e.clientY};});surface.addEventListener('pointercancel',()=>{tap=null;});surface.addEventListener('pointerup',e=>{if(!tap||tap.id!==e.pointerId)return;const start=tap;tap=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>10||!nlcEnabled||nlcCapture)return;const rect=surface.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;if(x>.30&&x<.70&&y>.30&&y<.85)menu.click();});
+    addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.target.closest?.('input,textarea,select'))menu.click();});
     addEventListener('keydown',event=>{
       if(event.repeat||event.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
       if(event.code==='KeyH'&&nlcEnabled){event.preventDefault();setNlcCapture(!nlcCapture);}
