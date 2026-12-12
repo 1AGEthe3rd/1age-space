@@ -6,7 +6,15 @@ import {buildFacade} from '../streetscape.mjs';
 import {neighborhood} from '../venues.mjs';
 const status=document.querySelector('#status');
 try{
-const r=await fetch('./data/portland-streets.json');if(!r.ok)throw Error('City inventory missing');const data=await r.json();if(data.count!==data.roads.length)throw Error('Incomplete inventory');
+const r=await fetch('./data/portland-streets.json');
+let data;
+if(r.ok){data=await r.json();}
+else {
+ const {acquireCityStreets}=await import('./city-street-foundation.mjs');
+ const bounds={geometry:'-122.669,45.534,-122.653,45.567',geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects'};
+ data=await acquireCityStreets((url)=>{const scoped=new URL(url);for(const [key,value] of Object.entries(bounds))scoped.searchParams.set(key,value);return fetch(scoped);});
+}
+if(!Array.isArray(data.roads)||!data.roads.length||data.count!==data.roads.length)throw Error('Incomplete inventory');
 const tiles=streetTiles(data.roads),scene=new T.Scene();scene.background=new T.Color(0x9cb2c4);scene.fog=new T.Fog(0x9cb2c4,200,750);
 const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,900),renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(renderer.domElement);
 const material=new T.MeshBasicMaterial({color:0x444950,side:T.DoubleSide}),ground=new T.Mesh(new T.PlaneGeometry(1800,1800),new T.MeshBasicMaterial({color:0x788775}));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;scene.add(ground);
