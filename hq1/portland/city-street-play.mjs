@@ -10,6 +10,12 @@ const material=new T.MeshBasicMaterial({color:0x444950,side:T.DoubleSide}),groun
 const active=new Map(),keys=new Set();let x=0,z=0,yaw=0,drive=false;
 const seed=data.roads.find(r=>r.name?.includes('MARTIN LUTHER KING')&&r.paths[0]?.length>1);if(seed)[x,z]=seed.paths[0][0];
 function stream(){const tx=Math.floor(x/256),tz=Math.floor(z/256),wanted=new Set();for(let a=tx-2;a<=tx+2;a++)for(let b=tz-2;b<=tz+2;b++){const k=a+','+b;wanted.add(k);if(active.has(k)||!tiles.has(k))continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(streetSurface(tiles.get(k)).positions,3));const m=new T.Mesh(g,material);scene.add(m);active.set(k,m);}for(const [k,m] of active)if(!wanted.has(k)){scene.remove(m);m.geometry.dispose();active.delete(k);}ground.position.x=x;ground.position.z=z;}
+const anchors=await fetch('./verified-venue-addresses.json').then(r=>{if(!r.ok)throw Error('Venue anchors unavailable');return r.json();});
+const picker=document.createElement('select');picker.setAttribute('aria-label','Geographic review location');
+for(const [id,label] of [['','Street start'],['nlc','NLC address review'],['nnb','NNB address review']]){const option=document.createElement('option');option.value=id;option.textContent=label;picker.append(option);}
+document.querySelector('header').append(picker);
+picker.onchange=()=>{const a=anchors.venues.find(v=>v.id===picker.value);if(!a)return;[x,z]=a.point;drive=false;yaw=0;keys.clear();document.querySelector('#mode').textContent='Walking';stream();};
+const requested=new URLSearchParams(location.search).get('venue');if(anchors.venues.some(v=>v.id===requested)){picker.value=requested;picker.onchange();}
 function distance(px,pz,s){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=Math.max(0,Math.min(1,((px-s.a[0])*dx+(pz-s.a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(px-s.a[0]-t*dx,pz-s.a[1]-t*dz);}
 function nearest(px,pz){let best=null,d=Infinity;const tx=Math.floor(px/256),tz=Math.floor(pz/256);for(let a=tx-1;a<=tx+1;a++)for(let b=tz-1;b<=tz+1;b++)for(const s of tiles.get(a+','+b)??[]){const n=distance(px,pz,s);if(n<d){d=n;best=s;}}return {best,d};}
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.querySelector('#mode').onclick=()=>{drive=!drive;document.querySelector('#mode').textContent=drive?'Driving':'Walking';};
