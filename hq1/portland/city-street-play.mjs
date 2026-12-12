@@ -11,6 +11,15 @@ const active=new Map(),keys=new Set();let x=0,z=0,yaw=0,drive=false;
 const seed=data.roads.find(r=>r.name?.includes('MARTIN LUTHER KING')&&r.paths[0]?.length>1);if(seed)[x,z]=seed.paths[0][0];
 function stream(){const tx=Math.floor(x/256),tz=Math.floor(z/256),wanted=new Set();for(let a=tx-2;a<=tx+2;a++)for(let b=tz-2;b<=tz+2;b++){const k=a+','+b;wanted.add(k);if(active.has(k)||!tiles.has(k))continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(streetSurface(tiles.get(k)).positions,3));const m=new T.Mesh(g,material);scene.add(m);active.set(k,m);}for(const [k,m] of active)if(!wanted.has(k)){scene.remove(m);m.geometry.dispose();active.delete(k);}ground.position.x=x;ground.position.z=z;}
 const anchors=await fetch('./verified-venue-addresses.json').then(r=>{if(!r.ok)throw Error('Venue anchors unavailable');return r.json();});
+const footprintData=await fetch('./verified-venue-footprints.json').then(r=>{if(!r.ok)throw Error('Venue footprints unavailable');return r.json();});
+for(const venue of footprintData.venues)for(const footprint of venue.footprints)for(const polygon of footprint.polygons){
+ const points=polygon[0].slice(0,-1).map(([x,z])=>new T.Vector2(x,-z));
+ const shape=new T.Shape(points);
+ for(const ring of polygon.slice(1))shape.holes.push(new T.Path(ring.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+ const geometry=new T.ShapeGeometry(shape);
+ const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xcea15c,side:T.DoubleSide}));
+ mesh.rotation.x=-Math.PI/2;mesh.position.y=.03;scene.add(mesh);
+}
 const picker=document.createElement('select');picker.setAttribute('aria-label','Geographic review location');
 for(const [id,label] of [['','Street start'],['nlc','NLC address review'],['nnb','NNB address review']]){const option=document.createElement('option');option.value=id;option.textContent=label;picker.append(option);}
 document.querySelector('header').append(picker);
