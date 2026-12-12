@@ -1,0 +1,2 @@
+# Isolated HQ2 preview
+Use repository root as Docker build context and hq2/city-street-review/Dockerfile as Dockerfile path. Deploy only a separate preview service from build/hq2-living-cities-001-20261210, preferably within 1AGE World Rough Draft, after founder approval of hosting. Do not alter live services or domains. Build fails if source acquisition fails. /surface.html is the interactive 3D horizontal review; / is the map. This is not the production HQ2 gameplay environment. Docker build and deployment still require verification. Railway usage may incur charges.
