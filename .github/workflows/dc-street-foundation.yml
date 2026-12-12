@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [build/hq2-living-cities-001-20261210]
-    paths: ['scripts/dc-review-smoke.mjs','scripts/audit-dc-intersections.mjs','world/geography/endpoint-alignment.mjs','tests/endpoint-alignment.test.mjs tests/aligned-road-graph.test.mjs tests/route-preview.test.mjs','world/geography/subblock-endpoints.mjs','tests/subblock-endpoints.test.mjs','scripts/audit-dc-intersections.mjs','world/geography/intersection-membership.mjs','scripts/import-dc-topology.mjs','world/geography/intersection-grade.mjs','hq2/city-street-review/surface.html','world/geography/road-surface.mjs','hq2/city-street-review/index.html','hq2/city-street-foundation.mjs','world/geography/street-inventory.mjs','scripts/import-dc-city-streets.mjs','.github/workflows/dc-street-foundation.yml']
+    paths: ['world/geography/**','world/gameplay/geographic-frame.mjs','tests/**','scripts/*dc*','hq2/city-street-review/**','hq2/city-street-foundation.mjs','hq2/street-topology-source.mjs','.github/workflows/dc-street-foundation.yml']
 permissions:
   contents: read
 jobs:
@@ -16,13 +16,12 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/import-dc-city-streets.mjs
-      - continue-on-error: true
-        run: |
+      - run: |
           node scripts/import-dc-topology.mjs
           cp dc-topology-review/inventory.json dc-street-review/intersections.json
           node scripts/audit-dc-intersections.mjs
       - run: cp hq2/city-street-review/index.html dc-street-review/index.html
-      - run: node --test tests/road-surface.test.mjs tests/intersection-grade.test.mjs tests/intersection-membership.test.mjs tests/subblock-endpoints.test.mjs tests/road-components.test.mjs tests/endpoint-alignment.test.mjs
+      - run: node --test tests/road-surface.test.mjs tests/intersection-grade.test.mjs tests/intersection-membership.test.mjs tests/subblock-endpoints.test.mjs tests/road-components.test.mjs tests/endpoint-alignment.test.mjs tests/aligned-road-graph.test.mjs tests/route-preview.test.mjs
       - run: cp hq2/city-street-review/surface.html world/geography/road-surface.mjs dc-street-review/
       - run: |
           npm install --no-save --package-lock=false playwright
