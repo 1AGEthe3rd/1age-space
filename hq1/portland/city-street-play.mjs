@@ -1,6 +1,7 @@
 import * as T from '../../space/shared/three.module.js';
 import {streetTiles} from '../../world/geography/street-network.mjs';
 import {streetSurface} from '../../world/geography/street-surface.mjs';
+import {buildNorthLeftChefSite,nlcSite} from '../northleftchef-site.mjs';
 const status=document.querySelector('#status');
 try{
 const r=await fetch('./data/portland-streets.json');if(!r.ok)throw Error('City inventory missing');const data=await r.json();if(data.count!==data.roads.length)throw Error('Incomplete inventory');
@@ -20,8 +21,17 @@ for(const venue of footprintData.venues)for(const footprint of venue.footprints)
  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xcea15c,side:T.DoubleSide}));
  mesh.rotation.x=-Math.PI/2;mesh.position.y=.03;scene.add(mesh);
 }
+const nlc=footprintData.venues.find(v=>v.id==='nlc');
+const ring=nlc.footprints[0].polygons[0][0],xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
+const facade=new T.Group();
+const mat=color=>color?.isMaterial?color:new T.MeshBasicMaterial({color});
+const box=(x,y,z,w,h,d,color)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),mat(color));mesh.position.set(x,y,z);facade.add(mesh);return mesh;};
+const sign=(label,parent,x,y,z,w,opts={})=>{const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle=opts.background||'#30302b';ctx.fillRect(0,0,1024,128);ctx.fillStyle=opts.color||'#ffffff';ctx.font='bold 64px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,512,64,980);const mesh=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),side:T.DoubleSide}));mesh.position.set(x,y,z);facade.add(mesh);return mesh;};
+buildNorthLeftChefSite({box,sign,scene:facade,material:(_type,color)=>mat(color)},{buildingOnly:true});
+const sx=(Math.max(...xs)-Math.min(...xs))/nlcSite.width,sz=(Math.max(...zs)-Math.min(...zs))/nlcSite.depth;
+facade.scale.set(sx,1,sz);facade.position.set((Math.min(...xs)+Math.max(...xs))/2-nlcSite.position.x*sx,0,(Math.min(...zs)+Math.max(...zs))/2-nlcSite.position.z*sz);scene.add(facade);
 // Review shells use verified plan geometry; height is illustrative, not surveyed.
-for(const venue of footprintData.venues)for(const footprint of venue.footprints)for(const polygon of footprint.polygons){
+for(const venue of footprintData.venues.filter(v=>v.id!=='nlc'))for(const footprint of venue.footprints)for(const polygon of footprint.polygons){
  const shape=new T.Shape(polygon[0].slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
  for(const ring of polygon.slice(1))shape.holes.push(new T.Path(ring.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
  const shell=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:3.5,bevelEnabled:false}),new T.MeshBasicMaterial({color:0x938779,side:T.DoubleSide}));
