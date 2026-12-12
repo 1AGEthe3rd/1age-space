@@ -1,3 +1,4 @@
+import {geographicArrival,geographicVenues} from './venue-geography.mjs';
 import {trainingRoleForPlace} from './employment-preview.mjs';
 import {mountTraining} from './employment-ui.mjs';
 import {nearbyWork,driveStep} from './living-economy.mjs';
@@ -202,7 +203,16 @@ function updateWork(){const job=nearbyWork(destinations,workListings,position,{d
  const training=mountTraining({nearVenue:()=>{if(vehicle||params.get('trainingPreview')==='0')return null;return trainingRoleForPlace(nearbyPlace());},onOpen:reset,onClose:reset});
  select.disabled=false;select.onchange=()=>go(destinations.find(m=>m.id===select.value));
  const requested=destinations.find(m=>m.id===params.get('place'));if(params.get('from')==='nnb-neighborhood'&&!destinations.some(m=>m.id===corridorReference.id))throw Error('NNB reference sidewalk unavailable; return to existing neighborhood');
- go(requested??destinations.find(m=>m.id==='javan-imports')??destinations[0]);if(params.get('from')==='nnb-neighborhood')status.textContent+=' · transferred from NNB; not continuous geography';
+ const returnId=params.get('return');
+ if(Object.hasOwn(geographicVenues,returnId)){
+ const pose=geographicArrival(data,returnId,params.get('door'),world);
+ if(!pose){
+ const legacy=new URL('../',location.href);legacy.searchParams.set('return',returnId);if(params.get('door'))legacy.searchParams.set('door',params.get('door'));
+ location.replace(legacy.href);throw Error('Geographic entrance not verified; returning to existing HQ1');
+ }
+ const marker=destinations.find(m=>m.id===geographicVenues[returnId].anchor);
+ go({...marker,id:geographicVenues[returnId].anchor,label:marker?.label??returnId,status:'Reviewed geographic arrival',spawn:{x:pose.x,z:pose.z},yaw:pose.heading});
+ }else{go(requested??destinations.find(m=>m.id==='javan-imports')??destinations[0]);}if(params.get('from')==='nnb-neighborhood')status.textContent+=' · transferred from NNB; not continuous geography';
  subscribeInput(v=>input=v);
  const canvas=renderer.domElement;canvas.tabIndex=0;
  addEventListener('keydown',e=>{if(report.open||e.target?.matches('select,input,textarea'))return;if(e.code==='KeyG'&&!e.repeat){map.setOpen(!map.open);return;}if(e.code==='Escape'&&map.open){map.setOpen(false);return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);}});
