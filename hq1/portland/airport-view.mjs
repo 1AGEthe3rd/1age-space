@@ -12,7 +12,13 @@ import {createDcaLife} from './dca-life.mjs';
 import {createVirtualFlightBoard} from '../../world/gameplay/travel-flight-board.mjs';
 import {createTravelCounter} from '../../world/gameplay/travel-counter.mjs';
 
+import {readOrbitalTransfer,orbitalReturnURL} from './orbital-transfer.mjs';
+import {createSpaceshipArrival} from './spaceship-arrival.mjs';
+
 export function enterAirport(origin){
+  const transfer=readOrbitalTransfer(location.search,origin);
+  const spaceship=createSpaceshipArrival(location.search,origin);
+  if(spaceship && transfer)spaceship.state.yaw=transfer.heading*Math.PI/180;
   const trip=createJourney(origin),scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.08,1600);
   const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
@@ -32,6 +38,12 @@ export function enterAirport(origin){
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
     const m=new T.Mesh(new T.PlaneGeometry(w,w/8),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
     m.position.set(x,y,z);parent.add(m);
+  }
+  const personalShip=new T.Group();scene.add(personalShip);personalShip.visible=!!spaceship;
+  if(spaceship){
+    box(personalShip,0,.65,0,2.5,1.15,4.2,'#21303c');
+    box(personalShip,0,1.35,-.35,1.55,.45,1.75,'#21566b');
+    for(const side of [-1,1]){box(personalShip,side*1.65,.5,.4,1.5,.25,2.7,'#344657');box(personalShip,side*.85,.65,2.12,.43,.38,.07,'#1bfd9c');}
   }
   const terminal=new T.Group();scene.add(terminal);
   if(origin==='pdx')buildPdxTerminal(T,terminal,box,sign,airports[trip.destination].code);
@@ -98,6 +110,31 @@ export function enterAirport(origin){
   const travelButton=document.createElement('button');travelButton.type='button';travelButton.textContent='Travel services';panel.append(travelButton);
   const groundLink=document.createElement('a');panel.append(groundLink);
   document.body.append(panel);
+  let climbTouch=0;
+  const altitudePointers=new Map();
+  const altitudeControls=document.createElement('div');
+  altitudeControls.hidden=true;
+  if(spaceship){
+    for(const [label,axis] of [['Ascend',1],['Descend',-1]]){
+      const button=document.createElement('button');button.type='button';button.textContent=label;button.style.touchAction='none';
+      button.addEventListener('pointerdown',event=>{
+        if(event.button!==0) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        altitudePointers.set(event.pointerId,axis);
+        climbTouch=axis;
+      });
+      for(const type of ['pointerup','pointercancel','lostpointercapture']){
+        button.addEventListener(type,event=>{
+          if(altitudePointers.get(event.pointerId)!==axis) return;
+          altitudePointers.delete(event.pointerId);
+          climbTouch=Array.from(altitudePointers.values()).at(-1) ?? 0;
+        });
+      }
+      altitudeControls.append(button);
+    }
+    panel.append(altitudeControls);
+  }
   const title=document.querySelector('h1'),back=document.querySelector('header a');
   title.textContent=airports[origin].code+' · Virtual airport';
   back.href=withWeatherPreview(airports[origin].hq,location.search);back.textContent='Return to city';
@@ -111,7 +148,16 @@ export function enterAirport(origin){
   else camera.position.set(dcaSpawn.x,dcaSpawn.y,dcaSpawn.z);
   const keys=new Set(),reader=new PadReader();let input={move:{x:0,y:0},look:{x:0,y:0}};
   let pointer=null;
-  const cinema=createTransitCinema({reset:()=>{keys.clear();reader.reset();input={move:{x:0,y:0},look:{x:0,y:0}};pointer=null;}});
+  function resetAirportInput(){
+    keys.clear();
+    reader.reset();
+    input={move:{x:0,y:0},look:{x:0,y:0}};
+    pointer=null;
+    altitudePointers.clear();
+    climbTouch=0;
+    last=0;
+  }
+  const cinema=createTransitCinema({reset:resetAirportInput});
   for(const link of [back,groundLink])link.addEventListener('click',cinema.follow);
   back.href=cinema.destination(back.getAttribute('href'));
   subscribeInput(v=>{if(!cinema.active)input=v;});
@@ -120,8 +166,27 @@ export function enterAirport(origin){
   const modalOpen=()=>Boolean(document.querySelector('dialog[open]'));
   addEventListener('pagehide',event=>{if(!event.persisted){travelCounter.dispose();flightBoard.dispose();boardGeometry.dispose();}});
   function nearGate(){return origin==='pdx'?nearPdxGate(camera.position.x,camera.position.z):nearDcaGate(camera.position.x,camera.position.z);}
+  function nearPersonalShip(){return trip.status==='terminal' && spaceship?.exited && Math.hypot(camera.position.x-spaceship.state.x,camera.position.z-spaceship.state.z)<5;}
+  function groundWalkable(x,z){
+    if(!spaceship?.exited)return origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
+    const terminalAccess=origin==='pdx'?pdxWalkable(x,z):dcaWalkable(x,z);
+    return terminalAccess || (Math.abs(x)<=23 && Math.abs(z)<=590);
+  }
   function board(){
     if(cinema.active||modalOpen())return;
+    if(spaceship?.readyForOrbit()){const url=orbitalReturnURL(origin,spaceship.state.yaw);if(url)location.assign(url);return;}
+    if(spaceship?.state.landed && !spaceship.exited && keys.has('Space')){spaceship.depart();return;}
+    if(nearPersonalShip()){spaceship.exited=false;const s=spaceship.state;camera.position.set(s.x+Math.sin(s.yaw)*8,4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');return;}
+    if(spaceship && !spaceship.state.landed){spaceship.confirmLanding();return;}
+    if(spaceship && !spaceship.exited){
+      const s=spaceship.state;
+      const exitX=s.x>0 ? s.x-3.5 : s.x+3.5;
+      spaceship.exited=true;
+      camera.position.set(exitX,1.65,s.z);
+      yaw=s.yaw;
+      pitch=0;
+      return;
+    }
     if(trip.status==='terminal'&&nearGate()){
       cinema.begin(()=>{if(trip.status!=='terminal'||!nearGate()||!trip.board())return;
         terminal.visible=false;plane.visible=true;camera.position.set(0,1.45,2);yaw=0;pitch=0;windowView=false;camera.rotation.set(pitch,yaw,0,'YXZ');});
@@ -137,7 +202,9 @@ export function enterAirport(origin){
   }
   action.onclick=board;view.onclick=switchView;
   addEventListener('keydown',e=>{if(cinema.active||modalOpen()||e.target?.closest?.('button,a,input,select'))return;keys.add(e.code);if(!e.repeat&&e.code==='KeyE')board();if(!e.repeat&&e.code==='KeyV')switchView();});
-  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();reader.reset();});
+  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',resetAirportInput);
+  addEventListener('focus',()=>{last=0;});
+  document.addEventListener('visibilitychange',resetAirportInput);
   const canvas=renderer.domElement;
   canvas.onpointerdown=e=>{if(cinema.active||e.button!==0||pointer!==null)return;pointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);};
   canvas.onpointermove=e=>{if(pointer?.id!==e.pointerId)return;yaw-=(e.clientX-pointer.x)*.004;pitch-=(e.clientY-pointer.y)*.004;pointer.x=e.clientX;pointer.y=e.clientY;};
@@ -145,13 +212,33 @@ export function enterAirport(origin){
   function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
   resize();addEventListener('resize',resize);
   renderer.setAnimationLoop(now=>{
-    const dt=Math.min(.05,Math.max(0,(now-(last||now))/1000));last=now;
+    const frameSeconds = Math.max(0, (now - (last || now)) / 1000);
+    const dt = Math.min(.05, frameSeconds);
+    last = now;
     if(cinema.tick(dt)){renderer.render(scene,camera);return;}
     let pads=[];try{pads=navigator.getGamepads?.()||[];}catch{}
     const modal=modalOpen();if(modal)keys.clear();
-    const pad=reader.sample(pads,!modal&&!document.hidden&&document.hasFocus());
+    const flightActive=!modal&&!document.hidden&&document.hasFocus();
+    const pad=reader.sample(pads,flightActive);
     if(pad.edges.includes(0)&&!document.activeElement?.matches('button,a'))board();
     if(pad.edges.includes(10)||pad.edges.includes(11))switchView();
+    altitudeControls.hidden=!spaceship || !!spaceship.exited;
+    if(spaceship && !spaceship.state.landed){
+      if(flightActive) spaceship.tick(frameSeconds,{turn:Number(keys.has('KeyA'))-Number(keys.has('KeyD'))-input.look.x,throttle:Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-input.move.y,climb:Number(keys.has('Space'))-Number(keys.has('ShiftLeft'))+climbTouch});
+      const s=spaceship.state;
+      personalShip.position.set(s.x,s.y-1,s.z);personalShip.rotation.y=s.yaw;
+      camera.position.set(s.x+Math.sin(s.yaw)*8,s.y+4,s.z+Math.cos(s.yaw)*8);camera.rotation.set(-.25,s.yaw,0,'YXZ');
+      status.textContent=spaceship.readyForOrbit()?'Orbital ascent boundary reached · confirm return':`Spaceship · ${Math.round(s.y)} m · ${Math.round(s.speed)} m/s`;
+      action.textContent=spaceship.readyForOrbit()?'Return to orbit':'Confirm landing';action.disabled=false;
+      view.hidden=true;groundLink.hidden=true;
+      renderer.render(scene,camera);return;
+    }
+    if(spaceship && !spaceship.exited){
+      if(flightActive && (keys.has('Space') || climbTouch>0 || input.move.y<-.75)){spaceship.depart();return;}
+      const s=spaceship.state;personalShip.position.set(s.x,0,s.z);personalShip.rotation.y=s.yaw;
+      status.textContent='Spaceship parked · Space / forward to take off';action.textContent='Exit spaceship';action.disabled=false;
+      renderer.render(scene,camera);return;
+    }
     trip.tick(dt);const phase=trip.sample();
     const walking=!modal&&(trip.status==='terminal'||trip.status==='boarded');
     if(walking&&!windowView){
@@ -161,11 +248,11 @@ export function enterAirport(origin){
       const c=Math.cos(yaw),s=Math.sin(yaw),inTerminal=trip.status==='terminal';
       const nx=camera.position.x+(x*c+z*s)*step,nz=camera.position.z+(z*c-x*s)*step;
       if(inTerminal&&origin==='pdx'){
-        if(pdxWalkable(nx,camera.position.z))camera.position.x=nx;
-        if(pdxWalkable(camera.position.x,nz))camera.position.z=nz;
+        if(groundWalkable(nx,camera.position.z))camera.position.x=nx;
+        if(groundWalkable(camera.position.x,nz))camera.position.z=nz;
       }else if(inTerminal){
-        if(dcaWalkable(nx,camera.position.z))camera.position.x=nx;
-        if(dcaWalkable(camera.position.x,nz))camera.position.z=nz;
+        if(groundWalkable(nx,camera.position.z))camera.position.x=nx;
+        if(groundWalkable(camera.position.x,nz))camera.position.z=nz;
       }else{
         camera.position.x=T.MathUtils.clamp(nx,-.38,.38);
         camera.position.z=T.MathUtils.clamp(nz,-9,9);
@@ -185,6 +272,7 @@ export function enterAirport(origin){
     if(status.textContent!==nextStatus)status.textContent=nextStatus;
     action.textContent=trip.status==='terminal'?'Board free demo':trip.status==='boarded'?'Depart':trip.status==='arrived'?'Leave aircraft':'In flight';
     action.disabled=flying||(trip.status==='terminal'&&!nearGate());
+    if(nearPersonalShip() && trip.status==='terminal'){action.textContent='Board spaceship';action.disabled=false;}
     view.hidden=!aboard||trip.status==='arrived';
     groundLink.hidden=aboard;groundLink.href=cinema.destination(withWeatherPreview(origin==='pdx'?'?rail=red&station=portland-international-airport':'../hq2/?destination=dca-metro',location.search));groundLink.textContent=origin==='pdx'?'MAX Red Line':'Yellow Line · Metro';
     back.hidden=aboard;travelButton.hidden=aboard;
