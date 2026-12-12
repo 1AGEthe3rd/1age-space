@@ -151,5 +151,166 @@ try{
     await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
     await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
     await shot('staircase-return');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('1AGE Traffic & Cinematic Lab');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Test animated doorway'}).click();
+    await page.getByRole('heading',{name:'1AGE Doorway Lab'}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    const doorCanvas=page.locator('#district canvas');
+    await doorCanvas.focus();await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<.7,{},{timeout:15000});}finally{await page.keyboard.up('w');}
+    assert.equal(await doorCanvas.getAttribute('data-door-state'),'closed');
+    assert.ok(Number(await doorCanvas.getAttribute('data-door-player-z'))>=0);
+    await shot('doorway-closed');
+    await page.getByRole('button',{name:'Open door',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='open');
+    await shot('doorway-open');
+    await doorCanvas.focus();await page.keyboard.down('w');
+    try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.doorPlayerZ)<-1.8,{},{timeout:15000});}finally{await page.keyboard.up('w');}
+    await shot('doorway-inside');
+    await page.getByRole('button',{name:'Close door',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.doorState==='closed');
+    await page.getByRole('button',{name:'Return to street'}).click();
+    await page.getByRole('button',{name:'Places',exact:true}).waitFor({state:'visible'});
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('2nd Chance');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Enter virtual corner store'}).click();
+    await page.getByRole('heading',{name:/2nd Chance · corner store study/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:/Browse (Crackers|Cereal|Pasta|Tea)/}).waitFor({timeout:15000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:/Browse (Crackers|Cereal|Pasta|Tea)/}).click();
+    await page.getByRole('button',{name:'Add to demo basket'}).click();
+    await page.getByText('Basket · 1 items',{exact:true}).waitFor();
+    await shot('grocery-demo-basket');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('Busboys and Poets');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:/Enter Busboys and Poets/}).click();
+    await page.getByRole('heading',{name:/Busboys and Poets · restaurant/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await shot('restaurant-study');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:'Browse demo menu',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:'Browse demo menu',exact:true}).click();
+    await page.getByRole('button',{name:'Add Sandwich',exact:true}).click();
+    await page.getByRole('button',{name:'Serve virtual order',exact:true}).click();
+    await page.getByText(/Served in this simulation: Sandwich/).waitFor();
+    await shot('restaurant-demo-order');
+    assert.equal(await page.locator('#district canvas').getAttribute('data-served-props'),'1');
+    await page.getByRole('button',{name:'Close place details',exact:true}).click();
+    await shot('restaurant-served-props');
+    await open('/hq2/?weatherPreview=clear');
+    await page.getByRole('button',{name:'Places',exact:true}).click();
+    await page.getByLabel('Find a place').fill('MGM National Harbor');
+    await page.locator('#place-list button').first().click();
+    await page.getByRole('button',{name:'Enter independent resort concept'}).click();
+    await page.getByRole('heading',{name:/Harbor Resort · Arrival/}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');
+    try{await page.getByRole('button',{name:'Enter resort',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.getByRole('button',{name:'Enter resort',exact:true}).click();
+    await page.getByRole('button',{name:/Visit 1AGE Harbor Resort/}).click();
+    await page.getByRole('heading',{name:/Harbor Resort · Concept/}).waitFor();
+    await shot('mgm-resort-concourse');
+    await page.locator('#district canvas').focus();await page.keyboard.down('w');await page.waitForTimeout(2000);await page.keyboard.up('w');
+    await shot('mgm-resort-interior');
+    // Walk the concourse toward the original free-play lounge. Use player
+    // coordinates exposed by renderer for deterministic movement at variable FPS.
+    const canvas=page.locator('#district canvas');await canvas.focus();
+    await page.keyboard.down('w');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)<=0.2,{},{timeout:20000});}finally{await page.keyboard.up('w');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Blackjack',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Blackjack',exact:true}).click();
+    await page.getByRole('button',{name:'Deal',exact:true}).click();
+    const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
+    await page.locator('.resort-card').first().waitFor();
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortSeated==='true'&&Number(d.resortBlackjackCards)>=4&&d.resortBlackjackDealing==='false';});
+    await shot('mgm-blackjack-free-play');
+    async function closeResort(){
+      const old=Number(await canvas.getAttribute('data-resort-close')||0);
+      await page.getByRole('button',{name:'Close place details',exact:true}).click();
+      await page.waitForFunction(n=>Number(document.querySelector('#district canvas')?.dataset.resortClose||0)>n,old);
+      await canvas.focus();
+    }
+    await closeResort();
+    // Return to the main aisle, then approach poker from its unobstructed south side.
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    // Walk to an independently animated free reel cabinet, then restore walking pose.
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=2,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Reel match',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Reel match',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.resortSeated==='true');
+    await page.getByRole('button',{name:'Spin reels',exact:true}).click();
+    const expectedSymbols=await page.locator('.resort-reels span').allTextContents();
+    await page.waitForFunction(expected=>{const d=document.querySelector('#district canvas')?.dataset;const states=JSON.parse(d?.resortReelStates||'[]');return states.length===4&&states.filter(v=>v.symbols.length===3).length===1&&states.some(v=>!v.moving&&JSON.stringify(v.symbols)===JSON.stringify(expected));},expectedSymbols);
+    await shot('mgm-reel-match-seated');
+    await closeResort();
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=5.8,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Roulette',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Roulette',exact:true}).click();
+    await page.getByRole('button',{name:'Spin wheel',exact:true}).click();
+    const result=await page.locator('.resort-wheel-result').textContent();
+    await page.waitForFunction(n=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortRouletteMoving==='false'&&d.resortRouletteNumber===n;},result);
+    await shot('mgm-roulette-physical-result');
+    await closeResort();
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=12.55,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    const beforeSeat=await canvas.evaluate(c=>[Number(c.dataset.resortX),Number(c.dataset.resortZ)]);
+    await page.getByRole('button',{name:'Play Texas Hold’em',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('#district canvas')?.dataset.resortSeated==='true');
+    await page.getByRole('button',{name:'Deal poker hand',exact:true}).click();
+    if(await page.locator('.holdem-seat').count()!==3)throw Error('Expected three computer opponents');
+    if(await page.locator('.holdem-seat .resort-card').count()!==6)throw Error('Expected six hidden opponent cards');
+    for(const c of await page.locator('.holdem-seat .resort-card').allTextContents())if(c!=='▧')throw Error('Opponent card exposed before showdown');
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortCards==='8'&&d.resortDealing==='false';});
+    await shot('mgm-holdem-four-seat-preflop');
+    for(const stage of ['Check · flop','Check · turn','Check · river','Showdown'])await page.getByRole('button',{name:stage,exact:true}).click();
+    await page.getByText(/Your best five:/).waitFor();
+    await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortCards==='13'&&d.resortDealing==='false';});
+    await shot('mgm-holdem-showdown');
+    await closeResort();
+    await page.waitForFunction(p=>{const d=document.querySelector('#district canvas')?.dataset;return d?.resortSeated==='false'&&Math.abs(Number(d.resortX)-p[0])<.01&&Math.abs(Number(d.resortZ)-p[1])<.01;},beforeSeat);
+    await shot('mgm-poker-table');
+    await canvas.focus();
+    await page.keyboard.down('d');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortX)>=-.3,{},{timeout:20000});}finally{await page.keyboard.up('d');}
+    await page.keyboard.down('s');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)>=16.8,{},{timeout:20000});}finally{await page.keyboard.up('s');}
+    await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Five-card Draw',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+    await page.getByRole('button',{name:'Play Five-card Draw',exact:true}).click();
+    await page.getByRole('button',{name:'Deal poker hand',exact:true}).click();
+    await page.getByRole('button',{name:/Select card 1 /}).click();
+    await page.getByRole('button',{name:'Draw selected cards',exact:true}).click();
+    await page.getByRole('button',{name:'Showdown',exact:true}).click();
+    await page.getByText(/Your best five:/).waitFor();
+    await shot('mgm-five-card-draw');
+    // Each venue opens its own scene from the actual Places directory.
+    for(const [name,id,title] of [['Live! Casino & Hotel Maryland','live-casino-arundel','Arundel Mills casino concept'],['Horseshoe Casino Baltimore','horseshoe-baltimore','Baltimore casino concept']]){
+      await open('/hq2/?weatherPreview=clear');
+      await page.getByRole('button',{name:'Places',exact:true}).click();
+      await page.getByLabel('Find a place').fill(name);
+      await page.locator('#place-list button').first().click();
+      await page.getByRole('button',{name:'Enter independent casino concept',exact:true}).click();
+      await page.getByRole('heading',{name:'1AGE · '+title,exact:true}).waitFor();
+      await page.waitForFunction(v=>document.querySelector('#district canvas')?.dataset.resortVenue===v,id);
+      await page.waitForFunction(()=>document.querySelector('#cinema-veil')?.style.opacity==='0');
+      await shot(id+'-concourse');
+      await page.locator('#district canvas').focus();
+      await page.keyboard.down('w');try{await page.waitForFunction(()=>Number(document.querySelector('#district canvas')?.dataset.resortZ)<=.2,{},{timeout:20000});}finally{await page.keyboard.up('w');}
+      await page.keyboard.down('a');try{await page.getByRole('button',{name:'Play Blackjack',exact:true}).waitFor({timeout:20000});}finally{await page.keyboard.up('a');}
+      await page.getByRole('button',{name:'Play Blackjack',exact:true}).click();
+      await page.getByRole('button',{name:'Deal',exact:true}).click();
+      const stand=page.getByRole('button',{name:'Stand',exact:true});if(await stand.isEnabled())await stand.click();
+      await page.waitForFunction(()=>{const d=document.querySelector('#district canvas')?.dataset;return Number(d?.resortBlackjackCards)>=4&&d.resortBlackjackDealing==='false';});
+      await shot(id+'-blackjack');
+      await closeResort();
+      await page.getByRole('button',{name:'Return to street',exact:true}).click();
+      await page.waitForFunction(()=>!document.querySelector('#district canvas')?.dataset.resortVenue);
+    }
   });
 }finally{await browser.close();}

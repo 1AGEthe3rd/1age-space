@@ -173,7 +173,9 @@
     "military-aberdeen-proving-ground": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
     "military-fort-detrick": "https://installations.militaryonesource.mil/view-all",
     "military-nas-patuxent-river": "https://militarycompatibility.maryland.gov/Pages/Military-Installations-in-Maryland/military-background-in-maryland.aspx",
-    "national-army-museum": "https://www.thenmusa.org/visit/"
+    "national-army-museum": "https://www.thenmusa.org/visit/",
+    "live-casino-arundel": "https://www.livech.com/maryland/casino-and-gaming",
+    "horseshoe-baltimore": "https://baltimore.org/listings/horseshoe-baltimore/"
   },
   "destinations": [
     {
@@ -1280,6 +1282,26 @@
       "cityId": "us-dc-washington",
       "claimEligible": false,
       "statusNote": "Two independent test scenes: coordinated fictional intersection with simulated production-model vehicles, and a walkable staircase with actual step elevation and first-person slope assistance. Not a real road controller."
+    },
+    {
+      "id": "live-casino-arundel",
+      "name": "Live! Casino & Hotel Maryland",
+      "address": "7002 Arundel Mills Circle, Hanover, Maryland",
+      "cityId": "us-md-anne-arundel",
+      "district": "Arundel Mills · Hanover, Maryland",
+      "kind": "casino landmark",
+      "source": "live-casino-arundel",
+      "statusNote": "Real public venue reference. Separate original 1AGE free-play casino concept with shared games; no operator affiliation, surveyed floor plan, continuous street connection or wagering."
+    },
+    {
+      "id": "horseshoe-baltimore",
+      "name": "Horseshoe Casino Baltimore",
+      "address": "1525 Russell Street, Baltimore, Maryland",
+      "cityId": "us-md-baltimore",
+      "district": "South Baltimore, Maryland",
+      "kind": "casino landmark",
+      "source": "horseshoe-baltimore",
+      "statusNote": "Real public venue reference. Separate original 1AGE free-play casino concept with shared games; no operator affiliation, surveyed floor plan, continuous street connection or wagering."
     }
   ],
   "connections": [

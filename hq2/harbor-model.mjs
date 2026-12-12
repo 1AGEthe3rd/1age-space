@@ -1,5 +1,9 @@
+import {hotelFloors,hotelRooms} from './hotel-model.mjs';
+import {casinoVenues} from './casino-venues.mjs';
 // Original schematic public environments, not surveyed coordinates or casino floorplans.
 export const harborSuites=Object.freeze({
+ ...Object.fromEntries(['hotelLift',...Object.keys(hotelFloors),...Object.keys(hotelRooms)].map(key=>[key,Object.freeze({parent:'mgm-national-harbor',title:key==='hotelLift'?'1AGE Hotel · Elevator':hotelFloors[key]?'1AGE Hotel · Floor '+hotelFloors[key].number:'1AGE Hotel · Room '+hotelRooms[key].number,address:'National Harbor, Maryland',type:'harbor-hotel'})])),
+ ...Object.fromEntries(Object.entries(casinoVenues).map(([key,v])=>[key,Object.freeze({parent:v.id,title:v.title,address:v.address,type:'harbor-casino'})])),
  waterfront:Object.freeze({parent:'national-harbor',title:'National Harbor · Waterfront',address:'Prince George’s County, Maryland',type:'harbor-waterfront'}),
  arrival:Object.freeze({parent:'mgm-national-harbor',title:'1AGE Harbor Resort · Arrival',address:'National Harbor, Maryland',type:'harbor-arrival'}),
  alexandriaStation:Object.freeze({parent:'king-street-metro',title:'King Street · Station approach',address:'Alexandria, Virginia',type:'alexandria-station'}),

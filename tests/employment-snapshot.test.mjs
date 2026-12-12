@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {loadEmploymentSnapshot} from '../world/gameplay/employment-snapshot.mjs';
+test('only verified entrances and matching employers are loaded',async()=>{const data={version:1,businesses:[{id:'a',x:1,y:0,z:2,entranceVerified:true},{id:'b',x:1,y:0,z:2}],openings:[{businessId:'a'},{businessId:'b'}]};const result=await loadEmploymentSnapshot({fetcher:async()=>({ok:true,json:async()=>data})});assert.equal(result.businesses.length,1);assert.equal(result.openings.length,1);});
+test('invalid snapshots fail closed',async()=>{await assert.rejects(loadEmploymentSnapshot({fetcher:async()=>({ok:true,json:async()=>({version:2})})}));});
+
+test('city-specific snapshot is requested without changing shared loader',async()=>{const snapshotUrl=new URL('https://example.org/hq1/employment/snapshot.json');await loadEmploymentSnapshot({snapshotUrl,fetcher:async url=>{assert.equal(url.href,snapshotUrl.href);return {ok:true,json:async()=>({version:1,businesses:[],openings:[]})};}});});

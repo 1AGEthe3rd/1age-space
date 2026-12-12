@@ -1,0 +1,2 @@
+# Build 027
+All three standard Build 026 checks passed. Direct network acquisition from the development container failed DNS resolution. Add optional local Overpass JSON input: `node scripts/import-harbor-roads.mjs response.json`, then run the existing validator. This permits source acquisition independently of the missing workflow; it does not fabricate data or activate roads. Imported source provenance must be independently checked before activation.
