@@ -20,10 +20,17 @@ for(const venue of footprintData.venues)for(const footprint of venue.footprints)
  const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({color:0xcea15c,side:T.DoubleSide}));
  mesh.rotation.x=-Math.PI/2;mesh.position.y=.03;scene.add(mesh);
 }
+// Review shells use verified plan geometry; height is illustrative, not surveyed.
+for(const venue of footprintData.venues)for(const footprint of venue.footprints)for(const polygon of footprint.polygons){
+ const shape=new T.Shape(polygon[0].slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
+ for(const ring of polygon.slice(1))shape.holes.push(new T.Path(ring.slice(0,-1).map(([x,z])=>new T.Vector2(x,-z))));
+ const shell=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:3.5,bevelEnabled:false}),new T.MeshBasicMaterial({color:0x938779,side:T.DoubleSide}));
+ shell.rotation.x=-Math.PI/2;scene.add(shell);
+}
 const picker=document.createElement('select');picker.setAttribute('aria-label','Geographic review location');
 for(const [id,label] of [['','Street start'],['nlc','NLC address review'],['nnb','NNB address review']]){const option=document.createElement('option');option.value=id;option.textContent=label;picker.append(option);}
 document.querySelector('header').append(picker);
-picker.onchange=()=>{const a=anchors.venues.find(v=>v.id===picker.value);if(!a)return;[x,z]=a.point;drive=false;yaw=0;keys.clear();document.querySelector('#mode').textContent='Walking';stream();};
+picker.onchange=()=>{const a=anchors.venues.find(v=>v.id===picker.value);if(!a)return;const v=footprintData.venues.find(v=>v.id===a.id);const points=v.footprints.flatMap(f=>f.polygons.flatMap(p=>p[0]));const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);x=a.id==='nlc'?(Math.min(...xs)+Math.max(...xs))/2:Math.max(...xs)+3;z=a.id==='nlc'?Math.min(...zs)-3:(Math.min(...zs)+Math.max(...zs))/2;drive=false;yaw=a.id==='nlc'?Math.PI:Math.PI/2;keys.clear();document.querySelector('#mode').textContent='Walking';stream();};
 const requested=new URLSearchParams(location.search).get('venue');if(anchors.venues.some(v=>v.id===requested)){picker.value=requested;picker.onchange();}
 function distance(px,pz,s){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=Math.max(0,Math.min(1,((px-s.a[0])*dx+(pz-s.a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(px-s.a[0]-t*dx,pz-s.a[1]-t*dz);}
 function nearest(px,pz){let best=null,d=Infinity;const tx=Math.floor(px/256),tz=Math.floor(pz/256);for(let a=tx-1;a<=tx+1;a++)for(let b=tz-1;b<=tz+1;b++)for(const s of tiles.get(a+','+b)??[]){const n=distance(px,pz,s);if(n<d){d=n;best=s;}}return {best,d};}
