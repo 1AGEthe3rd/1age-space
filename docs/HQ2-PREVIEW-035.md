@@ -1,0 +1,2 @@
+# HQ2 preview release gate
+Publish only as an explicitly labeled geographic preview, not a finished city. Keep existing production HQ2 unchanged. Review generated browser screenshots and confirm intersection traversal, manual movement, mobile layout and existing gameplay before production integration. Unknown road widths remain lines; terrain, collision, legal turns and statewide coverage are not complete. Schools remain queued.
