@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [build/hq2-living-cities-001-20261210]
-    paths: ['world/geography/endpoint-alignment.mjs','tests/endpoint-alignment.test.mjs','world/geography/subblock-endpoints.mjs','tests/subblock-endpoints.test.mjs','scripts/audit-dc-intersections.mjs','world/geography/intersection-membership.mjs','scripts/import-dc-topology.mjs','world/geography/intersection-grade.mjs','hq2/city-street-review/surface.html','world/geography/road-surface.mjs','hq2/city-street-review/index.html','hq2/city-street-foundation.mjs','world/geography/street-inventory.mjs','scripts/import-dc-city-streets.mjs','.github/workflows/dc-street-foundation.yml']
+    paths: ['world/geography/endpoint-alignment.mjs','tests/endpoint-alignment.test.mjs tests/aligned-road-graph.test.mjs','world/geography/subblock-endpoints.mjs','tests/subblock-endpoints.test.mjs','scripts/audit-dc-intersections.mjs','world/geography/intersection-membership.mjs','scripts/import-dc-topology.mjs','world/geography/intersection-grade.mjs','hq2/city-street-review/surface.html','world/geography/road-surface.mjs','hq2/city-street-review/index.html','hq2/city-street-foundation.mjs','world/geography/street-inventory.mjs','scripts/import-dc-city-streets.mjs','.github/workflows/dc-street-foundation.yml']
 permissions:
   contents: read
 jobs:
