@@ -9,7 +9,7 @@ const o=lonLatToUtm10N(...origin), finite=p=>Array.isArray(p)&&p.length===2&&p.e
 export const project=p=>{if(!finite(p)||p[0]<-123||p[0]>-122||p[1]<45||p[1]>46)throw Error('Invalid Portland coordinates');const v=lonLatToUtm10N(...p);return [Math.round((v.x-o.x)*100)/100||0,Math.round(-(v.y-o.y)*100)/100||0];};
 const clean=v=>String(v??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 export function isMlk(p){const n=clean(p.STREETNAME??p.FULL_NAME);return clean(p.PREFIX)==='NE'&&(n.includes('MARTINLUTHERKING')||n==='MLK')&&['BLVD','BOULEVARD',''].includes(clean(p.FTYPE));}
-const sources=Object.freeze({streetlights:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/207/query',signals:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/199/query',ramps:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/130/query',crosswalks:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/201/query',roads:PORTLAND_GIS_SOURCES.centerlines.queryUrl,surfaces:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/140/query',sidewalks:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/145/query',buildings:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48/query'});
+const sources=Object.freeze({addresses:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/1272/query',streetlights:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/207/query',signals:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/199/query',ramps:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/130/query',crosswalks:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Transportation/MapServer/201/query',roads:PORTLAND_GIS_SOURCES.centerlines.queryUrl,surfaces:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/140/query',sidewalks:'https://www.portlandmaps.com/arcgis/rest/services/Public/PBOT_Assets/MapServer/145/query',buildings:'https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/48/query'});
 export async function sourceCollection(key,envelope,fields,{where='1=1',fetchImpl=globalThis.fetch,maxCount=45000}={}){
  const url=sources[key];if(!url||!Array.isArray(envelope)||envelope.length!==4||!envelope.every(Number.isFinite))throw Error('Invalid source query');
  async function read(params){const q=new URL(url);for(const [k,v] of Object.entries({where,geometry:envelope.join(','),geometryType:'esriGeometryEnvelope',inSR:'4326',spatialRel:'esriSpatialRelIntersects',...params}))q.searchParams.set(k,v);const r=await fetchImpl(q);if(!r.ok)throw Error(key+' HTTP '+r.status);const d=await r.json();if(d.error)throw Error(key+' '+JSON.stringify(d.error));return d;}
@@ -61,5 +61,33 @@ export async function acquireCorridor(options={}){
  const signals=await sourceCollection('signals',area,'OBJECTID,SignalType',{...options,where:'SignalType IN (2510,2530)'});
  const ramps=await sourceCollection('ramps',area,'OBJECTID',options);
  const streetlights=await sourceCollection('streetlights',area,'OBJECTID',options);
- return buildCorridor({seed,roads,surfaces,sidewalks,buildings,crosswalks,signals,ramps,streetlights});
+ const data=buildCorridor({seed,roads,surfaces,sidewalks,buildings,crosswalks,signals,ramps,streetlights});
+ const known=mlkBusinesses.map(b=>({...b,number:Number(b.address.match(/^\d+/)?.[0])})).filter(b=>Number.isInteger(b.number));
+ const numbers=[...new Set([5601,2021,...known.map(b=>b.number)])];
+ const addresses=await sourceCollection('addresses',area,'OBJECTID,ADDRESS_ID,ADDRESS_NUMBER,ADDRESS_FULL,BUILDING_ID,IS_MAIN_ADDRESS,UNIT',{...options,where:"STREET_PREFIX_DIRECTION = 'NE' AND UPPER(STREET_NAME) LIKE 'MARTIN LUTHER KING%' AND ADDRESS_NUMBER IN ("+numbers.join(',')+")"});
+ data.venueAnchors=[];
+ for(const [number,id,label] of [[5601,'nlc','NorthLeftChef virtual location'],[2021,'nnb','No Name Besuto virtual location']]){
+ const candidates=addresses.features.filter(f=>f.properties.ADDRESS_NUMBER===number&&f.geometry?.type==='Point');
+ const main=candidates.filter(f=>f.properties.IS_MAIN_ADDRESS===1);const selected=main.length===1?main[0]:candidates.length===1?candidates[0]:null;
+ if(!selected)throw Error('Ambiguous or missing official address '+number);
+ const p=selected.properties,point=project(selected.geometry.coordinates);
+ const footprints=data.buildings.filter(b=>p.BUILDING_ID&&String(b.buildingId)===String(p.BUILDING_ID));
+ const anchor={id,label,address:p.ADDRESS_FULL,point,coordinates:selected.geometry.coordinates,addressId:p.ADDRESS_ID,sourceFeatureId:p.OBJECTID,buildingId:p.BUILDING_ID,footprintIds:footprints.map(b=>b.id),source:addresses.source,status:'Official address point; entrance and parking unverified'};
+ data.venueAnchors.push(anchor);
+ data.markers.push({...anchor,category:'Virtual venue address'});
+ }
+ data.businessAddressAudit=[];
+ for(const b of known){
+ const candidates=addresses.features.filter(f=>f.properties.ADDRESS_NUMBER===b.number&&f.geometry?.type==='Point');
+ const unit=b.address.match(/#([\w-]+)/)?.[1];
+ const matches=unit?candidates.filter(f=>String(f.properties.UNIT??'').toUpperCase()===unit.toUpperCase()):candidates.filter(f=>f.properties.IS_MAIN_ADDRESS===1);
+ const selected=matches.length===1?matches[0]:!unit&&candidates.length===1?candidates[0]:null;
+ if(!selected){data.businessAddressAudit.push({id:b.id,address:b.address,status:'unresolved',candidateCount:candidates.length});data.markers=data.markers.filter(m=>m.id!==b.id);continue;}
+ const p=selected.properties,point=project(selected.geometry.coordinates);
+ const anchor={id:b.id,label:b.name,address:b.address,point,coordinates:selected.geometry.coordinates,addressId:p.ADDRESS_ID,sourceFeatureId:p.OBJECTID,buildingId:p.BUILDING_ID,source:addresses.source,listingSource:b.source,category:b.category,status:'Official address matched; business occupancy and entrance unverified'};
+ data.businessAddressAudit.push(anchor);data.markers=data.markers.filter(m=>m.id!==b.id);data.markers.push(anchor);
+ }
+ data.sources.addresses={url:addresses.source,count:addresses.count};
+ data.summary.markers=data.markers.length;
+ return data;
 }

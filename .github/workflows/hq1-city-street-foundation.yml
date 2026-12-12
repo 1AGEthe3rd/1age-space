@@ -1,0 +1,81 @@
+name: HQ1 city street foundation
+on:
+  push:
+    branches: ['fix/hq1-geography-002-20261211']
+  workflow_dispatch:
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit venue addresses independently of city import
+        continue-on-error: true
+        run: |
+          mkdir -p artifacts
+          node --input-type=module <<'JS'
+          import {auditVenueAddresses} from './hq1/portland/venue-address-audit.mjs';
+          import {writeFileSync} from 'node:fs';
+          const audit=await auditVenueAddresses();
+          writeFileSync('artifacts/venue-address-audit.json',JSON.stringify(audit,null,2));
+          console.log(JSON.stringify(audit,null,2));
+          JS
+      - name: Retrieve exact venue footprints
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import {acquireVenueFootprints} from './hq1/portland/venue-footprints.mjs';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          const anchors=JSON.parse(readFileSync('hq1/portland/verified-venue-addresses.json','utf8'));
+          const data=await acquireVenueFootprints(anchors);
+          mkdirSync('artifacts',{recursive:true});
+          writeFileSync('artifacts/venue-footprints.json',JSON.stringify(data,null,2));
+          console.log(JSON.stringify(data));
+          JS
+      - run: |
+          mkdir -p artifacts hq1/portland/data
+          node --input-type=module <<'JS'
+          import {acquireCityStreets} from './hq1/portland/city-street-foundation.mjs';
+          import {writeFileSync} from 'node:fs';
+          const data=await acquireCityStreets();
+          writeFileSync('artifacts/portland-streets.json',JSON.stringify(data));
+          writeFileSync('hq1/portland/data/portland-streets.json',JSON.stringify(data));
+          console.log('Reconciled street features:',data.count);
+          console.log('Named features:',data.roads.filter(r=>r.name).length);
+          JS
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 > /tmp/hq1-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          const browser=await chromium.launch({args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+          try {
+            const page=await browser.newPage({viewport:{width:1280,height:720}});
+            await page.goto('http://localhost:8765/hq1/portland/city-street-review.html');
+            await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('topology components'),{},{timeout:120000});
+            await page.screenshot({path:'artifacts/city-map.png'});
+            await page.goto('http://localhost:8765/hq1/portland/city-street-play.html');
+            await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Flat review'),{},{timeout:120000});
+            await page.keyboard.down('ArrowUp');await page.waitForTimeout(1500);await page.keyboard.up('ArrowUp');
+            await page.screenshot({path:'artifacts/city-walk.png'});
+            await page.locator('#mode').click();
+            await page.keyboard.down('ArrowUp');await page.waitForTimeout(1500);await page.keyboard.up('ArrowUp');
+            await page.screenshot({path:'artifacts/city-drive.png'});
+            for(const venue of ['nlc','nnb']){
+              await page.goto('http://localhost:8765/hq1/portland/city-street-play.html?venue='+venue);
+              await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Flat review'),{},{timeout:120000});
+              if(await page.locator('select').inputValue()!==venue)throw Error('Venue selection failed: '+venue);
+              await page.screenshot({path:'artifacts/city-'+venue+'-address.png'});
+            }
+          } finally {await browser.close();}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portland-city-streets
+          path: artifacts/
+          if-no-files-found: error

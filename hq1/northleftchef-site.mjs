@@ -21,9 +21,10 @@ export const nlcDoors = [
   arrival:{ x:nlcSite.position.x + door.offset, z:nlcSite.position.z - nlcSite.frontage - 3.4, heading:0 },
 }));
 
-export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, material }, {doorInteractions=null}={}) {
+export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, material }, {doorInteractions=null,buildingOnly=false}={}) {
   const { position:{x,z}, width:w, depth:d, height:h, frontage:f } = nlcSite;
   let box=worldBox,sign=worldSign;
+  if(!buildingOnly){
   box(0,-.36,-94,78,.56,44,'#716d5a');
   const asphalt=material('asphalt','#504d47',8,12);
   const concrete=material('paving','#c7beb1',7,10);
@@ -58,6 +59,7 @@ export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, ma
   box(-8.4,4.53,-108,1.85,.62,.19,'#b4b0a6');
   sign('5601',scene,-8.4,4.53,-107.89,1.42,{background:'#332f2a'});
 
+  }
   // North-facing frontage; preserve building footprint and reflect façade geometry only.
   box=(a,y,b,...rest)=>worldBox(a,y,2*z-b,...rest);
   sign=(label,parent,a,y,b,...rest)=>{const mesh=worldSign(label,parent,a,y,2*z-b,...rest);mesh.rotation.y=Math.PI;return mesh;};
@@ -97,7 +99,7 @@ export function buildNorthLeftChefSite({ box:worldBox, sign:worldSign, scene, ma
       const left=edges[index], right=edges[index+1], width=right-left;
       const xx=x+(left+right)/2;
       if(index===1&&doorInteractions){
-        const built=buildVenueDoorLeaf(THREE,{box:worldBox,scene,x:door.x,z:z-f,width,height:2.76,glass:glazing,frame,band:red});
+        const built=buildVenueDoorLeaf(THREE,{box:worldBox,scene,x:door.x,z:z-f,width,orientation:Math.PI,height:2.76,glass:glazing,frame,band:red});
         doorInteractions.set(door.id,built);
         // Opaque shadow backing belongs to the separate-scene threshold, not a fake interior.
         box(door.x,1.59,z+f-.9,width,2.76,.09,'#252723');

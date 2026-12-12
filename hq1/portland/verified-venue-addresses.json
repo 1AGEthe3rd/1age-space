@@ -1,0 +1,38 @@
+{
+  "source": "https://www.portlandmaps.com/od/rest/services/COP_OpenData_Property/MapServer/1272/query",
+  "evidence": "https://github.com/1AGEthe3rd/1age-space/actions/runs/48963148241",
+  "projection": "EPSG:32610",
+  "origin": [
+    -122.66,
+    45.55
+  ],
+  "venues": [
+    {
+      "id": "nlc",
+      "addressId": 576323,
+      "buildingId": "1N1E15DD-13700-B1",
+      "coordinates": [
+        -122.66177587047565,
+        45.56355275662391
+      ],
+      "point": [
+        -144.97,
+        -1505.1
+      ]
+    },
+    {
+      "id": "nnb",
+      "addressId": 601395,
+      "buildingId": "1N1E27DD-100-B1",
+      "coordinates": [
+        -122.66202604768901,
+        45.53748438393475
+      ],
+      "point": [
+        -152.29,
+        1391.13
+      ]
+    }
+  ],
+  "status": "Address points cross-checked; footprint and entrance not verified"
+}

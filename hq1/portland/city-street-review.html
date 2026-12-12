@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>HQ1 street foundation review</title><style>body{margin:0;background:#151a20;color:white;font:14px system-ui}canvas{display:block;width:100vw;height:100vh;touch-action:none}#status{position:fixed;top:12px;left:12px;background:#151a20dd;padding:10px;max-width:85vw;pointer-events:none}</style></head><body><canvas></canvas><div id="status">Loading official street inventory…</div><script type="module">
+import {streetTiles,streetTopology} from '../../world/geography/street-network.mjs';
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),status=document.querySelector('#status');
+try{
+const response=await fetch('./data/portland-streets.json');if(!response.ok)throw Error('Street inventory unavailable: '+response.status);
+const data=await response.json();if(data.roads.length!==data.count)throw Error('Incomplete inventory');
+const tiles=streetTiles(data.roads),audit=streetTopology(data.roads);let x=0,z=0,scale=.035;
+function draw(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);ctx.fillStyle='#151a20';ctx.fillRect(0,0,innerWidth,innerHeight);const seen=new Set();ctx.strokeStyle='#aeb8c3';ctx.lineWidth=Math.max(1,scale*7);ctx.beginPath();const labels=[];
+for(let tx=Math.floor((x-innerWidth/2/scale)/256);tx<=Math.floor((x+innerWidth/2/scale)/256);tx++)for(let tz=Math.floor((z-innerHeight/2/scale)/256);tz<=Math.floor((z+innerHeight/2/scale)/256);tz++)for(const s of tiles.get(tx+','+tz)??[]){if(seen.has(s))continue;seen.add(s);const ax=(s.a[0]-x)*scale+innerWidth/2,ay=(s.a[1]-z)*scale+innerHeight/2,bx=(s.b[0]-x)*scale+innerWidth/2,by=(s.b[1]-z)*scale+innerHeight/2;ctx.moveTo(ax,ay);ctx.lineTo(bx,by);if(scale>.5&&s.name&&Math.hypot(bx-ax,by-ay)>50)labels.push([s.name,(ax+bx)/2,(ay+by)/2]);}ctx.stroke();ctx.fillStyle='#fff';ctx.font='11px system-ui';for(const [name,a,b] of labels)ctx.fillText(name,a,b);
+status.textContent=data.count+' source features · '+audit.components.length+' topology components · '+audit.unresolved.length+' unresolved · 2D review only';}
+let drag=null;canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag)return;x-=(e.clientX-drag[0])/scale;z-=(e.clientY-drag[1])/scale;drag=[e.clientX,e.clientY];draw()};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;canvas.onwheel=e=>{e.preventDefault();scale=Math.max(.008,Math.min(4,scale*Math.exp(-e.deltaY*.001)));draw()};window.onresize=draw;draw();
+}catch(e){status.textContent=e.message;throw e}
+</script></body></html>
