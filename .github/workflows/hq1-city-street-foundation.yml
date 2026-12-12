@@ -23,6 +23,18 @@ jobs:
           writeFileSync('artifacts/venue-address-audit.json',JSON.stringify(audit,null,2));
           console.log(JSON.stringify(audit,null,2));
           JS
+      - name: Retrieve exact venue footprints
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import {acquireVenueFootprints} from './hq1/portland/venue-footprints.mjs';
+          import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+          const anchors=JSON.parse(readFileSync('hq1/portland/verified-venue-addresses.json','utf8'));
+          const data=await acquireVenueFootprints(anchors);
+          mkdirSync('artifacts',{recursive:true});
+          writeFileSync('artifacts/venue-footprints.json',JSON.stringify(data,null,2));
+          console.log(JSON.stringify(data));
+          JS
       - run: |
           mkdir -p artifacts hq1/portland/data
           node --input-type=module <<'JS'
