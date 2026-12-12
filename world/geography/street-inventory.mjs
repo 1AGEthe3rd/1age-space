@@ -9,7 +9,7 @@ export async function acquireStreetInventory({source,project,normalize,origin,pr
  const page=await query({f:'geojson',objectIds:ids.join(','),outFields:'*',outSR:4326,returnGeometry:true});
  if(page.type!=='FeatureCollection'||page.features.length!==ids.length)throw Error('Incomplete street page '+i);
  for(const f of page.features){const p=f.properties,id=p.OBJECTID;if(!expected.has(id)||seen.has(id))throw Error('Unexpected street ID '+id);seen.add(id);
- const g=f.geometry;const raw=g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:null;if(!raw)throw Error('Invalid line '+id);const lines=raw.map(line=>line.map(p=>project(p.slice(0,2))));if(!lines.length||lines.some(l=>l.length<2))throw Error('Invalid street geometry '+id);
+ const g=f.geometry;const raw=g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:null;if(!raw)throw Error('Invalid line '+id);const lines=raw.map(line=>line.map(p=>(()=>{try{return project(p.slice(0,2));}catch(e){throw Error('Street '+id+' coordinate '+JSON.stringify(p)+': '+e.message);}})()));if(!lines.length||lines.some(l=>l.length<2))throw Error('Invalid street geometry '+id);
  roads.push({...normalize(p),id,paths:lines});
  }}
  if(seen.size!==count)throw Error('Missing street records');
