@@ -53,6 +53,12 @@ jobs:
             await page.locator('#mode').click();
             await page.keyboard.down('ArrowUp');await page.waitForTimeout(1500);await page.keyboard.up('ArrowUp');
             await page.screenshot({path:'artifacts/city-drive.png'});
+            for(const venue of ['nlc','nnb']){
+              await page.goto('http://localhost:8765/hq1/portland/city-street-play.html?venue='+venue);
+              await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Flat review'),{},{timeout:120000});
+              if(await page.locator('select').inputValue()!==venue)throw Error('Venue selection failed: '+venue);
+              await page.screenshot({path:'artifacts/city-'+venue+'-address.png'});
+            }
           } finally {await browser.close();}
           JS
       - uses: actions/upload-artifact@v4
