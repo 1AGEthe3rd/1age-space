@@ -16,11 +16,12 @@ else {
 }
 if(!Array.isArray(data.roads)||!data.roads.length||data.count!==data.roads.length)throw Error('Incomplete inventory');
 const tiles=streetTiles(data.roads),scene=new T.Scene();scene.background=new T.Color(0x9cb2c4);scene.fog=new T.Fog(0x9cb2c4,200,750);
-const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,900),renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(renderer.domElement);
+const camera=new T.PerspectiveCamera(65,innerWidth/innerHeight,.1,900),renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.append(renderer.domElement);
 const material=new T.MeshBasicMaterial({color:0x444950,side:T.DoubleSide}),ground=new T.Mesh(new T.PlaneGeometry(1800,1800),new T.MeshBasicMaterial({color:0x788775}));ground.rotation.x=-Math.PI/2;ground.position.y=-.05;scene.add(ground);
 const active=new Map(),keys=new Set();let x=0,z=0,yaw=0,drive=false;
 const seed=data.roads.find(r=>r.name?.includes('MARTIN LUTHER KING')&&r.paths[0]?.length>1);if(seed)[x,z]=seed.paths[0][0];
-function stream(){const tx=Math.floor(x/256),tz=Math.floor(z/256),wanted=new Set();for(let a=tx-2;a<=tx+2;a++)for(let b=tz-2;b<=tz+2;b++){const k=a+','+b;wanted.add(k);if(active.has(k)||!tiles.has(k))continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(streetSurface(tiles.get(k)).positions,3));const m=new T.Mesh(g,material);scene.add(m);active.set(k,m);}for(const [k,m] of active)if(!wanted.has(k)){scene.remove(m);m.geometry.dispose();active.delete(k);}ground.position.x=x;ground.position.z=z;}
+let lastTile;
+function stream(){const tile=Math.floor(x/256)+','+Math.floor(z/256);if(tile===lastTile)return;lastTile=tile;const tx=Math.floor(x/256),tz=Math.floor(z/256),wanted=new Set();for(let a=tx-2;a<=tx+2;a++)for(let b=tz-2;b<=tz+2;b++){const k=a+','+b;wanted.add(k);if(active.has(k)||!tiles.has(k))continue;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(streetSurface(tiles.get(k)).positions,3));const m=new T.Mesh(g,material);scene.add(m);active.set(k,m);}for(const [k,m] of active)if(!wanted.has(k)){scene.remove(m);m.geometry.dispose();active.delete(k);}ground.position.x=x;ground.position.z=z;}
 const anchors=await fetch('./verified-venue-addresses.json').then(r=>{if(!r.ok)throw Error('Venue anchors unavailable');return r.json();});
 const footprintData=await fetch('./verified-venue-footprints.json').then(r=>{if(!r.ok)throw Error('Venue footprints unavailable');return r.json();});
 for(const venue of footprintData.venues)for(const footprint of venue.footprints)for(const polygon of footprint.polygons){
