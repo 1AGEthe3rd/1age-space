@@ -60,6 +60,21 @@ function distance(px,pz,s){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=Math.max(0,
 function nearest(px,pz){let best=null,d=Infinity;const tx=Math.floor(px/256),tz=Math.floor(pz/256);for(let a=tx-1;a<=tx+1;a++)for(let b=tz-1;b<=tz+1;b++)for(const s of tiles.get(a+','+b)??[]){const n=distance(px,pz,s);if(n<d){d=n;best=s;}}return {best,d};}
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.querySelector('#mode').onclick=()=>{drive=!drive;document.querySelector('#mode').textContent=drive?'Driving':'Walking';};
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);}
+// Independent touch movement and camera pads; keyboard remains supported.
+const axes={move:[0,0],look:[0,0]};
+document.querySelector('nav').style.display='none';
+for(const [kind,side] of [['move','left'],['look','right']]){
+ const pad=document.createElement('div'),knob=document.createElement('div');
+ pad.setAttribute('aria-label',kind==='move'?'Movement joystick':'Camera joystick');
+ Object.assign(pad.style,{position:'fixed',[side]:'max(16px, env(safe-area-inset-'+side+'))',bottom:'max(16px, env(safe-area-inset-bottom))',width:'104px',height:'104px',border:'1px solid #ffffff66',borderRadius:'50%',background:'#10182088',touchAction:'none',zIndex:10});
+ Object.assign(knob.style,{position:'absolute',left:'34px',top:'34px',width:'36px',height:'36px',borderRadius:'50%',background:'#ffffff99',pointerEvents:'none'});
+ pad.append(knob);document.body.append(pad);
+ let pointer=null;
+ function move(e){if(e.pointerId!==pointer)return;const b=pad.getBoundingClientRect();let a=(e.clientX-b.left-b.width/2)/34,d=(e.clientY-b.top-b.height/2)/34;const m=Math.max(1,Math.hypot(a,d));a/=m;d/=m;axes[kind]=[a,d];knob.style.transform='translate('+a*34+'px,'+d*34+'px)';}
+ function reset(){pointer=null;axes[kind]=[0,0];knob.style.transform='';}
+ pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);move(e);};
+ pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)reset();};addEventListener('blur',reset);
+}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*(drive?12:2.5);const nx=x-Math.sin(yaw)*speed*dt,nz=z-Math.cos(yaw)*speed*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 }catch(e){status.textContent=e.message;throw e;}
