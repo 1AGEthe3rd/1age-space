@@ -100,5 +100,32 @@ for(const [kind,side] of [['move','left'],['look','right']]){
  pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)reset();};addEventListener('blur',reset);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||approaches?.canDrive(nx,nz)||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing'+(missingLayers?' | '+missingLayers+' local layers unavailable':'');const door=nearby();enter.hidden=!door;if(door)enter.textContent='Enter '+(door.id==='gym'?'NNB Gym':door.id==='studio'?'NLC Studio':'NLC Café');renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let pitch=0,velocity=0,modeBefore=drive,buttonBefore=false;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const dead=v=>Math.abs(v??0)<.15?0:clamp(v,-1,1);
+function gamepad(){const p=Array.from(navigator.getGamepads?.()??[]).find(p=>p?.connected&&p.mapping==='standard');return p?{x:dead(p.axes[0]),y:dead(p.axes[1]),lookX:dead(p.axes[2]),lookY:dead(p.axes[3]),gas:p.buttons[7]?.value??0,brake:p.buttons[6]?.value??0,toggle:!!p.buttons[3]?.pressed}:{x:0,y:0,lookX:0,lookY:0,gas:0,brake:0,toggle:false};}
+addEventListener('blur',()=>{velocity=0;});
+let last=performance.now();
+function frame(now){
+ const dt=clamp((now-last)/1000,0,.05);last=now;
+ const p=gamepad();
+ if(p.toggle&&!buttonBefore&&document.hasFocus())document.querySelector('#mode').click();
+ buttonBefore=p.toggle;
+ if(modeBefore!==drive){velocity=0;pitch=0;modeBefore=drive;}
+ const focused=document.hasFocus();
+ const forward=focused?clamp((keys.has('ArrowUp')||keys.has('KeyW')?1:0)-(keys.has('ArrowDown')||keys.has('KeyS')?1:0)-axes.move[1]-p.y+(drive?p.gas-p.brake:0),-1,1):0;
+ const side=focused?clamp(axes.move[0]+p.x+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),-1,1):0;
+ const turn=focused?clamp((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0]-p.lookX-(drive?side:0),-1,1):0;
+ yaw+=turn*dt*(drive?1.35:1.8);
+ pitch=clamp(pitch-(focused?axes.look[1]+p.lookY:0)*dt*1.5,-1.1,1.1);
+ if(drive){const target=forward* (forward<0?4:12);const rate=p.brake>.15||!forward||velocity*target<0?9:4;velocity+=clamp(target-velocity,-rate*dt,rate*dt);}else velocity=forward*2.5;
+ if(!focused)velocity=0;
+ const lateral=drive?0:side*2.5;
+ const nx=x+(-Math.sin(yaw)*velocity+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*velocity-Math.sin(yaw)*lateral)*dt;
+ if(!blocked(nx,nz,drive?1:.35)&&(!drive||approaches?.canDrive(nx,nz)||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}else velocity=0;
+ stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing'+(missingLayers?' | '+missingLayers+' local layers unavailable':'');
+ const door=nearby();enter.hidden=!door;if(door)enter.textContent='Enter '+(door.id==='gym'?'NNB Gym':door.id==='studio'?'NLC Studio':'NLC Café');
+ renderer.render(scene,camera);requestAnimationFrame(frame);
+}requestAnimationFrame(frame);
 }catch(e){status.textContent=e.message;throw e;}
