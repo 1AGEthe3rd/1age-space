@@ -48,6 +48,9 @@ buildFacade({box,sign,scene,material:(_type,color)=>mat(color)},{
  ...originalGym,position:{x:(Math.min(...gx)+Math.max(...gx))/2,z:(Math.min(...gz)+Math.max(...gz))/2},
  appearance:{...originalGym.appearance,width:Math.max(...gz)-Math.min(...gz),depth:Math.max(...gx)-Math.min(...gx)}
 });
+// Keep the original facade meshes in their own scene group.
+const venueBounds=[[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],[Math.min(...gx),Math.max(...gx),Math.min(...gz),Math.max(...gz)]];
+function blocked(px,pz,radius){return venueBounds.some(([l,r,t,b])=>px>l-radius&&px<r+radius&&pz>t-radius&&pz<b+radius);}
 const picker=document.createElement('select');picker.setAttribute('aria-label','Geographic review location');
 for(const [id,label] of [['','Street start'],['nlc','NLC address review'],['nnb','NNB address review']]){const option=document.createElement('option');option.value=id;option.textContent=label;picker.append(option);}
 document.querySelector('header').append(picker);
@@ -58,5 +61,5 @@ function nearest(px,pz){let best=null,d=Infinity;const tx=Math.floor(px/256),tz=
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.querySelector('#mode').onclick=()=>{drive=!drive;document.querySelector('#mode').textContent=drive?'Driving':'Walking';};
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys.delete(b.dataset.key);}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*(drive?12:2.5);const nx=x-Math.sin(yaw)*speed*dt,nz=z-Math.cos(yaw)*speed*dt;if(!drive||nearest(nx,nz).d<=3.1){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0))*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0))*(drive?12:2.5);const nx=x-Math.sin(yaw)*speed*dt,nz=z-Math.cos(yaw)*speed*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 }catch(e){status.textContent=e.message;throw e;}
