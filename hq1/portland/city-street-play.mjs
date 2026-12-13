@@ -99,6 +99,17 @@ for(const [kind,side] of [['move','left'],['look','right']]){
  pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);move(e);};
  pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)reset();};addEventListener('blur',reset);
 }
+// Compact geographic preview menu; existing venue and mode controls remain authoritative.
+const hub=document.createElement('button'),panel=document.createElement('div');
+hub.textContent='1AGE';hub.setAttribute('aria-expanded','false');hub.setAttribute('aria-label','Open 1AGE menu');
+Object.assign(hub.style,{position:'fixed',bottom:'max(76px, calc(env(safe-area-inset-bottom) + 76px))',left:'50%',transform:'translateX(-50%)',zIndex:12,border:'1px solid #75ffb0',borderRadius:'50%',width:'54px',height:'54px',background:'#081b19e8',color:'#aaffcc',boxShadow:'0 0 18px #35ff9966'});
+Object.assign(panel.style,{position:'fixed',bottom:'max(140px, calc(env(safe-area-inset-bottom) + 140px))',left:'50%',transform:'translateX(-50%)',zIndex:12,background:'#081b19ed',border:'1px solid #75ffb0',borderRadius:'12px',padding:'10px',color:'#aaffcc',maxWidth:'90vw'});
+panel.hidden=true;panel.setAttribute('aria-label','HQ1 navigation');
+function closeHub(){panel.hidden=true;hub.setAttribute('aria-expanded','false');}
+hub.onclick=()=>{panel.hidden=!panel.hidden;hub.setAttribute('aria-expanded',String(!panel.hidden));};
+for(const [label,action] of [['Walk / Drive',()=>document.querySelector('#mode').click()],['Street start',()=>arrive('')],['NLC Café',()=>arrive('nlc')],['NLC Studio',()=>arrive('studio')],['NNB Gym',()=>arrive('nnb')]]){const b=document.createElement('button');b.textContent=label;Object.assign(b.style,{display:'block',width:'100%',margin:'4px 0',padding:'8px',color:'inherit',background:'#142d29',border:'1px solid #477b66',borderRadius:'6px'});b.onclick=()=>{action();closeHub();hub.focus();};panel.append(b);}
+document.body.append(hub,panel);
+addEventListener('keydown',e=>{if(e.code==='Escape')closeHub();});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 let pitch=0,velocity=0,modeBefore=drive,buttonBefore=false;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
