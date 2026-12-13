@@ -3,7 +3,7 @@ import {streetTiles} from '../../world/geography/street-network.mjs';
 import {streetSurface} from '../../world/geography/street-surface.mjs';
 import {buildNorthLeftChefSite,nlcSite} from '../northleftchef-site.mjs';
 import {buildFacade} from '../streetscape.mjs';
-import {neighborhood} from '../venues.mjs';
+import {neighborhood,venueUrl} from '../venues.mjs';
 const status=document.querySelector('#status');
 try{
 const r=await fetch('./data/portland-streets.json');
@@ -51,11 +51,26 @@ buildFacade({box,sign,scene,material:(_type,color)=>mat(color)},{
 // Keep the original facade meshes in their own scene group.
 const venueBounds=[[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],[Math.min(...gx),Math.max(...gx),Math.min(...gz),Math.max(...gz)]];
 function blocked(px,pz,radius){return venueBounds.some(([l,r,t,b])=>px>l-radius&&px<r+radius&&pz>t-radius&&pz<b+radius);}
-const picker=document.createElement('select');picker.setAttribute('aria-label','Geographic review location');
-for(const [id,label] of [['','Street start'],['nlc','NLC address review'],['nnb','NNB address review']]){const option=document.createElement('option');option.value=id;option.textContent=label;picker.append(option);}
+// Virtual door offsets from the authored models, not surveyed doorways.
+const chef=neighborhood.venues.find(v=>v.id==='hq1-northleftchef');
+const doors=chef.entrances.map(d=>({venue:chef,id:d.id,x:facade.position.x+d.x*sx,z:Math.min(...zs),yaw:Math.PI,range:d.range}));
+doors.push({venue:originalGym,id:'gym',x:Math.max(...gx),z:(Math.min(...gz)+Math.max(...gz))/2,yaw:originalGym.orientation,range:originalGym.entrance.range});
+const start=[x,z],picker=document.createElement('select'),enter=document.createElement('button');
+picker.setAttribute('aria-label','Geographic review location');
+for(const [id,label] of [['','Street start'],['nlc','NLC · Café'],['studio','NLC · Studio'],['nnb','NNB · Gym']])picker.add(new Option(label,id));
 document.querySelector('header').append(picker);
-picker.onchange=()=>{const a=anchors.venues.find(v=>v.id===picker.value);if(!a)return;const v=footprintData.venues.find(v=>v.id===a.id);const points=v.footprints.flatMap(f=>f.polygons.flatMap(p=>p[0]));const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);x=a.id==='nlc'?(Math.min(...xs)+Math.max(...xs))/2:Math.max(...xs)+3;z=a.id==='nlc'?Math.min(...zs)-3:(Math.min(...zs)+Math.max(...zs))/2;drive=false;yaw=a.id==='nlc'?Math.PI:Math.PI/2;keys.clear();document.querySelector('#mode').textContent='Walking';stream();};
-const requested=new URLSearchParams(location.search).get('venue');if(anchors.venues.some(v=>v.id===requested)){picker.value=requested;picker.onchange();}
+enter.hidden=true;Object.assign(enter.style,{position:'fixed',bottom:'max(24px, env(safe-area-inset-bottom))',left:'50%',transform:'translateX(-50%)',zIndex:11});document.body.append(enter);
+function arrive(id,exit=false){
+ const door=doors.find(d=>d.id===({nlc:'cafe',studio:'studio',nnb:'gym'})[id]);
+ if(door){const distance=exit?3.4:Math.max(1.2,door.range*.7);x=door.x+distance*Math.sin(door.yaw);z=door.z+distance*Math.cos(door.yaw);yaw=door.yaw+(exit?Math.PI:0);}
+ else{[x,z]=start;yaw=0;}
+ drive=false;keys.clear();document.querySelector('#mode').textContent='Walking';picker.value=id;stream();
+}
+picker.onchange=()=>arrive(picker.value);
+const query=new URLSearchParams(location.search),requested=query.get('venue');
+arrive(requested==='nlc'&&query.get('exit')==='studio'?'studio':requested,query.has('exit'));
+function nearby(){return !drive&&doors.find(d=>Math.hypot(x-d.x,z-d.z)<=d.range);}
+enter.onclick=()=>{const d=nearby();if(!d)return;if(location.origin!=='https://1age.space'){enter.textContent='Return requires 1age.space';return;}try{sessionStorage.setItem('hq1.geographicTrip',JSON.stringify({venue:d.venue.id,search:location.search}));}catch{enter.textContent='Enable session storage';return;}location.assign(venueUrl(d.venue,d.id));};
 function distance(px,pz,s){const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],t=Math.max(0,Math.min(1,((px-s.a[0])*dx+(pz-s.a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(px-s.a[0]-t*dx,pz-s.a[1]-t*dz);}
 function nearest(px,pz){let best=null,d=Infinity;const tx=Math.floor(px/256),tz=Math.floor(pz/256);for(let a=tx-1;a<=tx+1;a++)for(let b=tz-1;b<=tz+1;b++)for(const s of tiles.get(a+','+b)??[]){const n=distance(px,pz,s);if(n<d){d=n;best=s;}}return {best,d};}
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());document.querySelector('#mode').onclick=()=>{drive=!drive;document.querySelector('#mode').textContent=drive?'Driving':'Walking';};
@@ -76,5 +91,5 @@ for(const [kind,side] of [['move','left'],['look','right']]){
  pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)reset();};addEventListener('blur',reset);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';const door=nearby();enter.hidden=!door;if(door)enter.textContent='Enter '+(door.id==='gym'?'NNB Gym':door.id==='studio'?'NLC Studio':'NLC Café');renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 }catch(e){status.textContent=e.message;throw e;}
