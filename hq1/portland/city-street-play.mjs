@@ -50,7 +50,16 @@ buildFacade({box,sign,scene,material:(_type,color)=>mat(color)},{
 });
 // Keep the original facade meshes in their own scene group.
 const venueBounds=[[Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)],[Math.min(...gx),Math.max(...gx),Math.min(...gz),Math.max(...gz)]];
-function blocked(px,pz,radius){return venueBounds.some(([l,r,t,b])=>px>l-radius&&px<r+radius&&pz>t-radius&&pz<b+radius);}
+// Optional recovered municipal layers: keep the base street preview usable if unavailable.
+let blockCollision=()=>false,approaches=null;
+async function layer(name){const response=await fetch('./data/'+name+'.json');if(!response.ok)throw Error(name+' unavailable');return response.json();}
+const layerResults=await Promise.allSettled([
+ (async()=>{const data=await layer('nearby-buildings');const {buildBlocks}=await import('./nearby-blocks.mjs');blockCollision=buildBlocks(scene,data.buildings,footprintData.venues);})(),
+ (async()=>{const data=await layer('venue-streets');const {buildApproaches}=await import('./venue-approaches.mjs');approaches=buildApproaches(scene,data,venueBounds,material);})()
+]);
+const missingLayers=layerResults.filter(r=>r.status==='rejected').length;
+for(const result of layerResults)if(result.status==='rejected')console.warn('HQ1 optional layer:',result.reason);
+function blocked(px,pz,radius){return blockCollision(px,pz,radius)||Boolean(approaches?.poleAt(px,pz,radius))||venueBounds.some(([l,r,t,b])=>px>l-radius&&px<r+radius&&pz>t-radius&&pz<b+radius);}
 // Virtual door offsets from the authored models, not surveyed doorways.
 const chef=neighborhood.venues.find(v=>v.id==='hq1-northleftchef');
 const doors=chef.entrances.map(d=>({venue:chef,id:d.id,x:facade.position.x+d.x*sx,z:Math.min(...zs),yaw:Math.PI,range:d.range}));
@@ -91,5 +100,5 @@ for(const [kind,side] of [['move','left'],['look','right']]){
  pad.onpointermove=move;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)reset();};addEventListener('blur',reset);
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing';const door=nearby();enter.hidden=!door;if(door)enter.textContent='Enter '+(door.id==='gym'?'NNB Gym':door.id==='studio'?'NLC Studio':'NLC Café');renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;yaw+=((keys.has('ArrowLeft')?1:0)-(keys.has('ArrowRight')?1:0)-axes.look[0])*dt*1.8;const speed=((keys.has('ArrowUp')?1:0)-(keys.has('ArrowDown')?1:0)-axes.move[1])*(drive?12:2.5);const lateral=drive?0:axes.move[0]*2.5;const nx=x+(-Math.sin(yaw)*speed+Math.cos(yaw)*lateral)*dt,nz=z+(-Math.cos(yaw)*speed-Math.sin(yaw)*lateral)*dt;if(!blocked(nx,nz,drive?1:.35)&&(!drive||approaches?.canDrive(nx,nz)||nearest(nx,nz).d<=3.1)){x=nx;z=nz;}stream();camera.position.set(x,drive?3:1.7,z);camera.rotation.set(0,yaw,0);const n=nearest(x,z);status.textContent=(n.best?.name||'Unnamed street')+' | '+data.count+' source features | Flat review — not verified routing'+(missingLayers?' | '+missingLayers+' local layers unavailable':'');const door=nearby();enter.hidden=!door;if(door)enter.textContent='Enter '+(door.id==='gym'?'NNB Gym':door.id==='studio'?'NLC Studio':'NLC Café');renderer.render(scene,camera);requestAnimationFrame(frame);}requestAnimationFrame(frame);
 }catch(e){status.textContent=e.message;throw e;}
