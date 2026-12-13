@@ -44,7 +44,8 @@ facade.scale.set(sx,1,sz);facade.position.set((Math.min(...xs)+Math.max(...xs))/
 const gym=footprintData.venues.find(v=>v.id==='nnb');
 const gymRing=gym.footprints[0].polygons[0][0],gx=gymRing.map(p=>p[0]),gz=gymRing.map(p=>p[1]);
 const originalGym=neighborhood.venues.find(v=>v.id==='hq1-nnb-gym');
-buildFacade({box,sign,scene,material:(_type,color)=>mat(color)},{
+const gymBox=(...args)=>{args[7]={...args[7],parent:args[7]?.parent??scene};return box(...args);};
+buildFacade({box:gymBox,sign,scene,material:(_type,color)=>mat(color)},{
  ...originalGym,position:{x:(Math.min(...gx)+Math.max(...gx))/2,z:(Math.min(...gz)+Math.max(...gz))/2},
  appearance:{...originalGym.appearance,width:Math.max(...gz)-Math.min(...gz),depth:Math.max(...gx)-Math.min(...gx)}
 });
