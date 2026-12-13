@@ -1,0 +1,47 @@
+name: HQ2 corridor integration review
+on:
+  push:
+    branches: [build/hq2-living-cities-001-20261210]
+    paths: ['scripts/hq2_connection_integration.py','scripts/test_hq2_connection_integration.py','.github/workflows/hq2-connection-integration-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install 'shapely>=2.1,<3'
+      - run: python scripts/test_hq2_connection_integration.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: hq2-public-connection-review
+          run-id: 48709996644
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: pinned-corridor
+      - name: Verify exact source and assemble review package
+        run: python scripts/hq2_connection_integration.py --source pinned-corridor/hq2/connection-review/data.json --output hq2/connection-review/data.json
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Render actual integrated context
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/hq2-connection-server.log 2>&1 &
+          NODE_PATH="$PWD/node_modules" node scripts/smoke_hq2_connection.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hq2-corridor-integration-review
+          path: |
+            pinned-corridor/hq2/connection-review/data.json
+            hq2/connection-review/data.json
+            connection-review-*.png
+          if-no-files-found: warn
+          retention-days: 30

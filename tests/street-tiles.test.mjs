@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {indexStreetTiles} from '../world/geography/street-tiles.mjs';
+test('street crossing tile boundaries preserves length and name',()=>{const tiles=indexStreetTiles({count:1,roads:[{id:1,name:'Fixture',paths:[[[-10,5],[650,5]]]}]});assert.equal(tiles.size,4);const segments=[...tiles.values()].flat();assert.equal(segments.reduce((n,s)=>n+Math.hypot(s.points[1][0]-s.points[0][0],s.points[1][1]-s.points[0][1]),0),660);assert.ok(segments.every(s=>s.name==='Fixture'));});

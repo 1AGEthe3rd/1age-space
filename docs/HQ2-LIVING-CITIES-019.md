@@ -1,0 +1,2 @@
+# Build 019 — source road acquisition
+Read-only CI acquisition of OSM road ways and source node IDs covering southern DC, Alexandria, Wilson Bridge, Oxon Hill and National Harbor. Preserve road tags, directions and bridge metadata. Output review artifact only; no automatic production import. Reject incomplete source responses and missing Beltway bridge ways. Actual acquisition pending CI; no claim of validated routes, legal turns, elevation or continuous driving. ODbL attribution retained.

@@ -1,0 +1,2 @@
+# Build 021
+Extend connectivity audit to source-tagged I-295, MD-210 and east/west Beltway corridor endpoints in both directions. These are boundary candidates, not verified interchange entrances. Acquisition workflow still not visible in CI; source data and playable integration remain pending. Run locally with `node scripts/import-harbor-roads.mjs && node scripts/validate-harbor-roads.mjs` on a network-enabled checkout. No production changes.

@@ -1,0 +1,2 @@
+# Build 028 — Employment discovery foundation
+Shared proximity selector for World and Space. Default radius 18 meters, verified listing freshness 24 hours, explicit expiration and HTTPS source link. These are provisional design defaults. No live feed, actual job listings, rendered hologram or application submission yet. Empty feeds produce no markers. Future integration: business entrance anchors, 1AGE Work listing service, nonintrusive 3D hologram, Page identity with consent. Preserve existing city and production.

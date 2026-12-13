@@ -1,0 +1,3 @@
+# Build 016 — regional casino expansion
+
+Founder redirected Build 016 from hotel floors to Live! at Arundel Mills and Horseshoe Baltimore. Add real venue records, independent parameterized 3D lounge scenes, distinct color schemes and generic surrounding furnishings. Reuse all seven existing free-play game formats, physical Hold'em/blackjack/roulette/reel visuals and exact seated return. Separate entry via Places, no connected regional street routes or actual venue floorplans. No MGM tenants in other lounges. No new hotel floors in this build. Add catalog/suite contract test, real browser entry/blackjack/return checks for both new venues, HQ1 selective-port handoff. New validation pending. No merge or deployment.

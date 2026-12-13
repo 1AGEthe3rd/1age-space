@@ -1,12 +1,14 @@
 import * as THREE from '../space/shared/three.module.js';
 import {gableRoof} from './residential-rendering.mjs';
 import {createSignalFixtures} from '../world/gameplay/traffic-signals.mjs';
+import {buildPedestrianSurfaces,curbEdges,sidewalkHeight,crossingHeight} from './sidewalk-detail.mjs';
 
 const wallTones = ['#ad735b', '#947365', '#ba8d6d', '#c1ac8b', '#9e6752', '#aa8b74', '#ccbca3'];
 const pavement = ['motorway','trunk','primary','secondary','tertiary','residential','unclassified','living_street','service'];
 const materials = {
   opaque: new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide}),
   road: new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide}),
+  sidewalk: new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),
   window: new THREE.MeshStandardMaterial({vertexColors:true, side:THREE.DoubleSide, roughness:.31, metalness:.28, emissive:0x182329, emissiveIntensity:.17}),
   trim: new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide}),
   facade: new THREE.MeshLambertMaterial({vertexColors:true, side:THREE.DoubleSide}),
@@ -26,6 +28,17 @@ materials.facade.onBeforeCompile = shader => {
       float cell = fract(sin(dot(vec2(floor(along), floor(row)), vec2(119.2, 55.1))) * 4376.58);
       float viewFade = min(1., fwidth(row) * 1.6);
       diffuseColor.rgb *= mix(.84 + mortar * (.12 + cell * .08), 1., viewFade);`);
+};
+// Procedural concrete finish follows the existing source polygon, including holes.
+materials.sidewalk.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec2 walkPosition;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwalkPosition=position.xz;');
+ shader.fragmentShader='varying vec2 walkPosition;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 cells=walkPosition/1.65;
+ vec2 d=abs(fract(cells+.5)-.5);
+ float seam=1.-smoothstep(.006,.020,min(d.x,d.y));
+ float grain=fract(sin(dot(floor(walkPosition*31.),vec2(12.9898,78.233)))*43758.5453);
+ float fade=clamp(max(fwidth(cells.x),fwidth(cells.y))*4.,0.,1.);
+ diffuseColor.rgb*=mix(.94+grain*.10-seam*.19,1.,fade);`);
 };
 const waterTime = {value:0};
 materials.water.onBeforeCompile = shader => {
@@ -265,9 +278,10 @@ function road(batch,roadBatch,kind,width,bridge,points,fixtures,decks,driveSegme
   }
 }
 
-export function makeTile(data,designs,detailed) {
+export function makeTile(data,designs,detailed,key=null) {
   const group=new THREE.Group();
-  const ground=new Batch(), roadBatch=new Batch(), markings=new Batch(), shell=new Batch(), details=new Batch(), glass=new Batch(), river=new Batch();
+  const ground=new Batch(), roadBatch=new Batch(), markings=new Batch(), shell=new Batch(), details=new Batch(), glass=new Batch(), river=new Batch(), sidewalks=new Batch(), curbs=new Batch();
+  const pedestrian=buildPedestrianSurfaces(data);
   const fixtures=[], foliage=[], blockers=[], water=[], decks=[],driveSegments=[];
   for (const rings of data.osm.parks) ground.polygon(rings,.007,'#788053');
   for (const [kind,rings] of data.dc.surfaces) {
@@ -275,12 +289,15 @@ export function makeTile(data,designs,detailed) {
       river.polygon(rings,.016,'#ffffff');
       water.push(collider(rings));
     } else if(kind==='crosswalk') {
-      ground.polygon(rings,.084,'#595853');
+      ground.polygon(rings,crossingHeight,'#595853');
       crosswalk(markings,rings);
+    } else if(kind==='sidewalk'&&!data.previewGround){
+      sidewalks.polygon(rings,sidewalkHeight,'#b2ada1');
     } else {
       ground.polygon(rings,.063,'#a59e90');
     }
   }
+  if(!data.previewGround)for(const [a,b] of curbEdges(data,key))curbs.quad([a[0],.025,a[1]],[b[0],.025,b[1]],[b[0],sidewalkHeight,b[1]],[a[0],sidewalkHeight,a[1]],'#c4bfb2');
   for (const [kind,width,bridge,points] of data.osm.roads) road(ground,roadBatch,kind,width,bridge,points,fixtures,decks,driveSegments);
   for (const [id,rings] of data.dc.buildings) {
     const design=designs[id];
@@ -302,6 +319,7 @@ export function makeTile(data,designs,detailed) {
   const waterMesh=river.mesh(materials.water,group);
   if (waterMesh) waterMesh.renderOrder=1;
   ground.mesh(materials.opaque,group);
+  sidewalks.mesh(materials.sidewalk,group);curbs.mesh(materials.opaque,group);
   roadBatch.mesh(materials.road,group);
   markings.mesh(materials.opaque,group);
   shell.mesh(materials.facade,group);
@@ -314,7 +332,7 @@ export function makeTile(data,designs,detailed) {
   instances(group,box,fixtures);
   instances(group,crown,foliage);
   const signals=createSignalFixtures(THREE,data.osm.props,data.osm.roads);group.add(signals.group);
-  return {group,trim,blockers,water,decks,driveSegments,signals};
+  return {group,trim,blockers,water,decks,driveSegments,signals,pedestrian};
 }
 
 export function updateWater(seconds) {

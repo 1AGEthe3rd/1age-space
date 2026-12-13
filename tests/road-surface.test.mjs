@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {roadSurface} from '../world/geography/road-surface.mjs';test('metric road strip preserves center and width',()=>{const r=roadSurface([[0,0],[10,0]],6);assert.deepEqual(r.vertices,[0,0,3,0,0,-3,10,0,3,10,0,-3]);assert.equal(r.indices.length,6);assert.throws(()=>roadSurface([[0,0],[10,0]],null));});
