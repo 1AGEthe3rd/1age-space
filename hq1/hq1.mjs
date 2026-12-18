@@ -56,7 +56,7 @@ function renderDistrict() {
   scene.background = new THREE.Color('#b6c4ca');
   scene.fog = new THREE.Fog('#b6c4ca', 51, 117);
   const camera = new THREE.PerspectiveCamera(64, 1, .1, 130);
-  const playingBesuto=search.get('avatar')==='besuto'&&!preview;
+  const playingBesuto=(search.get('app')==='nnb'||search.get('avatar')==='besuto')&&!preview;
   const travelState=besutoTravelState(search);
   let besuto=null;
   let walkingRenderCamera=camera;
@@ -64,6 +64,7 @@ function renderDistrict() {
     if(!playingBesuto)return value;
     const url=new URL(value,location.href);
     if(url.origin!==location.origin||url.pathname!==location.pathname)return value;
+    url.searchParams.set('app','nnb');
     url.searchParams.set('avatar','besuto');
     url.searchParams.set('headwear',travelState.headwear);
     url.searchParams.set('lookSensitivity',travelState.lookSensitivity);
@@ -213,7 +214,7 @@ function renderDistrict() {
   // NLC Acid Lofi 001: an opt-in presentation layer, never a new map.
   // The existing NorthLeftChef return route is the normal entry point.
   // nlc=1 is carried across local HQ1 navigation, not used as authentication.
-  const nlcEligible=search.get('return')==='hq1-northleftchef'||['1','off'].includes(search.get('nlc'));
+  const nlcEligible=search.get('app')==='nlc'||search.get('return')==='hq1-northleftchef'||['1','off'].includes(search.get('nlc'));
   let nlcEnabled=nlcEligible&&search.get('nlc')!=='off';
   let nlcCapture=false;
   let nlcGrade=search.get('nlcGrade')==='dream'?'dream':'acid';
@@ -751,7 +752,7 @@ function renderDistrict() {
     if(!nlcEligible)return result;
     const u=new URL(result,location.href);
     if(u.origin!==location.origin||u.pathname!==location.pathname)return result;
-    u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);u.searchParams.set('nlcArt',nlcArtwork?'1':'off');u.searchParams.set('nlcAvatar',nlcAvatarSelected?'1':'off');
+    u.searchParams.set('app','nlc');u.searchParams.set('nlc',nlcEnabled?'1':'off');u.searchParams.set('nlcGrade',nlcGrade);u.searchParams.set('nlcArt',nlcArtwork?'1':'off');u.searchParams.set('nlcAvatar',nlcAvatarSelected?'1':'off');
     return u.pathname+u.search+u.hash;
   }
   function navigateVenue(url){worldMap?.setOpen(false);return venueTransition.begin(localDestination(url));}
