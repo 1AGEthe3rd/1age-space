@@ -214,7 +214,7 @@ function renderDistrict() {
   // The existing NorthLeftChef return route is the normal entry point.
   // nlc=1 is carried across local HQ1 navigation, not used as authentication.
   const nlcEligible=search.get('return')==='hq1-northleftchef'||['1','off'].includes(search.get('nlc'));
-  let nlcEnabled=nlcEligible&&search.get('nlc')!=='off'&&!interior;
+  let nlcEnabled=nlcEligible&&search.get('nlc')!=='off';
   let nlcCapture=false;
   let nlcGrade=search.get('nlcGrade')==='dream'?'dream':'acid';
   let nlcArtwork=search.get('nlcArt')!=='off';
