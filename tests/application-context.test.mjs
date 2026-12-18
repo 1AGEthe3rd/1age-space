@@ -22,3 +22,16 @@ test('external and ordinary World links unchanged',()=>{
 test('explicit filter off survives',()=>{
  assert.equal(applicationContext('?app=nlc&nlc=off').enabled,false);
 });
+
+test('legacy city links stay on application domain',()=>{
+ for(const [host,app] of [['northleftchef.com','nlc'],['nonamebesuto.com','nnb']]){
+  const base='https://'+host+'/hq1/?app='+app;
+  const u=new URL(carryApplication('https://1age.space/hq2/?destination=dca-metro',base),base);
+  assert.equal(u.hostname,host);
+  assert.equal(u.searchParams.get('app'),app);
+  assert.equal(u.searchParams.get('destination'),'dca-metro');
+ }
+});
+test('legacy World city link stays on World',()=>{
+ assert.equal(carryApplication('https://1age.space/hq2/','https://1age.world/hq1/'),'/hq2/');
+});
