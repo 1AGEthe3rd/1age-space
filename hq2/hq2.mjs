@@ -1,3 +1,4 @@
+import {applyGeographicGrade,carryApplication} from '../world/gameplay/application-context.mjs';
 import {createEmploymentPanel} from '../world/gameplay/employment-panel.mjs';
 import {loadEmploymentSnapshot} from '../world/gameplay/employment-snapshot.mjs';
 import {createEmploymentHolograms} from '../world/gameplay/employment-holograms.mjs';
@@ -299,7 +300,7 @@ function enterMetro(row) {
 function leaveMetro() {
   const exit=metro&&exitDestination(metro.line,metro.name);
   if(!metro?.atStreet||!exit)return;
-  if(exit==='airport'){location.assign(withWeatherPreview(airportUrl,location.search));return;}
+  if(exit==='airport'){location.assign(carryApplication(withWeatherPreview(airportUrl,location.search),location.href));return;}
   if(exit==='alexandria-station-preview'){enterSuite(harborSuites.alexandriaStation,{fromMetro:true});return;}
   if(exit==='capital-one-arena'){indoor=null;current=null;nearby.hidden=true;$('#rail-actions').hidden=true;$('#map-button').hidden=false;$('#exit-suite').hidden=true;arrive(record('gallery-place-street'));return;}
   indoor=null;current=null;nearby.hidden=true;
@@ -857,6 +858,7 @@ async function start() {
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','Street view. Walk with WASD or the left joystick.');
   $('#district').append(renderer.domElement);
+  applyGeographicGrade();
   const sky='#b3c4ca';
   scene.background=new THREE.Color(sky);
   scene.fog=new THREE.FogExp2(sky,low?.006:.0047);
