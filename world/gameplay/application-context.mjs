@@ -6,7 +6,12 @@ export function applicationContext(search=''){
 }
 export function carryApplication(destination,base,search=new URL(base).search){
  const target=new URL(destination,base),source=new URL(base),p=new URLSearchParams(search),ctx=applicationContext(p);
- if(target.origin!==source.origin||!/^\/(hq1|hq2)(\/|$)/.test(target.pathname)||ctx.app==='world')return destination;
+ if(!/^\/(hq1|hq2)(\/|$)/.test(target.pathname))return destination;
+ if(target.origin!==source.origin){
+  if(target.origin!=='https://1age.space'&&target.origin!=='https://1age.world')return destination;
+  if(!['https://northleftchef.com','https://nonamebesuto.com','https://1age.world'].includes(source.origin))return destination;
+ }
+ if(ctx.app==='world')return target.origin===source.origin?destination:target.pathname+target.search+target.hash;
  target.searchParams.set('app',ctx.app);
  for(const key of ctx.app==='nlc'?['nlc','nlcGrade','nlcArt','nlcAvatar']:['avatar','headwear','lookSensitivity'])if(p.has(key))target.searchParams.set(key,p.get(key));
  return target.pathname+target.search+target.hash;
