@@ -1,3 +1,4 @@
+import {carryApplication} from '../world/gameplay/application-context.mjs';
 import {createWorldMap} from '../world/gameplay/world-map.mjs';
 import {sceneRoad,portlandMapLayer,portlandPlayerPose} from './portland/world-map-adapter.mjs';
 import {createVenueTransition,localVenueDestination} from '../world/gameplay/venue-transition.mjs';
@@ -748,7 +749,7 @@ function renderDistrict() {
   function updateMap(now){worldMap?.updatePose(portlandPlayerPose(activities?.mapVehiclePose(),camera.position,yaw),now);}
   const localPrefs={cinematic:search.get('cinema')==='1',traffic:search.get('traffic'),animals:search.get('animals')==='1'};
   function localDestination(url){
-    const result=carryBesuto(localVenueDestination(url,location.href,localPrefs));
+    const result=carryApplication(carryBesuto(localVenueDestination(url,location.href,localPrefs)),location.href);
     if(!nlcEligible)return result;
     const u=new URL(result,location.href);
     if(u.origin!==location.origin||u.pathname!==location.pathname)return result;
