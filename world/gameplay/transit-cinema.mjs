@@ -1,3 +1,4 @@
+import {applyGeographicGrade,carryApplication} from './application-context.mjs';
 import {createSceneTransition} from './cinematic-camera.mjs';
 import {createVenueTransition,localVenueDestination} from './venue-transition.mjs';
 // Shared transit scene adapter: existing motion and destination code remain authoritative.
@@ -11,24 +12,8 @@ export function createTransitCinema({reset=()=>{},search=new URLSearchParams(loc
  function cancel(){swap.cancel();navigation.cancel();cover(0);}
  const prefs={cinematic:enabled(),traffic:search.get('traffic'),animals:search.get('animals')==='1'};
  // Only preserve preferences on the same HQ1 document (including its equivalent relative path).
- function destination(url){
-  const result=localVenueDestination(url,location.href,prefs);
-  const target=new URL(result,location.href);
-  if(target.origin!==location.origin||!/^\/(hq1|hq2)(\/|$)/.test(target.pathname))return result;
-  const app=search.get('app')||(search.get('avatar')==='besuto'?'nnb':search.has('nlc')||search.get('return')==='hq1-northleftchef'?'nlc':null);
-  if(!['nlc','nnb'].includes(app))return result;
-  target.searchParams.set('app',app);
-  for(const key of app==='nlc'?['nlc','nlcGrade','nlcArt','nlcAvatar']:['avatar','headwear','lookSensitivity']){
-   if(search.has(key))target.searchParams.set(key,search.get(key));
-  }
-  return target.pathname+target.search+target.hash;
- }
- // Transit renderers bypass the district renderer; retain its existing color grades.
- if((search.get('app')==='nlc'||search.has('nlc'))&&search.get('nlc')!=='off'){
-  const style=document.createElement('style');
-  style.textContent='#district > canvas{filter:'+ (search.get('nlcGrade')==='dream'?'contrast(1.24) saturate(1.82) brightness(.89)':'contrast(1.16) saturate(1.55) brightness(.93)')+'}';
-  document.head.append(style);
- }
+ function destination(url){return carryApplication(localVenueDestination(url,location.href,prefs),location.href,search);}
+ applyGeographicGrade(search);
  function begin(fn){
   if(swap.active||navigation.active||typeof fn!=='function')return false;
   if(!enabled()||motion.matches){fn();return true;}
