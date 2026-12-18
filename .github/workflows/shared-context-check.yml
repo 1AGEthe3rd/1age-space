@@ -1,0 +1,26 @@
+name: Shared geographic context checks
+on:
+  push:
+    branches: [fix/shared-app-context]
+  pull_request:
+    paths:
+      - 'hq1/**'
+      - 'hq2/**'
+      - 'world/gameplay/**'
+      - 'tests/application-context.test.mjs'
+permissions:
+  contents: read
+jobs:
+  context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/application-context.test.mjs
+      - run: |
+          node --check hq1/hq1.mjs
+          node --check hq2/hq2.mjs
+          node --check world/gameplay/transit-cinema.mjs
+          node --check world/gameplay/application-context.mjs
