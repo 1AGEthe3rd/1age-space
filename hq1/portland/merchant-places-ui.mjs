@@ -40,6 +40,11 @@ export function mountMerchantPlaces(){
         for(const row of mlkVehicleReferences)make('p',row.name+' · '+row.priceUSD.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}),details);
       }
     }
+    if(!input.value.trim()||/mlk|corridor|portland|javan|nnb/i.test(input.value)){
+      const group=make('section','',list);make('h2','NE MLK geographic corridor',group);
+      make('p','Development scene with source-coordinate streets and footprints. Separate from the existing compressed HQ1; detailed entrances and full coverage not verified.',group);
+      link('Explore source-coordinate corridor','portland/mlk-corridor.html?place=javan-imports',group);
+    }
     const growing=growingPlaces(input.value);
     if(growing.length){
       const group=make('section','',list);make('h2','Growing Portland · NE MLK corridor',group);
